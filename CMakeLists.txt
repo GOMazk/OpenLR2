@@ -79,6 +79,7 @@ elseif(LINUX)
 else()
     message(FATAL_ERROR "No FMOD for this platform")
 endif()
+install(IMPORTED_RUNTIME_ARTIFACTS FMOD COMPONENT OpenLR2 LIBRARY DESTINATION bin)
 
 if(WIN32)
     add_library(
@@ -346,6 +347,10 @@ add_executable(OpenLR2 WIN32 LR2/Main.cpp OpenLR2.manifest)
 set_target_properties(OpenLR2 PROPERTIES CXX_STANDARD 23)
 target_link_libraries(OpenLR2 PUBLIC OpenLR2Lib)
 set_target_properties(OpenLR2 PROPERTIES OUTPUT_NAME "OpenLR2${ARCH_SUFFIX}")
+install(TARGETS OpenLR2 COMPONENT OpenLR2)
+if(MSVC)
+	install(FILES $<TARGET_PDB_FILE:OpenLR2> DESTINATION bin COMPONENT OpenLR2-Symbols)
+endif()
 
 enable_testing()
 add_test(NAME AllTests COMMAND OpenLR2 -test)
@@ -368,3 +373,9 @@ set_target_properties(
     ExampleIR
     PROPERTIES OUTPUT_NAME "ExampleIR${IR_CONF_SUFFIX}${IR_ARCH_SUFFIX}"
 )
+install(TARGETS ExampleIR COMPONENT OpenLR2-ExampleIR)
+if(MSVC)
+	install(FILES $<TARGET_PDB_FILE:ExampleIR> DESTINATION bin COMPONENT OpenLR2-ExampleIR-Symbols)
+endif()
+
+include(CPack)
