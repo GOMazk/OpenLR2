@@ -1,8 +1,8 @@
 {
   "default-registry": {
     "kind": "git",
-    "$baseline-tag": "2026.06.24",
-    "baseline": "cd61e1e26a038e82d6550a3ebbe0fbbfe7da78e3",
+    "$baseline-tag": "2026.10.16",
+    "baseline": "9eec002df1cd109f8f104cd966a763daf9751489",
     "repository": "https://github.com/microsoft/vcpkg"
   },
   "registries": [
