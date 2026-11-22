@@ -1,6 +1,8 @@
 #pragma once
 
 #include <array>
+#include <chrono>
+#include <cstddef>
 #include <future>
 #include <mutex>
 #include <optional>
@@ -12,6 +14,8 @@
 #include <variant>
 #include <vector>
 
+#include "ffmpeg_decoder.h"
+#include "ffmpeg_scaler.h"
 #include "strclass.h"
 #include "LR2_customir.h"
 
@@ -597,8 +601,9 @@ struct CONFIG_SYSTEM {
 	int maindisplay{};
 	int softwarerendering{};
 	int resolution{};   // 0=SD 640x480, 1=HD 1280x720, 2=FHD 1920x1080
-	unsigned int coreCount = 0;
+	unsigned int coreCount{};
 	bool fullscreenfitstretch{};
+	bool use_ffmpeg{};
 	int oldConfigScreenMode{}; // We use our own \ref screenmode now
 };
 
@@ -1475,6 +1480,18 @@ struct GRAPHDATAB {
 	int cursor;
 };
 
+struct FfmpegDecoder
+{
+	FfmpegPlayer::Decoder decoder;
+	std::chrono::steady_clock::time_point start;
+	double freq;
+	auto get_pos()
+	{
+		return std::chrono::duration_cast<std::chrono::milliseconds>(
+			std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start) * freq);
+	}
+};
+
 struct gameplay {
 	int keymode;
 	int extramode_level;
@@ -1489,6 +1506,8 @@ struct gameplay {
 	CSTR keysound_filename[SLOTS];
 	CSTR BMP_filename[SLOTS];
 	struct SOUNDDATA muon;
+	std::unordered_map<std::size_t, FfmpegDecoder> bgaFfmpegDecoders;
+	FfmpegPlayer::Scaler bgaFfmpegScaler;
 	int bgaHandle[SLOTS];
 	int bgaLayer1;
 	int bgaLayer2;
@@ -1795,6 +1814,11 @@ struct CHARTCONVERTER {
 	bool flagSplitScratch;
 	bool flagSplitUnknown;
 	bool flagSplit;
+};
+
+// Video file candidates are tried in this order
+inline constexpr std::string_view MOVIE_EXTENSIONS[] = {
+	".mp4", ".webm", ".m4v", ".mov", ".mkv", ".ogv", ".wmv", ".avi", ".mpeg", ".mpg",
 };
 
 #ifdef _MSC_VER

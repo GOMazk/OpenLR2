@@ -17,6 +17,12 @@ find_package(Vorbis CONFIG REQUIRED)
 find_package(ZLIB REQUIRED)
 find_package(unofficial-theora CONFIG REQUIRED)
 
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(libavcodec REQUIRED IMPORTED_TARGET libavcodec)
+pkg_check_modules(libavformat REQUIRED IMPORTED_TARGET libavformat)
+pkg_check_modules(libavutil REQUIRED IMPORTED_TARGET libavutil)
+pkg_check_modules(libswscale REQUIRED IMPORTED_TARGET libswscale)
+
 add_library(SQLite STATIC dep/sqlite/sqlite3.c)
 target_include_directories(SQLite PUBLIC dep/sqlite)
 
@@ -286,6 +292,9 @@ add_library(
     LR2/Scene10_Po4decide.cpp
     LR2/Scene11_Po4select.cpp
     LR2/Scene13_Courseresult.cpp
+    LR2/ffmpeg_decoder.cpp
+    LR2/ffmpeg_dxlib_player.cpp
+    LR2/ffmpeg_scaler.cpp
     LR2/strclass.cpp
 )
 set_target_properties(OpenLR2Lib PROPERTIES CXX_STANDARD 23)
@@ -293,6 +302,14 @@ target_include_directories(OpenLR2Lib PUBLIC dep)
 target_link_libraries(
     OpenLR2Lib
     PUBLIC DxLib FMOD SQLite TinyXML md5
+)
+target_link_libraries(
+    OpenLR2Lib
+    PUBLIC
+        PkgConfig::libavcodec
+        PkgConfig::libavformat
+        PkgConfig::libavutil
+        PkgConfig::libswscale
 )
 
 if(WIN32)
