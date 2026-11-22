@@ -6,9 +6,11 @@
 #include "LR2_customir.h"
 #include "LR2_version.h"
 #include "En_dxlibstub.h"
+#include "ffmpeg_dxlib_player.h"
 
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <future>
@@ -19,6 +21,7 @@
 #include <string_view>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include <DxLib.h>
 extern "C" {
@@ -386,13 +389,17 @@ int main(int argc, char** argv) {
 	gs.skstruct.drBuf.isDisabled = 0;
 	bool test_mode = false;
 	int use_dx = DX_DIRECT3D_9; // TODO: Default to dx11 when it works.
+	std::string ffmpeg_filename;
 	//commandline
 	for (int i = 1; i < argc; i++) {
 		CSTR tStr1;
 		tStr1.assign(argv[i]);
 		CSTR tStr2(tStr1);
 		tStr2.lower();
-		if (IsBmsFile(tStr1)) {
+		if (tStr1.starts_with("ffmpeg:")) {
+			ffmpeg_filename = std::string(std::string_view(tStr1).substr(std::string_view("ffmpeg:").size()));
+		}
+		else if (IsBmsFile(tStr1)) {
 			gs.cmd_directplay = true;
 			gs.directoryPath.assign(&tStr1);
 		}
@@ -458,6 +465,11 @@ int main(int argc, char** argv) {
 		else if (tStr2.isSame("-test")) {
 			test_mode = true;
 		}
+	}
+	if (!ffmpeg_filename.empty()) {
+		if (auto res = run_player(ffmpeg_filename); !res)
+			throw std::runtime_error(res.error());
+		return 0;
 	}
 	gs.config.system.thread = 0;
 	if (test_mode) {
