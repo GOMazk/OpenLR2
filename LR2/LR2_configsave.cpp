@@ -630,6 +630,7 @@ int WriteOpenLr2ConfigXml(game *g, const char *filename){
 	WriteXML_Tab2Int(pFile, "fullscreenfilter", (g->config).system.fullscreenfilter);
 	WriteXML_Tab2BoolAsInt(pFile, "fullscreenfitstretch", (g->config).system.fullscreenfitstretch);
 	WriteXML_Tab2Int(pFile, "resolution", (g->config).system.resolution);
+	WriteXML_Tab2BoolAsInt(pFile, "use_ffmpeg", (g->config).system.use_ffmpeg);
 	WriteXML_Tab2Int(pFile, "screenmode", (g->config).system.screenmode);
 	fputs("\t</system>\n", pFile);
 
@@ -1216,6 +1217,7 @@ int ReadOpenLr2Config(game* g, const char* filepath) {
 	ReadXml_Int("config", "system", "fullscreenfilter", 0, &g->config.system.fullscreenfilter, hXml);
 	ReadXml_PositiveIntAsBool("config", "system", "fullscreenfitstretch", false, &g->config.system.fullscreenfitstretch, hXml);
 	ReadXml_Int("config", "system", "resolution", 0, &g->config.system.resolution, hXml);
+	ReadXml_PositiveIntAsBool("config", "system", "use_ffmpeg", true, &g->config.system.use_ffmpeg, hXml);
 	ReadXml_Int("config", "system", "screenmode", 0, &g->config.system.screenmode, hXml);
 	if (g->config.system.screenmode < 0 || g->config.system.screenmode > 2)
 		g->config.system.screenmode = 0; // out-of-range
