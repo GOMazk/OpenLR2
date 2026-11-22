@@ -2,7 +2,13 @@
 
 #include <DxLib.h>
 
+#include <cassert>
+#include <cstdint>
+#include <expected>
+#include <format>
 #include <optional>
+#include <span>
+#include <string>
 #include <utility>
 
 #include "En_dxlibstub.h"
@@ -45,4 +51,28 @@ int Resize(game* g, double skinX, double skinY, bool bit16) {
 	skinSizeX = skinX;
 	skinSizeY = skinY;
 	return 0;
+}
+
+// \param pixels DxLib signature requires it to be non-const, but it normally wouldn't be modified
+std::expected<void, std::string> updateDxLibGraphFromBGR8Pixels(std::span<std::uint8_t> pixels,
+																std::pair<unsigned int, unsigned int> resolution,
+																int graph)
+{
+	auto [width, height] = resolution;
+	if(pixels.size() != width * height * 3)
+		return std::unexpected(
+			std::format("BUG: pixels.size() != width * height * 3 : {} != {} * {} * 3", pixels.size(), width, height));
+
+	BASEIMAGE image{};
+	if(CreateBGR8ColorData(&image.ColorData) != 0)
+		return std::unexpected("CreateBGR8ColorData");
+	image.Width = width;
+	image.Height = height;
+	image.GraphData = pixels.data();
+	image.Pitch = width * 3;
+
+	if(ReCreateGraphFromBaseImage(&image, graph) == -1)
+		return std::unexpected("ReCreateGraphFromBaseImage");
+
+	return {};
 }

@@ -3,14 +3,16 @@
 #include "LR2_replay.h"
 #include "Unrandomizer_SeedMap5K.h"
 #include "Unrandomizer_SeedMap7K.h"
-#include "filesystem.h"
+#include "ffmpeg_decoder.h"
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <filesystem>
 #include <mutex>
 #include <random>
 #include <ranges>
+#include <string_view>
 #include <thread>
 #include <unordered_map>
 #include <vector>
@@ -319,6 +321,7 @@ int InitKeysound(game *g){
 }
 
 int ReleaseBGA(game *g){
+	g->gameplay.bgaFfmpegDecoders.clear();
 	for (int i = 0; i < SLOTS; i++) {
 		DeleteGraph(g->gameplay.bgaHandle[i]);
 		g->gameplay.bgaHandle[i] = -1;
@@ -650,6 +653,44 @@ int InitGameplay(gameplay *gp, CONFIG_PLAY *cfg) {
 	return 1;
 }
 
+static bool LoadBgaIntoGameplayWithFfmpeg(const std::filesystem::path& file, const ConfigStruct& cfg, int slot,
+										  gameplay& gp, bool loop)
+{
+	if(!cfg.system.use_ffmpeg)
+		return false;
+
+	// Only use ffmpeg with video files, never with images.
+	{
+		auto ext = file.extension().string();
+		std::ranges::transform(ext, ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+		if(!std::ranges::contains(MOVIE_EXTENSIONS, ext))
+			return false;
+	}
+
+	const int canvasW = skinSizeX;
+	const int canvasH = skinSizeY;
+
+	auto dec = FfmpegPlayer::BufferedVideoDecoder::try_open(file, {canvasW, canvasH}, loop);
+	if(!dec)
+	{
+		ErrorLogFmtAdd("Error loading BGA file with ffmpeg %s: %s", file.c_str(), dec.error().c_str());
+		return false;
+	}
+
+	gp.bgaFfmpegDecoders.insert_or_assign(slot, FfmpegDecoderWrapped{.decoder = std::move(*dec)});
+	gp.bgaHandle[slot] = MakeGraph(canvasW, canvasH);
+
+	return true;
+}
+
+static void LoadBgaIntoGameplayWithFfmpegOrLoadGraph(const std::filesystem::path& file, const ConfigStruct& cfg,
+													 int slot, gameplay& gp, bool loop)
+{
+	// LR2 originally did SetTransColor(0, 255, 0) on mpg and avi files. We don't, YOLO!
+	if(!LoadBgaIntoGameplayWithFfmpeg(file, cfg, slot, gp, loop))
+		gp.bgaHandle[slot] = LoadGraph(file.string().c_str());
+}
+
 int LoadBmsResource(gameplay *gp, CSTR /*BMSfilepath*/, AUDIO *aud, ConfigStruct *cfg, BMSMETA */*meta*/, char /*bga*/, char /*flip*/, char noVideo, bool isMainThread){
 
 	int Rtmp, Gtmp, Btmp;
@@ -731,15 +772,8 @@ int LoadBmsResource(gameplay *gp, CSTR /*BMSfilepath*/, AUDIO *aud, ConfigStruct
 	SetTransColor(0,0,0);
 	for (int i = 0; i < SLOTS; i++) {
 		if (gp->BMP_filename[i].length() > 0) {
-			if (gp->BMP_filename[i].right(3).isSame("mpg") || gp->BMP_filename[i].right(3).isSame("avi")) {
-				SetTransColor(0, 255, 0);
-				gp->bgaHandle[i] = LoadGraph(gp->BMP_filename[i]);	// Note: When using SetUseASyncLoadFlag, LoadGraph returns the handle immediately. Further check is required
-				SetTransColor(0, 0, 0);
-			}
-			else {
-				gp->bgaHandle[i] = LoadGraph(gp->BMP_filename[i]);	// Note: When using SetUseASyncLoadFlag, LoadGraph returns the handle immediately. Further check is required
-			}
-
+			// Note: When using SetUseASyncLoadFlag, LoadGraph returns the handle immediately. Further check is required
+			LoadBgaIntoGameplayWithFfmpegOrLoadGraph(gp->BMP_filename[i].body, *cfg, i, *gp, false);
 			// Count only after load finish. Only add if using synchronous load here
 			if (isMainThread) {
 				gp->loadObject_loaded++;
@@ -4116,23 +4150,13 @@ int ParseBmsFile(gameplay *gp, CSTR filename, AUDIO *aud, ConfigStruct* cfg, BMS
 	if (gp->soundonly == 1 && bgaFlag && (cfg->play.bga == 3 || cfg->play.bga == 1 || (cfg->play.bga == 2 && gp->isAutoplay)) && cfg->play.autojudge != 2) {
 		DeleteGraph(gp->bgaHandle[1295]);
 		gp->bgaHandle[1295] = -1;
-		CSTR defaultMovieFile = GetRandomFile(fs::make_preferred("LR2files/Movie/*.mpg").data(), 0);
-		if (defaultMovieFile.isDiff("ERROR")) gp->bgaHandle[1295] = LoadGraph(defaultMovieFile);
-		if (gp->bgaHandle[1295] == -1) {
-			defaultMovieFile = GetRandomFile(fs::make_preferred("LR2files/Movie/*.avi").data(), 0);
-			if (defaultMovieFile.isDiff("ERROR")) gp->bgaHandle[1295] = LoadGraph(defaultMovieFile);
-			if (gp->bgaHandle[1295] == -1) {
-				defaultMovieFile = GetRandomFile(fs::make_preferred("LR2files/Movie/*.wmv").data(), 0);
-				if (defaultMovieFile.isDiff("ERROR")) gp->bgaHandle[1295] = LoadGraph(defaultMovieFile);
-				if (gp->bgaHandle[1295] == -1) {
-					defaultMovieFile = GetRandomFile(fs::make_preferred("LR2files/Movie/*.mp4").data(), 0);
-					if (defaultMovieFile.isDiff("ERROR")) gp->bgaHandle[1295] = LoadGraph(defaultMovieFile);
-					if (gp->bgaHandle[1295] == -1) {
-						defaultMovieFile = GetRandomFile(fs::make_preferred("LR2files/Movie/*.ogv").data(), 0);
-						if (defaultMovieFile.isDiff("ERROR")) gp->bgaHandle[1295] = LoadGraph(defaultMovieFile);
-					}
-				}
-			}
+		for(std::string_view ext : MOVIE_EXTENSIONS)
+		{
+			CSTR defaultMovieFile = GetRandomFile(std::format("LR2files/Movie/*{}", ext).c_str(), 0);
+			if(defaultMovieFile.isDiff("ERROR"))
+				LoadBgaIntoGameplayWithFfmpegOrLoadGraph(defaultMovieFile.body, *cfg, 1295, *gp, true);
+			if(gp->bgaHandle[1295] != -1)
+				break;
 		}
 	}
 	if (gp->loadResourcesSynchronously && gp->isPreviewLoad == 0) {

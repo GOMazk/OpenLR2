@@ -7,9 +7,12 @@
 #include "LR2_customir.h"
 #include "LR2_version.h"
 #include "En_dxlibstub.h"
+#include "En_graphic.h"
+#include "ffmpeg_decoder.h"
 
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -21,6 +24,7 @@
 #include <string_view>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include <DxLib.h>
 extern "C" {
@@ -76,6 +80,14 @@ static std::filesystem::path GetExecutablePath()
 int DxLib::SetMouseDispFlag(int) { return {}; }
 
 #endif // _WIN32
+
+namespace
+{
+template <class... Ts> struct overloaded : Ts...
+{
+	using Ts::operator()...;
+};
+} // namespace
 
 static bool IsWindowsVersionAbove1903()
 {
@@ -1403,15 +1415,60 @@ int main(int argc, char** argv) {
 				for (int i = 0; i < gs.skstruct.otherObject[4].srcSize; i++) {
 					if (GetOptionFlag_dst(&gs, gs.skstruct.otherObject[4].dst[i].opt1) && GetOptionFlag_dst(&gs, gs.skstruct.otherObject[4].dst[i].opt2)
 						&& GetOptionFlag_dst(&gs, gs.skstruct.otherObject[4].dst[i].opt3) && gs.skstruct.adjust.dark_type != 2) {
-
-						if (gs.config.play.poorbga > GetTimeWrap() - gs.gameplay.lastMissTime && gs.gameplay.missLayer >= 0 && gs.config.play.bga != 3) {
-							AddDrawingBuffer_BGA(&gs.skstruct.drBuf, &gs.skstruct.otherObject[4].src[i], &gs.skstruct.otherObject[4].dst[i], &gs.timer1, gs.gameplay.bgaHandle[gs.gameplay.missLayer], 0);
+						auto updateAndDrawBga = [&gs, i](int bga_index,
+														 bool drawBackbox) -> std::expected<void, std::string> {
+							int graph = gs.gameplay.bgaHandle[bga_index];
+							if(auto dec = gs.gameplay.bgaFfmpegDecoders.find(bga_index);
+							   dec != gs.gameplay.bgaFfmpegDecoders.end() && !dec->second.stop)
+							{
+								if(auto res = std::visit(
+									   overloaded{
+										   [&](FfmpegPlayer::BufferedVideoDecoder::FrameUpdated /*v*/)
+											   -> std::expected<void, std::string> {
+											   if(auto res = updateDxLibGraphFromBGR8Pixels(
+													  gs.gameplay.bgaFfmpegBuf,
+													  dec->second.decoder->get_frame_resolution(), graph);
+												  !res)
+												   return std::unexpected(
+													   std::format("updateDxLibGraphFromBGR8Pixels: {}", res.error()));
+											   return {};
+										   },
+										   [&](FfmpegPlayer::BufferedVideoDecoder::FramePending /*v*/)
+											   -> std::expected<void, std::string> { return {}; },
+										   [&](FfmpegPlayer::BufferedVideoDecoder::EndOfStream /*v*/)
+											   -> std::expected<void, std::string> {
+											   dec->second.stop = true;
+											   return {};
+										   },
+										   [&](FfmpegPlayer::BufferedVideoDecoder::DecodingError v)
+											   -> std::expected<void, std::string> {
+											   dec->second.stop = true;
+											   return std::unexpected(std::format("decoding error: {}", v.error));
+										   },
+									   },
+									   dec->second.decoder->maybe_update_frame(gs.gameplay.bgaFfmpegBuf,
+																			   dec->second.get_pos()));
+								   !res)
+									return std::unexpected(res.error());
+							}
+							AddDrawingBuffer_BGA(&gs.skstruct.drBuf, &gs.skstruct.otherObject[4].src[i],
+												 &gs.skstruct.otherObject[4].dst[i], &gs.timer1, graph, drawBackbox);
+							return {};
+						};
+						if(gs.config.play.poorbga > GetTimeWrap() - gs.gameplay.lastMissTime
+						   && gs.gameplay.missLayer >= 0 && gs.config.play.bga != 3)
+						{
+							if(auto res = updateAndDrawBga(gs.gameplay.missLayer, false); !res)
+								ErrorLogFmtAdd("failed to update missLayer: %s", res.error().c_str());
 						}
-						else {
-							if (gs.gameplay.bgaLayer1 >= 0) 
-								AddDrawingBuffer_BGA(&gs.skstruct.drBuf, &gs.skstruct.otherObject[4].src[i], &gs.skstruct.otherObject[4].dst[i], &gs.timer1, gs.gameplay.bgaHandle[gs.gameplay.bgaLayer1], 1);
+						else
+						{
+							if(gs.gameplay.bgaLayer1 >= 0)
+								if(auto res = updateAndDrawBga(gs.gameplay.bgaLayer1, true); !res)
+									ErrorLogFmtAdd("failed to update and draw bgaLayer1: %s", res.error().c_str());
 							if(gs.gameplay.bgaLayer2 >= 0)
-								AddDrawingBuffer_BGA(&gs.skstruct.drBuf, &gs.skstruct.otherObject[4].src[i], &gs.skstruct.otherObject[4].dst[i], &gs.timer1, gs.gameplay.bgaHandle[gs.gameplay.bgaLayer2], 0);
+								if(auto res = updateAndDrawBga(gs.gameplay.bgaLayer2, false); !res)
+									ErrorLogFmtAdd("failed to update and draw bgaLayer2: %s", res.error().c_str());
 						}
 					}
 				}
@@ -1803,27 +1860,21 @@ int main(int argc, char** argv) {
 						}
 					}
 				}
+				auto maybe_start_movie_playback = [&gs](int val, int time) {
+					if (val <= 0 || val >= SLOTS)
+						return;
+					SeekMovieToGraph(gs.gameplay.bgaHandle[val], GetTimeWrap() - time);
+					PlayMovieToGraph(gs.gameplay.bgaHandle[val], 1, 0);
+				};
 				if (gs.gameplay.courseType == 1) {
 					for (int i = 0; i < 10; i++) {
-						if (gs.gameplay.courseBgaLayer1[i] > 0) {
-							SeekMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.courseBgaLayer1[i]], GetTimeWrap() - gs.gameplay.courseLayer1ChangeTime[i]);
-							PlayMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.courseBgaLayer1[i]], 1, 0);
-						}
-						if (gs.gameplay.courseBgaLayer2[i] > 0) {
-							SeekMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.courseBgaLayer2[i]], GetTimeWrap() - gs.gameplay.courseLayer2ChangeTime[i]);
-							PlayMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.courseBgaLayer2[i]], 1, 0);
-						}
+						maybe_start_movie_playback(gs.gameplay.courseBgaLayer1[i], gs.gameplay.courseLayer1ChangeTime[i]);
+						maybe_start_movie_playback(gs.gameplay.courseBgaLayer2[i], gs.gameplay.courseLayer2ChangeTime[i]);
 					}
 				}
 				else {
-					if (1 <= gs.gameplay.bgaLayer1 && gs.gameplay.bgaLayer1 < SLOTS - 1) {
-						SeekMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.bgaLayer1], GetTimeWrap() - gs.gameplay.layer1ChangeTime);
-						PlayMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.bgaLayer1], 1, 0);
-					}
-					if (1 <= gs.gameplay.bgaLayer2 && gs.gameplay.bgaLayer2 < SLOTS - 1) {
-						SeekMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.bgaLayer2], GetTimeWrap() - gs.gameplay.layer2ChangeTime);
-						PlayMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.bgaLayer2], 1, 0);
-					}
+					maybe_start_movie_playback(gs.gameplay.bgaLayer1, gs.gameplay.layer1ChangeTime);
+					maybe_start_movie_playback(gs.gameplay.bgaLayer2, gs.gameplay.layer2ChangeTime);
 				}
 			}
 
