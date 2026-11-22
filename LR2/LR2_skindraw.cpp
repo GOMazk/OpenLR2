@@ -732,7 +732,7 @@ int AddDrawingBuffer_JudgeCombo(DrawingBuf *drb, SRCstruct *jSrc, DSTstruct *jDs
 }
 
 
-float skinsizeX, skinsizeY;
+static float skinsizeX, skinsizeY; // FIXME: rename this variable lol this mentally conflicts with En_graphic.h
 
 int LRDrawImg(int *grHandle, DSTdraw *dstD) {
 	float x1, y1, x2, y2;
@@ -929,7 +929,7 @@ void LRDrawTextInput(int* hFont, DSTdraw *dstd, int* hInput, ImageFont *imgfont)
 		}
 		else if (dstd->h != 0.0 || dstd->w != 0.0) {
 			pIME = (IMEINPUTDATA*)GetIMEInputData();
-			dstd->w = 640.0; //TODO_RESOULUTION
+			dstd->w = skinSizeX;
 			LRDrawText(hFont, dstd, &buf, imgfont);
 			grLen = 0;
 			if (GetKeyInputCursorPosition(*hInput)) {
@@ -965,8 +965,8 @@ void LRDrawTextInput(int* hFont, DSTdraw *dstd, int* hInput, ImageFont *imgfont)
 				// Especially noticeable with Wine on gamescope.
 				buf.fillzero();
 			}
-			dstd->y = 480.0 - dstd->h;
-			dstd->x = 640.0; //TODO_RESOULUTION
+			dstd->y = skinSizeY - dstd->h;
+			dstd->x = skinSizeX;
 			dstd->align = 2;
 			LRDrawText(hFont, dstd, &buf, imgfont);
 		}
@@ -994,7 +994,7 @@ int LRDraw(DrawingBuf *drBuf, TextStruct *txt, SONGSELECT *sSel, skstruct *sks, 
 	if (draw.fontHandle == -1) {
 		if (draw.grHandle != -1) {
 			if (0 <= draw.subHandle && draw.subHandle < 20 && drBuf->isHidSud[draw.subHandle] > 0) {
-				SetDrawArea(0, drBuf->top[draw.subHandle], skinSizeX, drBuf->bottom[draw.subHandle]); //TODO_RESOULUTION
+				SetDrawArea(0, drBuf->top[draw.subHandle], skinSizeX, drBuf->bottom[draw.subHandle]);
 			}
 			LRDrawImg(&draw.grHandle, &draw);
 			if (0 <= draw.subHandle && draw.subHandle < 20 && drBuf->isHidSud[draw.subHandle] > 0) {
