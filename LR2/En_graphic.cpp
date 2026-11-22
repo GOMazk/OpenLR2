@@ -17,12 +17,13 @@ int SetBackground(int hImage) {
 int screenSizeX, screenSizeY;
 int skinSizeX, skinSizeY;
 
-// Maps the global resolution counter (config.system.resolution) to pixels.
 void GetConfigResolution(int counter, int* outX, int* outY) {
 	switch (counter) {
+		default: // TODO: remove default branch, return std::optional<std::pair<int, int>>
+		case 0:  *outX = 640;  *outY = 480;  break;  // SD
 		case 1:  *outX = 1280; *outY = 720;  break;  // HD
-		case 2:  *outX = 1920; *outY = 1080; break;  // FHD (experimental)
-		default: *outX = 640;  *outY = 480;  break;  // SD
+		case 2:  *outX = 1920; *outY = 1080; break;  // FHD
+		case 3:  *outX = 2560; *outY = 1440; break;  // UHD
 	}
 }
 

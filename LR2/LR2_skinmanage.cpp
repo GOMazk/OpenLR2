@@ -254,7 +254,7 @@ int ParseLR2SkinCustom(SkinManage *skm, CSTR filepath) {
 		}
 		else if (buffer.left(11).isSame("#RESOLUTION")) {
 			SplitCSV(buffer, &csvBuf, ",");
-			switch (csvBuf.val[1]) {
+			switch (csvBuf.val[1]) { // TODO: use GetConfigResolution
 			case 0: //TOFIX : count-1 is not reliable, temp code 260530
 				skm->Data[skm->Count - 1].targetX = 640;
 				skm->Data[skm->Count - 1].targetY = 480;
