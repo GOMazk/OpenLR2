@@ -9,6 +9,11 @@
     "opus",
     "opusfile",
     "tiff",
-    "zlib"
+    "zlib",
+    "msgpack",
+    {
+      "name": "ixwebsocket",
+      "default-features": false
+    }
   ]
 }
