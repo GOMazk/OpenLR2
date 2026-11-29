@@ -16,6 +16,8 @@ find_package(TIFF REQUIRED)
 find_package(Vorbis CONFIG REQUIRED)
 find_package(ZLIB REQUIRED)
 find_package(unofficial-theora CONFIG REQUIRED)
+find_package(ixwebsocket CONFIG REQUIRED)
+find_package(msgpack-cxx CONFIG REQUIRED)
 
 add_library(SQLite STATIC dep/sqlite/sqlite3.c)
 target_include_directories(SQLite PUBLIC dep/sqlite)
@@ -268,50 +270,6 @@ endif()
 add_library(md5 STATIC dep/md5/md5.cpp)
 target_include_directories(md5 PUBLIC dep/md5)
 
-set(IXWEBSOCKET_SOURCES
-    dep/ixwebsocket/IXBench.cpp
-    dep/ixwebsocket/IXCancellationRequest.cpp
-    dep/ixwebsocket/IXConnectionState.cpp
-    dep/ixwebsocket/IXDNSLookup.cpp
-    dep/ixwebsocket/IXExponentialBackoff.cpp
-    dep/ixwebsocket/IXGetFreePort.cpp
-    dep/ixwebsocket/IXGzipCodec.cpp
-    dep/ixwebsocket/IXHttp.cpp
-    dep/ixwebsocket/IXHttpClient.cpp
-    dep/ixwebsocket/IXHttpServer.cpp
-    dep/ixwebsocket/IXNetSystem.cpp
-    dep/ixwebsocket/IXSelectInterrupt.cpp
-    dep/ixwebsocket/IXSelectInterruptFactory.cpp
-    dep/ixwebsocket/IXSelectInterruptPipe.cpp
-    dep/ixwebsocket/IXSelectInterruptEvent.cpp
-    dep/ixwebsocket/IXSetThreadName.cpp
-    dep/ixwebsocket/IXSocket.cpp
-    dep/ixwebsocket/IXSocketConnect.cpp
-    dep/ixwebsocket/IXSocketFactory.cpp
-    dep/ixwebsocket/IXSocketServer.cpp
-    dep/ixwebsocket/IXSocketTLSOptions.cpp
-    dep/ixwebsocket/IXStrCaseCompare.cpp
-    dep/ixwebsocket/IXUdpSocket.cpp
-    dep/ixwebsocket/IXUrlParser.cpp
-    dep/ixwebsocket/IXUuid.cpp
-    dep/ixwebsocket/IXUserAgent.cpp
-    dep/ixwebsocket/IXWebSocket.cpp
-    dep/ixwebsocket/IXWebSocketCloseConstants.cpp
-    dep/ixwebsocket/IXWebSocketHandshake.cpp
-    dep/ixwebsocket/IXWebSocketHttpHeaders.cpp
-    dep/ixwebsocket/IXWebSocketPerMessageDeflate.cpp
-    dep/ixwebsocket/IXWebSocketPerMessageDeflateCodec.cpp
-    dep/ixwebsocket/IXWebSocketPerMessageDeflateOptions.cpp
-    dep/ixwebsocket/IXWebSocketProxyServer.cpp
-    dep/ixwebsocket/IXWebSocketServer.cpp
-    dep/ixwebsocket/IXWebSocketTransport.cpp
-)
-add_library(IXWebSocket STATIC ${IXWEBSOCKET_SOURCES})
-target_include_directories(IXWebSocket PUBLIC dep)
-if(WIN32)
-    target_compile_definitions(IXWebSocket PRIVATE _CRT_SECURE_NO_WARNINGS)
-    target_link_libraries(IXWebSocket PUBLIC ws2_32)
-endif()
 
 # Separate target so that SkinEditor can use it
 add_library(
@@ -372,7 +330,7 @@ target_include_directories(OpenLR2Lib PUBLIC dep)
 target_compile_definitions(OpenLR2Lib PUBLIC MSGPACK_NO_BOOST)
 target_link_libraries(
     OpenLR2Lib
-    PUBLIC DxLib FMOD SQLite TinyXML md5 ImGui IXWebSocket
+    PUBLIC DxLib FMOD SQLite TinyXML md5 ImGui ixwebsocket::ixwebsocket msgpack-cxx
 )
 
 if(WIN32)
