@@ -3,6 +3,7 @@
 #include "LR2_replay.h"
 #include "Unrandomizer_SeedMap5K.h"
 #include "Unrandomizer_SeedMap7K.h"
+#include "ffmpeg_decoder.h"
 #include "filesystem.h"
 
 #include <algorithm>
@@ -11,6 +12,7 @@
 #include <mutex>
 #include <random>
 #include <ranges>
+#include <string_view>
 #include <thread>
 #include <unordered_map>
 #include <vector>
@@ -319,6 +321,7 @@ int InitKeysound(game *g){
 }
 
 int ReleaseBGA(game *g){
+	g->gameplay.bgaFfmpegDecoders.clear();
 	for (int i = 0; i < SLOTS; i++) {
 		DeleteGraph(g->gameplay.bgaHandle[i]);
 		g->gameplay.bgaHandle[i] = -1;
@@ -716,6 +719,10 @@ int LoadBmsResource(gameplay *gp, CSTR /*BMSfilepath*/, AUDIO *aud, ConfigStruct
 		return 1;
 	}
 
+	static constexpr std::string_view MOVIE_EXTENSIONS[] = {
+		".mp4", ".webm", ".m4v", ".mov", ".mkv", ".ogv", ".wmv", ".avi", ".mpeg", ".mpg",
+	}; 
+
 	// Use DxLib's async load methods when not on the main thread.
 	// Needed because graphics APIs, DirectX normally and OpenGL with dxlib-for-linux, require resources to be
 	// loaded from the main thread.
@@ -730,15 +737,29 @@ int LoadBmsResource(gameplay *gp, CSTR /*BMSfilepath*/, AUDIO *aud, ConfigStruct
 	}
 	GetTransColor(&Rtmp,&Gtmp,&Btmp);
 	SetTransColor(0,0,0);
+	std::unordered_map<int, bool> bgaHandleLoaded;
 	for (int i = 0; i < SLOTS; i++) {
 		if (gp->BMP_filename[i].length() > 0) {
-			if (gp->BMP_filename[i].right(3).isSame("mpg") || gp->BMP_filename[i].right(3).isSame("avi")) {
-				SetTransColor(0, 255, 0);
+			if (std::ranges::contains(MOVIE_EXTENSIONS, std::filesystem::path(gp->BMP_filename[i].c_str()).extension().string())) {
+				ErrorLogFmtAdd("IM GONNA FFMPEG YOU");
+				static constexpr int video_canvas_w = 1280;
+				static constexpr int video_canvas_h = 720;
+				gp->bgaHandle[i] = MakeGraph(1280, 720);
+				auto dec = FfmpegPlayer::Decoder::try_open(gp->BMP_filename[i].body);
+				if (dec) {
+					gp->bgaFfmpegDecoders.insert_or_assign(i, FfmpegDecoder{.decoder = std::move(*dec)});
+					ErrorLogFmtAdd("ffmpreg success");
+				} else {
+					DeleteGraph(gp->bgaHandle[i]);
+					gp->bgaHandle[i] = -1;
+					ErrorLogFmtAdd("Error loading BGA file with ffmpeg %s", gp->BMP_filename[i].c_str());
+					gp->bgaHandle[i] = LoadGraph(gp->BMP_filename[i]);	// Note: When using SetUseASyncLoadFlag, LoadGraph returns the handle immediately. Further check is required
+					bgaHandleLoaded[i] = false;
+				}
+			} else {
+					ErrorLogFmtAdd("no ffmpeg????");
 				gp->bgaHandle[i] = LoadGraph(gp->BMP_filename[i]);	// Note: When using SetUseASyncLoadFlag, LoadGraph returns the handle immediately. Further check is required
-				SetTransColor(0, 0, 0);
-			}
-			else {
-				gp->bgaHandle[i] = LoadGraph(gp->BMP_filename[i]);	// Note: When using SetUseASyncLoadFlag, LoadGraph returns the handle immediately. Further check is required
+				bgaHandleLoaded[i] = false;
 			}
 
 			// Count only after load finish. Only add if using synchronous load here
@@ -760,12 +781,6 @@ int LoadBmsResource(gameplay *gp, CSTR /*BMSfilepath*/, AUDIO *aud, ConfigStruct
 
 	// Check and wait until the handles finished loading
 	if (!isMainThread) {
-		std::unordered_map<int, bool> bgaHandleLoaded;	// to prevent count repeateadly
-		for (int i = 0; i < SLOTS; i++) {
-			if (gp->bgaHandle[i] != -1) {
-				bgaHandleLoaded[i] = false;
-			}
-		}
 		while (true) {
 			if (gp->flag_closingPhase) {
 				for (auto& [i, _loaded] : bgaHandleLoaded) {
@@ -789,7 +804,7 @@ int LoadBmsResource(gameplay *gp, CSTR /*BMSfilepath*/, AUDIO *aud, ConfigStruct
 					continue;
 				}
 				if (loadResult != FALSE/*finished*/) {
-					// Error
+					ErrorLogFmtAdd("Error loading BGA file %s", gp->BMP_filename[i].c_str());
 					DeleteGraph(gp->bgaHandle[i]);
 					gp->bgaHandle[i] = -1;
 				}
@@ -935,9 +950,8 @@ int InitGameplay_retry(gameplay *gp, AUDIO *snd, game *g) {
 		}
 	}
 
-	for (int i = 0; i < SINGLESLOTS; i++) {
-		PauseMovieToGraph(gp->bgaHandle[i]);
-		SeekMovieToGraph(gp->bgaHandle[i], 0);
+	for (auto& [k, v] : gp->bgaFfmpegDecoders) {
+		v.start = std::chrono::steady_clock::now(); // XXX
 	}
 
 	gp->BPM = gp->BPM_fix;
@@ -4109,26 +4123,19 @@ int ParseBmsFile(gameplay *gp, CSTR filename, AUDIO *aud, ConfigStruct* cfg, BMS
 	gp->song_runtime = endtime;
 	gp->player[PLAYER_2].total_note += gp->player[PLAYER_2].totalnotes;
 
-	if (gp->soundonly == 1 && bgaFlag && (cfg->play.bga == 3 || cfg->play.bga == 1 || (cfg->play.bga == 2 && gp->isAutoplay)) && cfg->play.autojudge != 2) {
+	if (false && gp->soundonly == 1 && bgaFlag && (cfg->play.bga == 3 || cfg->play.bga == 1 || (cfg->play.bga == 2 && gp->isAutoplay)) && cfg->play.autojudge != 2) {
 		DeleteGraph(gp->bgaHandle[1295]);
 		gp->bgaHandle[1295] = -1;
-		CSTR defaultMovieFile = GetRandomFile(fs::make_preferred("LR2files/Movie/*.mpg").data(), 0);
-		if (defaultMovieFile.isDiff("ERROR")) gp->bgaHandle[1295] = LoadGraph(defaultMovieFile);
-		if (gp->bgaHandle[1295] == -1) {
-			defaultMovieFile = GetRandomFile(fs::make_preferred("LR2files/Movie/*.avi").data(), 0);
-			if (defaultMovieFile.isDiff("ERROR")) gp->bgaHandle[1295] = LoadGraph(defaultMovieFile);
-			if (gp->bgaHandle[1295] == -1) {
-				defaultMovieFile = GetRandomFile(fs::make_preferred("LR2files/Movie/*.wmv").data(), 0);
-				if (defaultMovieFile.isDiff("ERROR")) gp->bgaHandle[1295] = LoadGraph(defaultMovieFile);
-				if (gp->bgaHandle[1295] == -1) {
-					defaultMovieFile = GetRandomFile(fs::make_preferred("LR2files/Movie/*.mp4").data(), 0);
-					if (defaultMovieFile.isDiff("ERROR")) gp->bgaHandle[1295] = LoadGraph(defaultMovieFile);
-					if (gp->bgaHandle[1295] == -1) {
-						defaultMovieFile = GetRandomFile(fs::make_preferred("LR2files/Movie/*.ogv").data(), 0);
-						if (defaultMovieFile.isDiff("ERROR")) gp->bgaHandle[1295] = LoadGraph(defaultMovieFile);
-					}
-				}
-			}
+		for(std::string_view s :
+			{fs::make_preferred("LR2files/Movie/*.mpg").data(), fs::make_preferred("LR2files/Movie/*.avi").data(),
+			 fs::make_preferred("LR2files/Movie/*.wmv").data(), fs::make_preferred("LR2files/Movie/*.mp4").data(),
+			 fs::make_preferred("LR2files/Movie/*.ogv").data()})
+		{
+			CSTR defaultMovieFile = GetRandomFile(CSTR(s.data(), s.size()), 0);
+			if(defaultMovieFile.isDiff("ERROR"))
+				gp->bgaHandle[1295] = LoadGraph(defaultMovieFile);
+			if(gp->bgaHandle[1295] != -1)
+				break;
 		}
 	}
 	if (cfg->system.isablebmsthread == 1 && gp->isPreviewLoad == 0) {

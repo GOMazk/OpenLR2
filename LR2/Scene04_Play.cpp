@@ -4,6 +4,7 @@
 #include "Scene04_Play.h"
 #include "Scene08_Lunaris.h"
 //drawing part
+#include <chrono>
 #include <math.h>
 #define pi 3.1415926525
 #define pi2 6.2831853
@@ -1395,37 +1396,51 @@ int ProcGame(game *g) {
 				}
 				break;
 			case 4:
-				SetPlaySpeedRateMovieToGraph(g->gameplay.bgaHandle[val], g->gameplay.freqSpeedMultiplier);
 				if (g->gameplay.courseType == 1) {
 					g->gameplay.courseBgaLayer1[stage] = val;
 					g->gameplay.isBgaPlaying = 1;
-					if (1 <= val && val < SLOTS - 1) {
-						SeekMovieToGraph(g->gameplay.bgaHandle[val], 0);
-						if (val == 1295 && g->gameplay.bgaHandle[1295] != -1 && g->gameplay.soundonly) {
-							PlayMovieToGraph(g->gameplay.bgaHandle[1295], 3, 0);
-						}
-						else {
-							PlayMovieToGraph(g->gameplay.bgaHandle[val], 1, 0);
-						}
-						g->gameplay.courseLayer1ChangeTime[stage] = GetTimeWrap();
-						SetMovieVolumeToGraph(0, g->gameplay.bgaHandle[val]);
-					}
 				}
 				else {
 					g->gameplay.bgaLayer1 = val;
 					g->gameplay.isBgaPlaying = 1;
-					if (1 <= val && val < SLOTS - 1) {
-						SeekMovieToGraph(g->gameplay.bgaHandle[val], 0);
-						if (val == 1295 && g->gameplay.bgaHandle[1295] != -1 && g->gameplay.soundonly) {
-							PlayMovieToGraph(g->gameplay.bgaHandle[1295], 3, 0);
-						}
-						else {
-							PlayMovieToGraph(g->gameplay.bgaHandle[val], 1, 0);
-						}
-						g->gameplay.layer1ChangeTime = GetTimeWrap();
-						SetMovieVolumeToGraph(0, g->gameplay.bgaHandle[val]);
+					if(auto dec = g->gameplay.bgaFfmpegDecoders.find(g->gameplay.bgaLayer1);
+							dec != g->gameplay.bgaFfmpegDecoders.end())
+					{
+						dec->second.freq = g->gameplay.freqSpeedMultiplier;
+						dec->second.start = std::chrono::steady_clock::now();
 					}
 				}
+
+				// if (g->gameplay.courseType == 1) {
+				// 	g->gameplay.courseBgaLayer1[stage] = val;
+				// 	g->gameplay.isBgaPlaying = 1;
+				// 	if (1 <= val && val < SLOTS - 1) {
+				// 		SeekMovieToGraph(g->gameplay.bgaHandle[val], 0);
+				// 		if (val == 1295 && g->gameplay.bgaHandle[1295] != -1 && g->gameplay.soundonly) {
+				// 			PlayMovieToGraph(g->gameplay.bgaHandle[1295], 3, 0);
+				// 		}
+				// 		else {
+				// 			PlayMovieToGraph(g->gameplay.bgaHandle[val], 1, 0);
+				// 		}
+				// 		g->gameplay.courseLayer1ChangeTime[stage] = GetTimeWrap();
+				// 		SetMovieVolumeToGraph(0, g->gameplay.bgaHandle[val]);
+				// 	}
+				// }
+				// else {
+				// 	g->gameplay.bgaLayer1 = val;
+				// 	g->gameplay.isBgaPlaying = 1;
+				// 	if (1 <= val && val < SLOTS - 1) {
+				// 		SeekMovieToGraph(g->gameplay.bgaHandle[val], 0);
+				// 		if (val == 1295 && g->gameplay.bgaHandle[1295] != -1 && g->gameplay.soundonly) {
+				// 			PlayMovieToGraph(g->gameplay.bgaHandle[1295], 3, 0);
+				// 		}
+				// 		else {
+				// 			PlayMovieToGraph(g->gameplay.bgaHandle[val], 1, 0);
+				// 		}
+				// 		g->gameplay.layer1ChangeTime = GetTimeWrap();
+				// 		SetMovieVolumeToGraph(0, g->gameplay.bgaHandle[val]);
+				// 	}
+				// }
 				break;
 			case 5:
 			case 9:
@@ -1441,26 +1456,27 @@ int ProcGame(game *g) {
 				}
 				break;
 			case 7:
-				if (g->gameplay.courseType == 1) {
-					g->gameplay.courseBgaLayer2[stage] = val;
-					g->gameplay.isBgaPlaying = 1;
-					if (1 <= val && val < SLOTS - 1) {
-						SeekMovieToGraph(g->gameplay.bgaHandle[val], 0);
-						PlayMovieToGraph(g->gameplay.bgaHandle[val], 1, 0);
-						g->gameplay.layer2ChangeTime = GetTimeWrap();
-						SetMovieVolumeToGraph(0, g->gameplay.bgaHandle[val]);
-					}
-				}
-				else {
-					g->gameplay.bgaLayer2 = val;
-					g->gameplay.isBgaPlaying = 1;
-					if (1 <= val && val < SLOTS - 1) {
-						SeekMovieToGraph(g->gameplay.bgaHandle[val], 0);
-						PlayMovieToGraph(g->gameplay.bgaHandle[val], 1, 0);
-						g->gameplay.layer2ChangeTime = GetTimeWrap();
-						SetMovieVolumeToGraph(0, g->gameplay.bgaHandle[val]);
-					}
-				}
+				// XXX
+				// if (g->gameplay.courseType == 1) {
+				// 	g->gameplay.courseBgaLayer2[stage] = val;
+				// 	g->gameplay.isBgaPlaying = 1;
+				// 	if (1 <= val && val < SLOTS - 1) {
+				// 		SeekMovieToGraph(g->gameplay.bgaHandle[val], 0);
+				// 		PlayMovieToGraph(g->gameplay.bgaHandle[val], 1, 0);
+				// 		g->gameplay.layer2ChangeTime = GetTimeWrap();
+				// 		SetMovieVolumeToGraph(0, g->gameplay.bgaHandle[val]);
+				// 	}
+				// }
+				// else {
+				// 	g->gameplay.bgaLayer2 = val;
+				// 	g->gameplay.isBgaPlaying = 1;
+				// 	if (1 <= val && val < SLOTS - 1) {
+				// 		SeekMovieToGraph(g->gameplay.bgaHandle[val], 0);
+				// 		PlayMovieToGraph(g->gameplay.bgaHandle[val], 1, 0);
+				// 		g->gameplay.layer2ChangeTime = GetTimeWrap();
+				// 		SetMovieVolumeToGraph(0, g->gameplay.bgaHandle[val]);
+				// 	}
+				// }
 				break;
 			case 10:
 			case 11:

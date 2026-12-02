@@ -1,6 +1,8 @@
 #pragma once
 
 #include <array>
+#include <chrono>
+#include <cstddef>
 #include <future>
 #include <mutex>
 #include <optional>
@@ -12,6 +14,8 @@
 #include <variant>
 #include <vector>
 
+#include "ffmpeg_decoder.h"
+#include "ffmpeg_scaler.h"
 #include "strclass.h"
 #include "LR2_customir.h"
 
@@ -1475,6 +1479,19 @@ struct GRAPHDATAB {
 	int cursor;
 };
 
+struct FfmpegDecoder
+{
+	FfmpegPlayer::Decoder decoder;
+	FfmpegPlayer::Scaler scaler;
+	std::chrono::steady_clock::time_point start;
+	double freq;
+	auto get_pos()
+	{
+		return std::chrono::duration_cast<std::chrono::milliseconds>(
+			std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start) * freq);
+	}
+};
+
 struct gameplay {
 	int keymode;
 	int extramode_level;
@@ -1489,6 +1506,7 @@ struct gameplay {
 	CSTR keysound_filename[SLOTS];
 	CSTR BMP_filename[SLOTS];
 	struct SOUNDDATA muon;
+	std::unordered_map<std::size_t, FfmpegDecoder> bgaFfmpegDecoders;
 	int bgaHandle[SLOTS];
 	int bgaLayer1;
 	int bgaLayer2;

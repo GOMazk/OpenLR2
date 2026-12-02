@@ -6,9 +6,11 @@
 #include "LR2_customir.h"
 #include "LR2_version.h"
 #include "En_dxlibstub.h"
+#include "ffmpeg_dxlib_player.h"
 
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <future>
@@ -19,6 +21,7 @@
 #include <string_view>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include <DxLib.h>
 extern "C" {
@@ -299,6 +302,44 @@ static double GetFrameLimiterRefreshRate() {
 	return fallbackRefreshRate > 0 ? fallbackRefreshRate : 60.0;
 }
 
+template <class F> struct Defer
+{
+	Defer(F f) : f(f)
+	{
+	}
+	~Defer()
+	{
+		f();
+	}
+	F f;
+};
+template <class F> [[nodiscard]] static Defer<F> mk_defer(F f)
+{
+	return Defer<F>(f);
+};
+
+static std::expected<void, std::string> updateDxLibGraphFromPixels(std::span<const std::uint8_t> pixels, int graph)
+{
+	int width;
+	int height;
+	GetGraphSize(graph, &width, &height);
+
+	if(pixels.size() != width * height * 4)
+		return std::unexpected("pixels.size() != width * height * 4");
+	int pitch{};
+	void* graph_pixels = nullptr; // RGBA of size width*height
+	if(GraphLock(graph, &pitch, &graph_pixels, nullptr, TRUE) != 0)
+		return std::unexpected("GraphLock");
+	auto _cleanup_graphlock = mk_defer([graph]() {
+		[[maybe_unused]] int ret = GraphUnLock(graph);
+		assert(ret == 0); // only != 0 for invalid input
+	});
+	if(pitch != width * 4)
+		return std::unexpected(std::format("pitch != width * 4 : {} != {} * 4", pitch, width));
+	std::memcpy(graph_pixels, pixels.data(), pixels.size());
+	return {};
+}
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
 #ifndef NDEBUG
@@ -386,13 +427,17 @@ int main(int argc, char** argv) {
 	gs.skstruct.drBuf.isDisabled = 0;
 	bool test_mode = false;
 	int use_dx = DX_DIRECT3D_9; // TODO: Default to dx11 when it works.
+	std::string ffmpeg_filename;
 	//commandline
 	for (int i = 1; i < argc; i++) {
 		CSTR tStr1;
 		tStr1.assign(argv[i]);
 		CSTR tStr2(tStr1);
 		tStr2.lower();
-		if (IsBmsFile(tStr1)) {
+		if (tStr1.starts_with("ffmpeg:")) {
+			ffmpeg_filename = std::string(std::string_view(tStr1).substr(std::string_view("ffmpeg:").size()));
+		}
+		else if (IsBmsFile(tStr1)) {
 			gs.cmd_directplay = true;
 			gs.directoryPath.assign(&tStr1);
 		}
@@ -458,6 +503,11 @@ int main(int argc, char** argv) {
 		else if (tStr2.isSame("-test")) {
 			test_mode = true;
 		}
+	}
+	if (!ffmpeg_filename.empty()) {
+		if (auto res = run_player(ffmpeg_filename); !res)
+			throw std::runtime_error(res.error());
+		return 0;
 	}
 	gs.config.system.thread = 0;
 	if (test_mode) {
@@ -1371,10 +1421,52 @@ int main(int argc, char** argv) {
 							AddDrawingBuffer_BGA(&gs.skstruct.drBuf, &gs.skstruct.otherObject[4].src[i], &gs.skstruct.otherObject[4].dst[i], &gs.timer1, gs.gameplay.bgaHandle[gs.gameplay.missLayer], 0);
 						}
 						else {
+							auto handle = [&gs, i](int bga_index) -> std::expected<void, std::string> {
+								int graph = gs.gameplay.bgaHandle[bga_index];
+								if(auto dec = gs.gameplay.bgaFfmpegDecoders.find(bga_index);
+								   dec != gs.gameplay.bgaFfmpegDecoders.end())
+								{
+									ErrorLogFmtAdd("decoder found");
+									FfmpegPlayer::AVFramePtr frame;
+									if(auto res = dec->second.decoder.poll(); !res)
+										return std::unexpected(std::format("poll: {}", res.error()));
+									if(dec->second.decoder.update(frame, dec->second.get_pos()))
+									{
+										int width;
+										int height;
+										GetGraphSize(graph, &width, &height);
+										ErrorLogFmtAdd("updated");
+										if(auto res = dec->second.scaler.update(*frame.get(), width, height); !res)
+											return std::unexpected(std::format("displayFrame: {}", res.error()));
+										if(auto res = updateDxLibGraphFromPixels(dec->second.scaler.get_rgba_pixels(), graph);
+										   !res)
+										return std::unexpected(
+											std::format("updateDxLibGraphFromAvFrame: {}", res.error()));
+									}
+									else if(dec->second.decoder.eof())
+									{
+										ErrorLogFmtAdd("eof");
+										gs.gameplay.bgaFfmpegDecoders.erase(bga_index);
+										// std::println("EOF!");
+										// break;
+									} else
+									{
+										ErrorLogFmtAdd("not updated!");
+									}
+								}
+								else {
+									ErrorLogFmtAdd("decoder not found");
+								}
+								AddDrawingBuffer_BGA(&gs.skstruct.drBuf, &gs.skstruct.otherObject[4].src[i],
+													 &gs.skstruct.otherObject[4].dst[i], &gs.timer1, graph, 1);
+								return {};
+							};
 							if (gs.gameplay.bgaLayer1 >= 0) 
-								AddDrawingBuffer_BGA(&gs.skstruct.drBuf, &gs.skstruct.otherObject[4].src[i], &gs.skstruct.otherObject[4].dst[i], &gs.timer1, gs.gameplay.bgaHandle[gs.gameplay.bgaLayer1], 1);
-							if(gs.gameplay.bgaLayer2 >= 0)
-								AddDrawingBuffer_BGA(&gs.skstruct.drBuf, &gs.skstruct.otherObject[4].src[i], &gs.skstruct.otherObject[4].dst[i], &gs.timer1, gs.gameplay.bgaHandle[gs.gameplay.bgaLayer2], 0);
+								if (auto res = handle(gs.gameplay.bgaLayer1); !res)
+									ErrorLogFmtAdd("what the fuck 1 %s", res.error().c_str());
+							if (gs.gameplay.bgaLayer2 >= 0) 
+								if (auto res = handle(gs.gameplay.bgaLayer2); !res)
+									ErrorLogFmtAdd("what the fuck 2 %s", res.error().c_str());
 						}
 					}
 				}
@@ -1767,28 +1859,29 @@ int main(int argc, char** argv) {
 						}
 					}
 				}
-				if (gs.gameplay.courseType == 1) {
-					for (int i = 0; i < 10; i++) {
-						if (gs.gameplay.courseBgaLayer1[i] > 0) {
-							SeekMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.courseBgaLayer1[i]], GetTimeWrap() - gs.gameplay.courseLayer1ChangeTime[i]);
-							PlayMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.courseBgaLayer1[i]], 1, 0);
-						}
-						if (gs.gameplay.courseBgaLayer2[i] > 0) {
-							SeekMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.courseBgaLayer2[i]], GetTimeWrap() - gs.gameplay.courseLayer2ChangeTime[i]);
-							PlayMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.courseBgaLayer2[i]], 1, 0);
-						}
-					}
-				}
-				else {
-					if (1 <= gs.gameplay.bgaLayer1 && gs.gameplay.bgaLayer1 < SLOTS - 1) {
-						SeekMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.bgaLayer1], GetTimeWrap() - gs.gameplay.layer1ChangeTime);
-						PlayMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.bgaLayer1], 1, 0);
-					}
-					if (1 <= gs.gameplay.bgaLayer2 && gs.gameplay.bgaLayer2 < SLOTS - 1) {
-						SeekMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.bgaLayer2], GetTimeWrap() - gs.gameplay.layer2ChangeTime);
-						PlayMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.bgaLayer2], 1, 0);
-					}
-				}
+				// XXX
+				// if (gs.gameplay.courseType == 1) {
+				// 	for (int i = 0; i < 10; i++) {
+				// 		if (gs.gameplay.courseBgaLayer1[i] > 0) {
+				// 			SeekMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.courseBgaLayer1[i]], GetTimeWrap() - gs.gameplay.courseLayer1ChangeTime[i]);
+				// 			PlayMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.courseBgaLayer1[i]], 1, 0);
+				// 		}
+				// 		if (gs.gameplay.courseBgaLayer2[i] > 0) {
+				// 			SeekMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.courseBgaLayer2[i]], GetTimeWrap() - gs.gameplay.courseLayer2ChangeTime[i]);
+				// 			PlayMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.courseBgaLayer2[i]], 1, 0);
+				// 		}
+				// 	}
+				// }
+				// else {
+				// 	if (1 <= gs.gameplay.bgaLayer1 && gs.gameplay.bgaLayer1 < SLOTS - 1) {
+				// 		SeekMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.bgaLayer1], GetTimeWrap() - gs.gameplay.layer1ChangeTime);
+				// 		PlayMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.bgaLayer1], 1, 0);
+				// 	}
+				// 	if (1 <= gs.gameplay.bgaLayer2 && gs.gameplay.bgaLayer2 < SLOTS - 1) {
+				// 		SeekMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.bgaLayer2], GetTimeWrap() - gs.gameplay.layer2ChangeTime);
+				// 		PlayMovieToGraph(gs.gameplay.bgaHandle[gs.gameplay.bgaLayer2], 1, 0);
+				// 	}
+				// }
 			}
 
 
