@@ -77,19 +77,28 @@
       "name": "windows-vs-x86-asan-debug",
       "configurePreset": "windows-vs-x86-asan",
       "displayName": "x86 Debug (ASAN)",
-      "configuration": "Debug"
+      "configuration": "Debug",
+      "cacheVariables": {
+        "VCPKG_BUILD_TYPE": "debug"
+      }
     },
     {
       "name": "windows-vs-x86-debug",
       "configurePreset": "windows-vs-x86",
       "displayName": "x86 Debug",
-      "configuration": "Debug"
+      "configuration": "Debug",
+      "cacheVariables": {
+        "VCPKG_BUILD_TYPE": "debug"
+      }
     },
     {
       "name": "windows-vs-x86-relwithdebinfo",
       "configurePreset": "windows-vs-x86",
       "displayName": "x86 RelWithDebInfo",
-      "configuration": "RelWithDebInfo"
+      "configuration": "RelWithDebInfo",
+      "cacheVariables": {
+        "VCPKG_BUILD_TYPE": "release"
+      }
     }
   ]
 }
