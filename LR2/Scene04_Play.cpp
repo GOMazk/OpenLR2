@@ -1443,6 +1443,7 @@ int ProcGame(game *g) {
 				}
 				break;
 			case 7:
+				SetPlaySpeedRateMovieToGraph(g->gameplay.bgaHandle[val], g->gameplay.freqSpeedMultiplier);
 				if (g->gameplay.courseType == 1) {
 					g->gameplay.courseBgaLayer2[stage] = val;
 					g->gameplay.isBgaPlaying = 1;
