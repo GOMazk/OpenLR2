@@ -1,16 +1,18 @@
-﻿#include "filesystem.h"
+﻿#include "Scene04_Play.h"
 
-#include "Scene02_SongSelect.h"
-#include "Scene04_Play.h"
-#include "Scene08_Lunaris.h"
-//drawing part
 #include <math.h>
-#define pi 3.1415926525
-#define pi2 6.2831853
-#define pi_half 1.570796
+
+#include <chrono>
 
 #include "Engine.h"
 #include "LR2.h"
+#include "Scene02_Songselect.h"
+#include "Scene08_Lunaris.h"
+#include "filesystem.h"
+
+#define pi 3.1415926525
+#define pi2 6.2831853
+#define pi_half 1.570796
 
 #ifndef _WIN32
 #include <iostream>
