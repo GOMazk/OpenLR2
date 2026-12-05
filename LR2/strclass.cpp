@@ -1,4 +1,5 @@
 #include "strclass.h"
+#include "En_fileutil.h"
 
 #include <cctype>
 #include <cstdarg>
@@ -501,7 +502,12 @@ CSTR& CSTR::operator=(const char *str) {
 
 CSTR CSTR::getDirectory() const {
 	CSTR out;
+#ifdef _WIN32
+	const std::filesystem::path parent = std::filesystem::path(utf2ws(body ? body : "")).parent_path();
+	out.assign(ws2utf(parent.wstring()).c_str());
+#else
 	out.assign(std::filesystem::path{this->body}.parent_path().string().c_str());
+#endif
 	*out.atPos(out.length() + 1) = '\0';
 	*out.atPos(out.length()) = std::filesystem::path::preferred_separator;
 	return out;
@@ -549,28 +555,17 @@ CSTR& CSTR::trimWhiteSpace() {
 }
 
 CSTR CSTR::getFilename() {
-	byte ch;
-	int len;
-	char *str;
-	int pos;
-	int i;
-
-	i = 0;
-	str = this->body;
-	pos = -1;
-	len = length();
-	while (str[i] != '\0') {
-		if (i >= len - 1) break;
-		ch = str[i];
-		if ((byte)((ch ^ 0x20) + 0x5f) < 0x3c) {
-			i = i + 2;
-		}
-		else {
-			if ((ch == '\\') || (ch == '/')) {
-				pos = i;
-			}
-			i = i + 1;
-		}
+#ifdef _WIN32
+	std::filesystem::path p(utf2ws(body ? body : ""));
+#else
+	std::filesystem::path p(body ? body : "");
+#endif
+	while (!p.has_filename() && p.has_parent_path() && p != p.root_path()) {
+		p = p.parent_path();
 	}
-	return right(length() - pos - 1).cutDirectorySeparator();
+#ifdef _WIN32
+	return CSTR(ws2utf(p.filename().wstring()).c_str());
+#else
+	return CSTR(p.filename().string().c_str());
+#endif
 }

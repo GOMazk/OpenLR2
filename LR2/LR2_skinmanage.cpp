@@ -308,14 +308,16 @@ int ParseLR2SkinCustom(SkinManage *skm, CSTR filepath) {
 			rCustom.dst_op_start = 0;
 
 #ifdef _WIN32
-			_WIN32_FIND_DATAA findFileData;
-			HANDLE hFindFile = FindFirstFileA(csvBuf.str[2], &findFileData);
+			WIN32_FIND_DATAW findFileData;
+			HANDLE hFindFile = FindFirstFileW(utf2ws(csvBuf.str[2].body).c_str(), &findFileData);
+			if (hFindFile != INVALID_HANDLE_VALUE) {
 			do {
 				flag = 0; //logic arranged
+				const std::string entryName = ws2utf(findFileData.cFileName);
 				if ( (findFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) 	flag = 2;
-				else if (strcmp("..", findFileData.cFileName) && strcmp(".", findFileData.cFileName)) flag = 1;
+				else if (strcmp("..", entryName.c_str()) && strcmp(".", entryName.c_str())) flag = 1;
 
-				fName.assign(findFileData.cFileName);
+				fName.assign(entryName.c_str());
 				if (fName.right(3).isDiff("txt") && flag) {
 					if (flag == 2) fName.nullAtPos( fName.findStrPos(".") );
 					rCustom.op_label[rCustom.dst_op_count].assign(&fName);
@@ -327,8 +329,9 @@ int ParseLR2SkinCustom(SkinManage *skm, CSTR filepath) {
 					memset(&rCustom.op_label[rCustom.labelCapacity],0,sizeof(CSTR)*100);
 					rCustom.labelCapacity += 100;
 				}
-			} while (FindNextFileA(hFindFile,&findFileData));
+			} while (FindNextFileW(hFindFile,&findFileData));
 			FindClose(hFindFile);
+			}
 #else
 			// NOTE: bad impl because of wildcards (see LunaticVibes for details)
 			auto p = csvBuf.str[2];
