@@ -1343,7 +1343,7 @@ static void RepairSongHierarchy(sqlite3 *sql) {
 int SearchSongsFromPath(CSTR root, sqlite3 *sql, CSTR path) {
 #ifdef _WIN32
 	HANDLE hFindFile;
-	_WIN32_FIND_DATAA findFileData;
+	WIN32_FIND_DATAW findFileData;
 	int now,filetime;
 	char str[2048];
 	int count = 0;
@@ -1357,7 +1357,7 @@ int SearchSongsFromPath(CSTR root, sqlite3 *sql, CSTR path) {
 	BMSMETA meta; 
 	searchPath = root;
 	searchPath.add("*.*");
-	hFindFile = FindFirstFileA(searchPath, &findFileData);
+	hFindFile = FindFirstFileW(utf2ws(searchPath.body).c_str(), &findFileData);
 	if (hFindFile == INVALID_HANDLE_VALUE) {
 		ErrorLogTabSub();
 		return count;
@@ -1365,10 +1365,11 @@ int SearchSongsFromPath(CSTR root, sqlite3 *sql, CSTR path) {
 	ShowNowLoading(root);
 	now = GetNowUnixtime();
 	while (1) {
-		if ( ((findFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) || !(strcmp("..", findFileData.cFileName) && strcmp(".", findFileData.cFileName)) ) { // not directory
-			if (((findFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) && IsBmsFile(findFileData.cFileName)) {
+		const std::string entryName = ws2utf(findFileData.cFileName);
+		if ( ((findFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) || !(strcmp("..", entryName.c_str()) && strcmp(".", entryName.c_str())) ) { // not directory
+			if (((findFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) && IsBmsFile(entryName.c_str())) {
 				searchPath = root;
-				searchPath.add(findFileData.cFileName);
+				searchPath.add(entryName.c_str());
 				filetime = GetUnixtimeFromFiletime(findFileData.ftLastWriteTime);
 				if (!g_fullSongPass || !g_songHashes.contains(MakePathKey(searchPath))) {
 					ErrorLogFmtAdd("曲を発見しました。　パス:%s\n", searchPath.body);
@@ -1381,9 +1382,9 @@ int SearchSongsFromPath(CSTR root, sqlite3 *sql, CSTR path) {
 				}
 				count++;
 			}
-			else if (((findFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) && IsLR2Folder(findFileData.cFileName)){
+			else if (((findFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) && IsLR2Folder(entryName.c_str())){
 				searchPath = root;
-				searchPath.add(findFileData.cFileName);
+				searchPath.add(entryName.c_str());
 				ErrorLogFmtAdd("カスタムフォルダを発見しました。　パス:%s\n", searchPath.body);
 				filetime = GetUnixtimeFromFiletime(findFileData.ftLastWriteTime);
 				ParseBMSMETA(&meta, searchPath, 1);
@@ -1398,7 +1399,7 @@ int SearchSongsFromPath(CSTR root, sqlite3 *sql, CSTR path) {
 		}
 		else {
 			searchPath = root;
-			searchPath.add(findFileData.cFileName).add("\\");
+			searchPath.add(entryName.c_str()).add("\\");
 			ErrorLogFmtAdd("フォルダを発見しました。　パス:%s\n", searchPath.body);
 			ShowNowLoading(searchPath);
 			
@@ -1415,22 +1416,22 @@ int SearchSongsFromPath(CSTR root, sqlite3 *sql, CSTR path) {
 				if (SQL_Run(str, sql) == 0) {
 					ErrorLogAdd("再帰検索を行います。\n");
 					CSTR subPath(root);
-					subPath.add(findFileData.cFileName).add("\\");
+					subPath.add(entryName.c_str()).add("\\");
 					count += SearchSongsFromPath(searchPath, sql, subPath);
 				}
 			}
 			else {
-				sqlite3_snprintf(2048, str, "INSERT INTO folder (path , title , parent , date , type  , adddate) VALUES(\'%q\',\'%q\',\'%q\',%d , 1 , %d )", searchPath.body, findFileData.cFileName, AssignCRC32(path).body, filetime, now);
+				sqlite3_snprintf(2048, str, "INSERT INTO folder (path , title , parent , date , type  , adddate) VALUES(\'%q\',\'%q\',\'%q\',%d , 1 , %d )", searchPath.body, entryName.c_str(), AssignCRC32(path).body, filetime, now);
 				if (SQL_Run(str, sql) == 0) {
 					ErrorLogAdd("再帰検索を行います。\n");
 					CSTR subPath(root);
-					subPath.add(findFileData.cFileName).add("\\");
+					subPath.add(entryName.c_str()).add("\\");
 					count += SearchSongsFromPath(searchPath, sql, subPath);
 				}
 			}
 		}
 
-		if (FindNextFileA(hFindFile, &findFileData) == 0) {
+		if (FindNextFileW(hFindFile, &findFileData) == 0) {
 			FindClose(hFindFile);
 			ErrorLogTabSub();
 			return count;
@@ -2003,7 +2004,7 @@ int WriteRandomCourse(sqlite3 *sql, COURSESELECT *course, SONGSELECT *ss, CONFIG
 int GetFolderDataFromPath(CSTR path, sqlite3 *sql) {
 #ifdef _WIN32
 	HANDLE hFindFile;
-	_WIN32_FIND_DATAA findFileData;
+	WIN32_FIND_DATAW findFileData;
 	char str[1024];
 	int filetime, now;
 
@@ -2015,9 +2016,8 @@ int GetFolderDataFromPath(CSTR path, sqlite3 *sql) {
 		*searchPath.atPos(searchPath.length() - 1) = 0;
 	}
 
-	hFindFile = FindFirstFileA(searchPath, &findFileData);
-	if (hFindFile == (HANDLE)-1) {
-		FindClose((HANDLE)-1);
+	hFindFile = FindFirstFileW(utf2ws(searchPath.body).c_str(), &findFileData);
+	if (hFindFile == INVALID_HANDLE_VALUE) {
 		ErrorLogFmtAdd("フォルダもしくはファイルが見つかりません。\n");
 		ErrorLogTabSub();
 		return -1;
@@ -2027,7 +2027,8 @@ int GetFolderDataFromPath(CSTR path, sqlite3 *sql) {
 	now = GetNowUnixtime();
 	CSTR folderinfo(path);
 	folderinfo.add("folderinfo.txt");
-	if ((findFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && (strcmp("..", findFileData.cFileName) && strcmp(".", findFileData.cFileName)) && IsFileExist(folderinfo)) {
+	const bool isDotDir = !wcscmp(findFileData.cFileName, L".") || !wcscmp(findFileData.cFileName, L"..");
+	if ((findFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && !isDotDir && IsFileExist(folderinfo)) {
 		ErrorLogFmtAdd("フォルダインフォのある通常フォルダです。\n");
 		BMSMETA meta;
 		ParseBMSMETA(&meta, folderinfo, 0);
@@ -2055,7 +2056,7 @@ int GetFolderDataFromPath(CSTR path, sqlite3 *sql) {
 				path.body, meta.title.body, AssignCRC32("ROOT").body, meta.genre.body, meta.artist.body, meta.subartist.body, meta.tag.body, meta.selLevel, filetime, meta.judge, meta.bannerpath.body, now);
 			SQL_Run(str, sql);
 		}
-		else if (((findFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) && (strcmp("..", findFileData.cFileName) && strcmp(".", findFileData.cFileName))) {
+		else if (((findFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) && !isDotDir) {
 			ErrorLogFmtAdd("通常フォルダです。\n");
 
 			sqlite3_snprintf(1024, str, "INSERT INTO folder (path , title , parent , date , type , adddate) VALUES(\'%q\',\'%q\',\'%q\',%d , 1 , %d )",

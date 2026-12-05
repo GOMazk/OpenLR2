@@ -4,6 +4,10 @@
 #include <algorithm>
 #include <cctype>
 
+#include <cstdio>
+#include <string>
+#include <string_view>
+
 #ifdef _WIN32
 #include <codecvt>
 #else
@@ -38,6 +42,24 @@ std::string utf2ansi(const std::string_view str, unsigned int codepage) {
 
 std::string ansi2utf(const std::string_view str, unsigned int codepage) {
 	return convert(str, codepage, CP_UTF8);
+}
+
+std::wstring utf2ws(std::string_view str) {
+	if (str.empty()) return {};
+	const int n = MultiByteToWideChar(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), nullptr, 0);
+	if (n <= 0) return {};
+	std::wstring out(static_cast<size_t>(n), L'\0');
+	MultiByteToWideChar(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), out.data(), n);
+	return out;
+}
+
+std::string ws2utf(std::wstring_view wstr) {
+	if (wstr.empty()) return {};
+	const int n = WideCharToMultiByte(CP_UTF8, 0, wstr.data(), static_cast<int>(wstr.size()), nullptr, 0, nullptr, nullptr);
+	if (n <= 0) return {};
+	std::string out(static_cast<size_t>(n), '\0');
+	WideCharToMultiByte(CP_UTF8, 0, wstr.data(), static_cast<int>(wstr.size()), out.data(), n, nullptr, nullptr);
+	return out;
 }
 
 #else
@@ -184,9 +206,9 @@ time_t GetFileUnixtime(CSTR str) {
 	}
 
 #ifdef _WIN32
-	WIN32_FIND_DATAA FindFileData;
-	HANDLE hFindFile = FindFirstFileA(str, &FindFileData);
-	if (hFindFile == (HANDLE)-1) {
+	WIN32_FIND_DATAW FindFileData;
+	HANDLE hFindFile = FindFirstFileW(utf2ws(str.body).c_str(), &FindFileData);
+	if (hFindFile == INVALID_HANDLE_VALUE) {
 		ErrorLogFmtAdd("ファイルのLR2TIME取得エラー:%sが見つからない\n", str.body);
 		return -1;
 	}
@@ -208,51 +230,53 @@ time_t GetFileUnixtime(CSTR str) {
 
 CSTR GetRandomFileOnDir(CSTR path, char fOnlyName) {
 #ifdef _WIN32
-	CSTR oBuf;
-	//CSTR str1,str2,str3;
-	WIN32_FIND_DATAA FindFileData;
+	WIN32_FIND_DATAW FindFileData;
 	HANDLE hFindFile;
 	int fileCount = 0;
 	CSTR str1( path.left(path.findStrPos("*")) );
 	CSTR str2( path.right(path.length() - str1.length() - 1) );
 	CSTR str3( str1 );
 	str3.add("*");
-	hFindFile = FindFirstFileA(str3, &FindFileData);
-	if (hFindFile == (HANDLE)-1) {
+	const std::wstring wstr = utf2ws(str3.body);
+	hFindFile = FindFirstFileW(wstr.c_str(), &FindFileData);
+	if (hFindFile == INVALID_HANDLE_VALUE) {
 		return CSTR("ERROR");
 	}
 	do {
 		if (FindFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-			if (strcmp("..", FindFileData.cFileName) && strcmp(".", FindFileData.cFileName)) fileCount++;
+			const std::string filename = ws2utf(FindFileData.cFileName);
+			if (strcmp("..", filename.c_str()) && strcmp(".", filename.c_str())) fileCount++;
 		}
-	} while (FindNextFileA(hFindFile, &FindFileData));
+	} while (FindNextFileW(hFindFile, &FindFileData));
 	FindClose(hFindFile);
 	if (fileCount > 0) {
 		fileCount = GetRand(fileCount - 1);
 
-		hFindFile = FindFirstFileA(str3, &FindFileData);
-		if (hFindFile != (HANDLE)-1) {
+		hFindFile = FindFirstFileW(wstr.c_str(), &FindFileData);
+		if (hFindFile != INVALID_HANDLE_VALUE) {
 			do {
 				if (FindFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-					if (strcmp("..", FindFileData.cFileName) && strcmp(".", FindFileData.cFileName)) {
+					std::string filename = ws2utf(FindFileData.cFileName);
+					if (strcmp("..", filename.c_str()) && strcmp(".", filename.c_str())) {
 						int i = 0;
 						while (i < fileCount) {
-							FindNextFileA(hFindFile, &FindFileData);
+							FindNextFileW(hFindFile, &FindFileData);
 							if (FindFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-								if (strcmp("..", FindFileData.cFileName) && strcmp(".", FindFileData.cFileName)) i++;
+								filename = ws2utf(FindFileData.cFileName);
+								if (strcmp("..", filename.c_str()) && strcmp(".", filename.c_str())) i++;
 							}
 						}
 						FindClose(hFindFile);
 						path.assign(&str1);
-						path.add(FindFileData.cFileName);
+						path.add(filename.c_str());
 						path.add(&str2);
 						if (fOnlyName) {
-							return CSTR(FindFileData.cFileName);
+							return CSTR(filename.c_str());
 						}
 						return CSTR(path);
 					}
 				}
-				FindNextFileA(hFindFile, &FindFileData);
+				FindNextFileW(hFindFile, &FindFileData);
 			} while (true);
 		}
 	}
@@ -423,13 +447,11 @@ bool IsFileExist(CSTR path) {
 	}
 
 #ifdef _WIN32
-	HANDLE hFindFile;
-	_WIN32_FIND_DATAA findFileData;
-	char dirFlag = 0;
-
-	hFindFile = FindFirstFileA(path, &findFileData);
+	WIN32_FIND_DATAW findFileData;
+	HANDLE hFindFile = FindFirstFileW(utf2ws(path.body).c_str(), &findFileData);
+	if (hFindFile == INVALID_HANDLE_VALUE) return false;
 	FindClose(hFindFile);
-	return hFindFile != (HANDLE)-1;
+	return true;
 #else
 	// FIXME(linux): wildcard support
 	return std::filesystem::exists(path.body);
@@ -880,32 +902,34 @@ CSTR GetRandomFile(CSTR path, char fOnlyName) {
 	}
 
 #ifdef _WIN32
-	WIN32_FIND_DATAA FindFileData;
+	const std::wstring wpath = utf2ws(path.body);
+	WIN32_FIND_DATAW FindFileData;
 	//count files for random
-	HANDLE hFindFile = FindFirstFileA(path, &FindFileData);
-	if (hFindFile == (HANDLE)-1) return CSTR("ERROR");
+	HANDLE hFindFile = FindFirstFileW(wpath.c_str(), &FindFileData);
+	if (hFindFile == INVALID_HANDLE_VALUE) return CSTR("ERROR");
 	
 	count = 0;
 	do {
 		count++;
-	} while (FindNextFileA(hFindFile, &FindFileData));
+	} while (FindNextFileW(hFindFile, &FindFileData));
 	FindClose(hFindFile);
 	if (count < 1) return CSTR("ERROR");
 
 	count = GetRand(count - 1);
 
 	//get file by random
-	hFindFile = FindFirstFileA(path, &FindFileData);
-	if (hFindFile == (HANDLE)-1) return CSTR("ERROR");
+	hFindFile = FindFirstFileW(wpath.c_str(), &FindFileData);
+	if (hFindFile == INVALID_HANDLE_VALUE) return CSTR("ERROR");
 
 	for (int i = 0; i < count; i++) {
-		FindNextFileA(hFindFile, &FindFileData);
+		FindNextFileW(hFindFile, &FindFileData);
 	}
 	FindClose(hFindFile);
 	path.assign(path.getDirectory());
-	path.add(FindFileData.cFileName);
+	const std::string filename = ws2utf(FindFileData.cFileName);
+	path.add(filename.c_str());
 	if (fOnlyName) {
-		path.assign(FindFileData.cFileName);
+		path.assign(filename.c_str());
 		path.nullAtPos(path.findStrPos("."));
 	}
 	return path;
