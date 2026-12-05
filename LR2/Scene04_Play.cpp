@@ -1450,7 +1450,7 @@ int ProcGame(game *g) {
 					if (1 <= val && val < SLOTS - 1) {
 						SeekMovieToGraph(g->gameplay.bgaHandle[val], 0);
 						PlayMovieToGraph(g->gameplay.bgaHandle[val], 1, 0);
-						g->gameplay.layer2ChangeTime = GetTimeWrap();
+						g->gameplay.courseLayer2ChangeTime[stage] = GetTimeWrap();
 						SetMovieVolumeToGraph(0, g->gameplay.bgaHandle[val]);
 					}
 				}
