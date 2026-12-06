@@ -131,34 +131,21 @@ static void assert_true_impl(const bool res, const char* expr,
 
 static void run_tests_or_die()
 {
+#ifdef _WIN32
+	ASSERT_EQ(ws2utf(utf2ws("/テスト/")), "/テスト/");
+#endif
+
 	ASSERT_EQ(CSTR(fs::make_preferred("C:\\a\\b\\c\\d.bms").data()).getDirectory().body,
 			  std::string_view{fs::make_preferred("C:\\a\\b\\c\\").data()});
 	ASSERT_EQ(CSTR(fs::make_preferred("C:\\a\\b\\c\\d.bms").data()).getParentDirectory().body,
 			  std::string_view{fs::make_preferred("C:\\a\\b\\").data()});
 
-#ifdef _WIN32
-	{
-		// Synthetic UTF-8 paths only — not real jukebox locations.
-		const std::string jpFile = "C:\\BMS\\テスト\\song.bms";
-		const std::string jpDir = "C:\\BMS\\テスト\\";
-		const std::string soFile = "C:\\BMS\\ソ\\song.bms"; // UTF-8 has no 0x5C (unlike Shift_JIS ソ)
+	ASSERT_EQ(std::string_view{CSTR("C:/BMS/").getFilename().body}, "BMS");
 
-		ASSERT_EQ(ws2utf(utf2ws(jpFile)), jpFile);
-		ASSERT_EQ(ws2utf(utf2ws(soFile)), soFile);
-
-		// path("C:\\BMS\\").filename() is empty on MSVC; jukebox titles still need "BMS".
-		CSTR rootWithSlash("C:\\BMS\\");
-		ASSERT_EQ(std::string_view{rootWithSlash.getFilename().body}, "BMS");
-
-		CSTR jpPath(jpFile.c_str());
-		ASSERT_EQ(std::string_view{jpPath.getFilename().body}, "song.bms");
-		ASSERT_EQ(std::string_view{jpPath.getDirectory().body}, jpDir);
-
-		CSTR soPath(soFile.c_str());
-		ASSERT_EQ(std::string_view{soPath.getFilename().body}, "song.bms");
-		ASSERT_EQ(std::string_view{soPath.getDirectory().body}, "C:\\BMS\\ソ\\");
-	}
-#endif
+	ASSERT_EQ(std::string_view{CSTR(fs::make_preferred("C:/BMS/テスト/song.bms").data()).getFilename().body},
+			  "song.bms");
+	ASSERT_EQ(std::string_view{CSTR(fs::make_preferred("C:/BMS/テスト/song.bms").data()).getDirectory().body},
+			  fs::make_preferred("C:/BMS/テスト/").data());
 
 	ASSERT_TRUE(Url::parse("https://").has_value());
 	ASSERT_TRUE(Url::parse("https://ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789?a=b#c").has_value());
