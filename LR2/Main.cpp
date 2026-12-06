@@ -778,8 +778,8 @@ int main(int argc, char** argv) {
 	}
 	for (int i = 0; i < 200; i++) gs.skstruct.caption[i].fillzero();
 	for (int i = 0; i < 10; i++) gs.skstruct.helpfilePath[i].fillzero();
-	for (int i = 0; i < 20; i++) gs.skstruct.customfileRANDOM[i].fillzero();
-	for (int i = 0; i < 20; i++) gs.skstruct.customfile[i].fillzero();
+	for (auto& v : gs.skstruct.customfileRANDOM) v.fillzero();
+	for (auto& v : gs.skstruct.customfile) v.fillzero();
 	gs.skstruct.skinMD5.fillzero();
 	gs.skstruct.skFontname.fillzero();
 	for (int i = 0; i < 200; i++) gs.skstruct.caption[i].fillzero();
@@ -827,8 +827,8 @@ int main(int argc, char** argv) {
 	for (int i = 0; i < SLOTS; i++) gs.gameplay.keysound->load = 0;
 	for (int i = 0; i < 200; i++) gs.skstruct2.caption[i].fillzero();
 	for (int i = 0; i < 10; i++) gs.skstruct2.helpfilePath[i].fillzero();
-	for (int i = 0; i < 20; i++) gs.skstruct2.customfileRANDOM[i].fillzero();
-	for (int i = 0; i < 20; i++) gs.skstruct2.customfile[i].fillzero();
+	for (auto& v : gs.skstruct2.customfileRANDOM) v.fillzero();
+	for (auto& v : gs.skstruct2.customfile) v.fillzero();
 	gs.skstruct2.skinMD5.fillzero();
 	gs.skstruct2.skFontname.fillzero();
 	for (int i = 0; i < 200; i++) gs.skstruct2.caption[i].fillzero();

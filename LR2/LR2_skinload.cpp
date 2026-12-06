@@ -378,10 +378,8 @@ int InitSkin(skstruct *sk, int /*unused*/, char font) {
 	(sk->adjust).note_y[PLAYER_2] = 0;
 	sk->scratchside_1 = 0;
 	sk->scratchside_2 = 1;
-	for (int i = 0; i < 20; i++) {
-		sk->customfileRANDOM[i].fillzero();
-		sk->customfile[i].fillzero();
-	}
+	for (auto& v : sk->customfileRANDOM) v.fillzero();
+	for (auto& v : sk->customfile) v.fillzero();
 	sk->customfile_count = 0;
 
 	DeleteGraph(sk->GrHandle[GRHTYPE_PREVIEW]);
@@ -1902,8 +1900,7 @@ int LoadScene(skstruct* sk, CSTR skinfile, int p5, char font) {
 	(sk->adjust).note_y[PLAYER_1] = tsku.adjust.note_y[PLAYER_1];
 	(sk->adjust).note_x[PLAYER_2] = tsku.adjust.note_x[PLAYER_2];
 	(sk->adjust).note_y[PLAYER_2] = tsku.adjust.note_y[PLAYER_2];
-	for (int i = 0; i < 40; i++) {
-		int t = tsku.customize_value[i];
+	for (auto& t : tsku.customize_value) {
 		if (900 <= t && t < 1000) sk->op[t] = 1;
 	}
 	return ReadSkin(sk, skinfile, p5, 0, &tsku, font);

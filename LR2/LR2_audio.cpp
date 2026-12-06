@@ -341,8 +341,7 @@ int ReadLR2SoundSet(game *g, CSTR filepath, char reFlag) {
 	}
 	IFCOUNT = 0;
 
-	for (int i = 0; i < 20; i++) {
-		int t = sku.customize_value[i];
+	for (auto& t : sku.customize_value) {
 		if (899 < t &&  t < 1000) dst_op[t] = 1;
 	}
 	hFile = fopen(filepath.body, "r");

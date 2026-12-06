@@ -1,7 +1,9 @@
 #include "Scene07_Skinselect.h"
+
+#include <ranges>
+
 #include "LR2.h"
 #include "Scenes.h"
-#include "filesystem.h"
 #include "filesystem.h"
 
 int SkinSelect_SoundSet(game *g, CSTR filepath) {
@@ -466,19 +468,19 @@ int ProcS_SkinSelect(game *g) {
 	cstrSprintf(&path, fs::make_preferred("LR2files/SkinCustomize/%s.xml").data(), MD5str(skd.skinFile));
 	ReadSkinCustomize(&sku, path);
 
-	for (int i = 0; i < 20; i++) {
-		if (skd.customs[i].dst_op_start) {
-			if (skd.customs[i].dst_op_start > sku.customize_value[i] ||	skd.customs[i].dst_op_start + skd.customs[i].dst_op_count - 1 < sku.customize_value[i]) {
-				skd.customs[i].dst_op_selected = skd.customs[i].dst_op_start;
+	for(const auto& [custom, value, filename] : std::views::zip(skd.customs, sku.customize_value, sku.customize_filename)) {
+		if (custom.dst_op_start) {
+			if (custom.dst_op_start > value ||	custom.dst_op_start + custom.dst_op_count - 1 < value) {
+				custom.dst_op_selected = custom.dst_op_start;
 			}
 			else {
-				skd.customs[i].dst_op_selected = sku.customize_value[i];
+				custom.dst_op_selected = value;
 			}
 		}
 		else {
-			for (int j = 0; j < skd.customs[i].dst_op_count; j++) {
-				if (skd.customs[i].op_label[j].isSame(&sku.customize_filename[i])) {
-					skd.customs[i].dst_op_selected = j;
+			for (int j = 0; j < custom.dst_op_count; j++) {
+				if (custom.op_label[j].isSame(&filename)) {
+					custom.dst_op_selected = j;
 				}
 			}
 		}
