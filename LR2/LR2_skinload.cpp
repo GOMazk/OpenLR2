@@ -878,7 +878,7 @@ int ReadSkin(skstruct *sk,CSTR FilePath, int unused, int skin_num, SkinUser* sku
 	IFCOUNT = 0;
 	sk->op[0] = 1;
 	sk->op[999] = 0;
-	ErrorLogFmtAdd("スキンの読み込みを開始します。 %s\n", FilePath.body);
+	ErrorLogFmtAdd("スキンの読み込みを開始します。 fp=%s skinmd5=%s", FilePath.c_str(), sk->skinMD5.c_str());
 	ErrorLogTabAdd();
 
 	pFile = fopen(FilePath.body, "r");
