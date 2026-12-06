@@ -555,17 +555,9 @@ CSTR& CSTR::trimWhiteSpace() {
 }
 
 CSTR CSTR::getFilename() {
-#ifdef _WIN32
-	std::filesystem::path p(utf2ws(body ? body : ""));
-#else
 	std::filesystem::path p(body ? body : "");
-#endif
 	while (!p.has_filename() && p.has_parent_path() && p != p.root_path()) {
 		p = p.parent_path();
 	}
-#ifdef _WIN32
-	return CSTR(ws2utf(p.filename().wstring()).c_str());
-#else
 	return CSTR(p.filename().string().c_str());
-#endif
 }
