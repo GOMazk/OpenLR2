@@ -348,6 +348,14 @@ endif()
 
 enable_testing()
 add_test(NAME AllTests COMMAND OpenLR2 -test)
+# Runtime dependency. We run tests in the same folder.
+add_custom_command(
+    TARGET OpenLR2
+    POST_BUILD
+    COMMAND
+        ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:FMOD>
+        $<TARGET_FILE_DIR:OpenLR2>
+)
 
 set(IR_CONF_SUFFIX $<$<CONFIG:Debug>:_D>)
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
