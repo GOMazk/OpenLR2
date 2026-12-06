@@ -1,5 +1,4 @@
 #include "strclass.h"
-#include "En_fileutil.h"
 
 #include <cctype>
 #include <cstdarg>
@@ -502,12 +501,7 @@ CSTR& CSTR::operator=(const char *str) {
 
 CSTR CSTR::getDirectory() const {
 	CSTR out;
-#ifdef _WIN32
-	const std::filesystem::path parent = std::filesystem::path(utf2ws(body ? body : "")).parent_path();
-	out.assign(ws2utf(parent.wstring()).c_str());
-#else
 	out.assign(std::filesystem::path{this->body}.parent_path().string().c_str());
-#endif
 	*out.atPos(out.length() + 1) = '\0';
 	*out.atPos(out.length()) = std::filesystem::path::preferred_separator;
 	return out;
