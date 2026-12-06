@@ -41,26 +41,27 @@ std::expected<void, std::string> updateDxLibGraphFromPixels(std::span<const std:
 
 	if(pixels.size() != width * height * 4)
 		return std::unexpected("pixels.size() != width * height * 4");
-	int pitch{};
-	void* graph_pixels = nullptr;
-	COLORDATA* color_data = nullptr;
-	if(GraphLock(graph, &pitch, &graph_pixels, &color_data, TRUE) != 0)
-		return std::unexpected("GraphLock");
-	auto _cleanup_graphlock = mk_defer([graph]() {
-		[[maybe_unused]] int ret = GraphUnLock(graph);
+
+	const int si = MakeARGB8ColorSoftImage(width, height);
+	if(si == -1)
+		return std::unexpected("MakeARGB8ColorSoftImage");
+	auto _cleanup_softimage = mk_defer([si]() {
+		const int ret = DeleteSoftImage(si);
 		assert(ret == 0); // only != 0 for invalid input
 	});
 
-	if(pitch != width * 4)
-		return std::unexpected(std::format("pitch != width * 4 : {} != {} * 4", pitch, width));
+	for(int y = 0; y < height; ++y)
+	{
+		for(int x = 0; x < width; ++x)
+		{
+			const std::uint8_t* p = &pixels[(y * width + x) * 4];
+			DrawPixelSoftImage(si, x, y, p[0], p[1], p[2], p[3]);
+		}
+	}
 
-	COLORDATA abgr8{};
-	if(CreateABGR8ColorData(&abgr8) != 0)
-		return std::unexpected("CreateABGR8ColorData");
-	if(CmpColorData(color_data, &abgr8) != TRUE)
-		return std::unexpected("BUG: Texture is not RGBA8"); // XXX what the fuck how
+	if(ReCreateGraphFromSoftImage(si, graph) != graph)
+		return std::unexpected("ReCreateGraphFromSoftImage");
 
-	std::memcpy(graph_pixels, pixels.data(), pixels.size());
 	return {};
 }
 
