@@ -1397,37 +1397,32 @@ int ProcGame(game *g) {
 				}
 				break;
 			case 4:
-				SetPlaySpeedRateMovieToGraph(g->gameplay.bgaHandle[val], g->gameplay.freqSpeedMultiplier);
+				if(auto dec = g->gameplay.bgaFfmpegDecoders.find(val);
+						dec != g->gameplay.bgaFfmpegDecoders.end())
+				{
+					dec->second.freq = g->gameplay.freqSpeedMultiplier;
+					dec->second.start = std::chrono::steady_clock::now();
+				} else if (1 <= val && val < SLOTS - 1) {
+					SeekMovieToGraph(g->gameplay.bgaHandle[val], 0);
+					if (val == 1295 && g->gameplay.bgaHandle[1295] != -1 && g->gameplay.soundonly) {
+						PlayMovieToGraph(g->gameplay.bgaHandle[1295], 3, 0);
+					}
+					else {
+						PlayMovieToGraph(g->gameplay.bgaHandle[val], 1, 0);
+					}
+					SetMovieVolumeToGraph(0, g->gameplay.bgaHandle[val]);
+				}
+
+				g->gameplay.isBgaPlaying = 1;
 				if (g->gameplay.courseType == 1) {
 					g->gameplay.courseBgaLayer1[stage] = val;
-					g->gameplay.isBgaPlaying = 1;
-					if (1 <= val && val < SLOTS - 1) {
-						SeekMovieToGraph(g->gameplay.bgaHandle[val], 0);
-						if (val == 1295 && g->gameplay.bgaHandle[1295] != -1 && g->gameplay.soundonly) {
-							PlayMovieToGraph(g->gameplay.bgaHandle[1295], 3, 0);
-						}
-						else {
-							PlayMovieToGraph(g->gameplay.bgaHandle[val], 1, 0);
-						}
-						g->gameplay.courseLayer1ChangeTime[stage] = GetTimeWrap();
-						SetMovieVolumeToGraph(0, g->gameplay.bgaHandle[val]);
-					}
+					g->gameplay.courseLayer1ChangeTime[stage] = GetTimeWrap();
 				}
 				else {
 					g->gameplay.bgaLayer1 = val;
-					g->gameplay.isBgaPlaying = 1;
-					if (1 <= val && val < SLOTS - 1) {
-						SeekMovieToGraph(g->gameplay.bgaHandle[val], 0);
-						if (val == 1295 && g->gameplay.bgaHandle[1295] != -1 && g->gameplay.soundonly) {
-							PlayMovieToGraph(g->gameplay.bgaHandle[1295], 3, 0);
-						}
-						else {
-							PlayMovieToGraph(g->gameplay.bgaHandle[val], 1, 0);
-						}
-						g->gameplay.layer1ChangeTime = GetTimeWrap();
-						SetMovieVolumeToGraph(0, g->gameplay.bgaHandle[val]);
-					}
+					g->gameplay.layer1ChangeTime = GetTimeWrap();
 				}
+
 				break;
 			case 5:
 			case 9:
@@ -1443,25 +1438,25 @@ int ProcGame(game *g) {
 				}
 				break;
 			case 7:
+				SetPlaySpeedRateMovieToGraph(g->gameplay.bgaHandle[val], g->gameplay.freqSpeedMultiplier);
 				if (g->gameplay.courseType == 1) {
 					g->gameplay.courseBgaLayer2[stage] = val;
-					g->gameplay.isBgaPlaying = 1;
-					if (1 <= val && val < SLOTS - 1) {
-						SeekMovieToGraph(g->gameplay.bgaHandle[val], 0);
-						PlayMovieToGraph(g->gameplay.bgaHandle[val], 1, 0);
-						g->gameplay.layer2ChangeTime = GetTimeWrap();
-						SetMovieVolumeToGraph(0, g->gameplay.bgaHandle[val]);
-					}
+					g->gameplay.courseLayer2ChangeTime[stage] = GetTimeWrap();
 				}
 				else {
 					g->gameplay.bgaLayer2 = val;
-					g->gameplay.isBgaPlaying = 1;
-					if (1 <= val && val < SLOTS - 1) {
-						SeekMovieToGraph(g->gameplay.bgaHandle[val], 0);
-						PlayMovieToGraph(g->gameplay.bgaHandle[val], 1, 0);
-						g->gameplay.layer2ChangeTime = GetTimeWrap();
-						SetMovieVolumeToGraph(0, g->gameplay.bgaHandle[val]);
-					}
+					g->gameplay.layer2ChangeTime = GetTimeWrap();
+				}
+				g->gameplay.isBgaPlaying = 1;
+				if(auto dec = g->gameplay.bgaFfmpegDecoders.find(val);
+						dec != g->gameplay.bgaFfmpegDecoders.end())
+				{
+					dec->second.freq = g->gameplay.freqSpeedMultiplier;
+					dec->second.start = std::chrono::steady_clock::now();
+				} else if (1 <= val && val < SLOTS - 1) {
+					SeekMovieToGraph(g->gameplay.bgaHandle[val], 0);
+					PlayMovieToGraph(g->gameplay.bgaHandle[val], 1, 0);
+					SetMovieVolumeToGraph(0, g->gameplay.bgaHandle[val]);
 				}
 				break;
 			case 10:

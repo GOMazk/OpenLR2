@@ -853,11 +853,6 @@ int FindAltSound(CSTR filename, CSTR dir, CSTR *oBuf) {
 
 // loading alternative bga file (if exist)
 int FindAltBga(CSTR filename, CSTR dir, CSTR *oBuf) {
-	// video file candidates are tried in this order
-	static constexpr std::string_view MOVIE_EXTENSIONS[] = {
-		".mp4", ".webm", ".m4v", ".mov", ".mkv", ".ogv", ".wmv", ".avi", ".mpeg", ".mpg",
-	}; 
-
 	const std::string_view name = filename.c_str();
 
 	// #BMPxx with an empty name - original lookup handles it.

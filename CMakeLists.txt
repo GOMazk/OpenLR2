@@ -1,9 +1,6 @@
 cmake_minimum_required(VERSION 3.29)
 project(OpenLR2 LANGUAGES C CXX)
 
-# Better compatibility with Wine. vcpkg target triplet must match this.
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-
 # We don't use them and they cause fake errors in clangd
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
@@ -16,6 +13,12 @@ find_package(TIFF REQUIRED)
 find_package(Vorbis CONFIG REQUIRED)
 find_package(ZLIB REQUIRED)
 find_package(unofficial-theora CONFIG REQUIRED)
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(libavcodec REQUIRED IMPORTED_TARGET libavcodec)
+pkg_check_modules(libavformat REQUIRED IMPORTED_TARGET libavformat)
+pkg_check_modules(libavutil REQUIRED IMPORTED_TARGET libavutil)
+pkg_check_modules(libswscale REQUIRED IMPORTED_TARGET libswscale)
 
 add_library(SQLite STATIC dep/sqlite/sqlite3.c)
 target_include_directories(SQLite PUBLIC dep/sqlite)
@@ -76,6 +79,7 @@ elseif(LINUX)
 else()
     message(FATAL_ERROR "No FMOD for this platform")
 endif()
+install(IMPORTED_RUNTIME_ARTIFACTS FMOD COMPONENT OpenLR2 LIBRARY DESTINATION bin)
 
 if(WIN32)
     add_library(
@@ -203,9 +207,9 @@ if(WIN32)
         DxLib
         PUBLIC dep/dxlib-for-linux/DxLib/insufficient_include
     )
-	if(MSVC)
-		target_compile_options(DxLib PUBLIC /utf-8)
-	endif()
+    if(MSVC)
+        target_compile_options(DxLib PUBLIC /utf-8)
+    endif()
 elseif(LINUX)
     add_library(DxLib STATIC IMPORTED GLOBAL)
     set_target_properties(
@@ -286,6 +290,9 @@ add_library(
     LR2/Scene10_Po4decide.cpp
     LR2/Scene11_Po4select.cpp
     LR2/Scene13_Courseresult.cpp
+    LR2/ffmpeg_decoder.cpp
+    LR2/ffmpeg_dxlib_player.cpp
+    LR2/ffmpeg_scaler.cpp
     LR2/strclass.cpp
 )
 set_target_properties(OpenLR2Lib PROPERTIES CXX_STANDARD 23)
@@ -293,6 +300,14 @@ target_include_directories(OpenLR2Lib PUBLIC dep)
 target_link_libraries(
     OpenLR2Lib
     PUBLIC DxLib FMOD SQLite TinyXML md5
+)
+target_link_libraries(
+    OpenLR2Lib
+    PUBLIC
+        PkgConfig::libavcodec
+        PkgConfig::libavformat
+        PkgConfig::libavutil
+        PkgConfig::libswscale
 )
 
 if(WIN32)
@@ -332,6 +347,10 @@ add_executable(OpenLR2 WIN32 LR2/Main.cpp OpenLR2.manifest)
 set_target_properties(OpenLR2 PROPERTIES CXX_STANDARD 23)
 target_link_libraries(OpenLR2 PUBLIC OpenLR2Lib)
 set_target_properties(OpenLR2 PROPERTIES OUTPUT_NAME "OpenLR2${ARCH_SUFFIX}")
+install(TARGETS OpenLR2 COMPONENT OpenLR2)
+if(MSVC)
+	install(FILES $<TARGET_PDB_FILE:OpenLR2> DESTINATION bin COMPONENT OpenLR2-Symbols)
+endif()
 
 enable_testing()
 add_test(NAME AllTests COMMAND OpenLR2 -test)
@@ -354,3 +373,9 @@ set_target_properties(
     ExampleIR
     PROPERTIES OUTPUT_NAME "ExampleIR${IR_CONF_SUFFIX}${IR_ARCH_SUFFIX}"
 )
+install(TARGETS ExampleIR COMPONENT OpenLR2-ExampleIR)
+if(MSVC)
+	install(FILES $<TARGET_PDB_FILE:ExampleIR> DESTINATION bin COMPONENT OpenLR2-ExampleIR-Symbols)
+endif()
+
+include(CPack)
