@@ -549,28 +549,9 @@ CSTR& CSTR::trimWhiteSpace() {
 }
 
 CSTR CSTR::getFilename() {
-	byte ch;
-	int len;
-	char *str;
-	int pos;
-	int i;
-
-	i = 0;
-	str = this->body;
-	pos = -1;
-	len = length();
-	while (str[i] != '\0') {
-		if (i >= len - 1) break;
-		ch = str[i];
-		if ((byte)((ch ^ 0x20) + 0x5f) < 0x3c) {
-			i = i + 2;
-		}
-		else {
-			if ((ch == '\\') || (ch == '/')) {
-				pos = i;
-			}
-			i = i + 1;
-		}
+	std::filesystem::path p(body ? body : "");
+	while (!p.has_filename() && p.has_parent_path() && p != p.root_path()) {
+		p = p.parent_path();
 	}
-	return right(length() - pos - 1).cutDirectorySeparator();
+	return CSTR(p.filename().string().c_str());
 }

@@ -131,10 +131,21 @@ static void assert_true_impl(const bool res, const char* expr,
 
 static void run_tests_or_die()
 {
+#ifdef _WIN32
+	ASSERT_EQ(ws2utf(utf2ws("/テスト/")), "/テスト/");
+#endif
+
 	ASSERT_EQ(CSTR(fs::make_preferred("C:\\a\\b\\c\\d.bms").data()).getDirectory().body,
 			  std::string_view{fs::make_preferred("C:\\a\\b\\c\\").data()});
 	ASSERT_EQ(CSTR(fs::make_preferred("C:\\a\\b\\c\\d.bms").data()).getParentDirectory().body,
 			  std::string_view{fs::make_preferred("C:\\a\\b\\").data()});
+
+	ASSERT_EQ(std::string_view{CSTR("C:/BMS/").getFilename().body}, "BMS");
+
+	ASSERT_EQ(std::string_view{CSTR(fs::make_preferred("C:/BMS/テスト/song.bms").data()).getFilename().body},
+			  "song.bms");
+	ASSERT_EQ(std::string_view{CSTR(fs::make_preferred("C:/BMS/テスト/song.bms").data()).getDirectory().body},
+			  fs::make_preferred("C:/BMS/テスト/").data());
 
 	ASSERT_TRUE(Url::parse("https://").has_value());
 	ASSERT_TRUE(Url::parse("https://ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789?a=b#c").has_value());
