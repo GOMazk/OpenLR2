@@ -2979,6 +2979,45 @@ int SetObjectValue_Button(game *g, skstruct *sk, Timer *T, char flag) {
 	}
 	filterChanged = 0;
 
+	auto reload_skin_customize_or_something = [&]() {
+		g->skinData.previewCustomID = 0;
+		CSTR tcstr;
+		SkinUser sku;
+		cstrSprintf(&tcstr, fs::make_preferred("LR2files/SkinCustomize/%s.xml").data(), MD5str(g->skinData.Data[g->skinData.previewID].skinFile));
+		ReadSkinCustomize(&sku, tcstr);
+
+		for (int j = 0; j < 100; j++) {
+			if (g->skinData.Data[g->skinData.previewID].customs[j].dst_op_start == 0) {
+				for (int k = g->skinData.Data[g->skinData.previewID].customs[j].dst_op_start; k < g->skinData.Data[g->skinData.previewID].customs[j].dst_op_count; k++) {
+					if (g->skinData.Data[g->skinData.previewID].customs[j].op_label[k].isSame(&sku.customize_filename[j])) {
+						g->skinData.Data[g->skinData.previewID].customs[j].dst_op_selected = k;
+					}
+				}
+			}
+			else {
+				if (sku.customize_value[j] < g->skinData.Data[g->skinData.previewID].customs[j].dst_op_start
+						|| g->skinData.Data[g->skinData.previewID].customs[j].dst_op_start + g->skinData.Data[g->skinData.previewID].customs[j].dst_op_count - 1 < sku.customize_value[j]) {
+					g->skinData.Data[g->skinData.previewID].customs[j].dst_op_selected = g->skinData.Data[g->skinData.previewID].customs[j].dst_op_start;
+				}
+				else {
+					g->skinData.Data[g->skinData.previewID].customs[j].dst_op_selected = sku.customize_value[j];
+				}
+			}
+		}
+
+		SetObjectString(50, g->skinData.Data[g->skinData.previewID].title, g->txtStruct.objectStr);
+		SetObjectString(51, g->skinData.Data[g->skinData.previewID].maker, g->txtStruct.objectStr);
+		for (int j = 0; j < 5; j++) {
+			SetObjectString(100 + j, g->skinData.Data[g->skinData.previewID].customs[g->skinData.previewCustomID+j].title, g->txtStruct.objectStr);
+			SetObjectString(110 + j, g->skinData.Data[g->skinData.previewID].customs[g->skinData.previewCustomID + j].
+					op_label[ g->skinData.Data[g->skinData.previewID].customs[g->skinData.previewCustomID + j].dst_op_selected - g->skinData.Data[g->skinData.previewID].customs[g->skinData.previewCustomID + j].dst_op_start ], g->txtStruct.objectStr);
+		}
+		MakeSkinPreview(g, &g->skstruct2, &g->skinData);
+		PlayPreviewSample(g);
+		InitTimer(&g->timer2);
+		SetTimeLapse(0, &g->timer2);
+	};
+
 	for (int i = 0; i < sk->otherObject[1].srcSize; i++) {
 		isClickSuccess = 0;
 		if (GetOptionFlag_dst(g, sk->otherObject[1].dst[i].opt1)==0 || GetOptionFlag_dst(g, sk->otherObject[1].dst[i].opt2)==0 || GetOptionFlag_dst(g, sk->otherObject[1].dst[i].opt3)==0) continue;
@@ -3714,42 +3753,7 @@ int SetObjectValue_Button(game *g, skstruct *sk, Timer *T, char flag) {
 					if (g->skinData.select == 5) { 
 						g->sSelect.toRoot = 1;
 					}
-					g->skinData.previewCustomID = 0;
-					CSTR tcstr;
-					SkinUser sku;
-					cstrSprintf(&tcstr, fs::make_preferred("LR2files/SkinCustomize/%s.xml").data(), MD5str(g->skinData.Data[g->skinData.previewID].skinFile));
-					ReadSkinCustomize(&sku, tcstr);
-
-					for (int j = 0; j < 100; j++) {
-						if (g->skinData.Data[g->skinData.previewID].customs[j].dst_op_start == 0) {
-							for (int k = g->skinData.Data[g->skinData.previewID].customs[j].dst_op_start; k < g->skinData.Data[g->skinData.previewID].customs[j].dst_op_count; k++) {
-								if (g->skinData.Data[g->skinData.previewID].customs[j].op_label[k].isSame(&sku.customize_filename[j])) {
-									g->skinData.Data[g->skinData.previewID].customs[j].dst_op_selected = k;
-								}
-							}
-						}
-						else {
-							if (sku.customize_value[j] < g->skinData.Data[g->skinData.previewID].customs[j].dst_op_start
-								|| g->skinData.Data[g->skinData.previewID].customs[j].dst_op_start + g->skinData.Data[g->skinData.previewID].customs[j].dst_op_count - 1 < sku.customize_value[j]) {
-								g->skinData.Data[g->skinData.previewID].customs[j].dst_op_selected = g->skinData.Data[g->skinData.previewID].customs[j].dst_op_start;
-							}
-							else {
-								g->skinData.Data[g->skinData.previewID].customs[j].dst_op_selected = sku.customize_value[j];
-							}
-						}
-					}
-
-					SetObjectString(50, g->skinData.Data[g->skinData.previewID].title, g->txtStruct.objectStr);
-					SetObjectString(51, g->skinData.Data[g->skinData.previewID].maker, g->txtStruct.objectStr);
-					for (int j = 0; j < 5; j++) {
-						SetObjectString(100 + j, g->skinData.Data[g->skinData.previewID].customs[g->skinData.previewCustomID+j].title, g->txtStruct.objectStr);
-						SetObjectString(110 + j, g->skinData.Data[g->skinData.previewID].customs[g->skinData.previewCustomID + j].
-							op_label[ g->skinData.Data[g->skinData.previewID].customs[g->skinData.previewCustomID + j].dst_op_selected - g->skinData.Data[g->skinData.previewID].customs[g->skinData.previewCustomID + j].dst_op_start ], g->txtStruct.objectStr);
-					}
-					MakeSkinPreview(g, &g->skstruct2, &g->skinData);
-					PlayPreviewSample(g);
-					InitTimer(&g->timer2);
-					SetTimeLapse(0, &g->timer2);
+					reload_skin_customize_or_something();
 				}
 				break;
 			}
@@ -3771,43 +3775,7 @@ int SetObjectValue_Button(game *g, skstruct *sk, Timer *T, char flag) {
 						ReadLR2SoundSet(g, g->config.skin.skinFilePath[10], 0);
 						PlaySound(&g->audio, &g->audio.sysSound.select, g->audio.chnBgm, -1);
 					}
-
-					g->skinData.previewCustomID = 0;
-					CSTR tcstr;
-					SkinUser sku;
-					cstrSprintf(&tcstr, fs::make_preferred("LR2files/SkinCustomize/%s.xml").data(), MD5str(g->skinData.Data[g->skinData.previewID].skinFile));
-					ReadSkinCustomize(&sku, tcstr);
-
-					for (int j = 0; j < 100; j++) {
-						if (g->skinData.Data[g->skinData.previewID].customs[j].dst_op_start == 0) {
-							for (int k = g->skinData.Data[g->skinData.previewID].customs[j].dst_op_start; k < g->skinData.Data[g->skinData.previewID].customs[j].dst_op_count; k++) {
-								if (g->skinData.Data[g->skinData.previewID].customs[j].op_label[k].isSame(&sku.customize_filename[j])) {
-									g->skinData.Data[g->skinData.previewID].customs[j].dst_op_selected = k;
-								}
-							}
-						}
-						else {
-							if (sku.customize_value[j] < g->skinData.Data[g->skinData.previewID].customs[j].dst_op_start
-								|| g->skinData.Data[g->skinData.previewID].customs[j].dst_op_start + g->skinData.Data[g->skinData.previewID].customs[j].dst_op_count - 1 < sku.customize_value[j]) {
-								g->skinData.Data[g->skinData.previewID].customs[j].dst_op_selected = g->skinData.Data[g->skinData.previewID].customs[j].dst_op_start;
-							}
-							else {
-								g->skinData.Data[g->skinData.previewID].customs[j].dst_op_selected = sku.customize_value[j];
-							}
-						}
-					}
-
-					SetObjectString(50, g->skinData.Data[g->skinData.previewID].title, g->txtStruct.objectStr);
-					SetObjectString(51, g->skinData.Data[g->skinData.previewID].maker, g->txtStruct.objectStr);
-					for (int j = 0; j < 5; j++) {
-						SetObjectString(100 + j, g->skinData.Data[g->skinData.previewID].customs[g->skinData.previewCustomID + j].title, g->txtStruct.objectStr);
-						SetObjectString(110 + j, g->skinData.Data[g->skinData.previewID].customs[g->skinData.previewCustomID + j].
-							op_label[g->skinData.Data[g->skinData.previewID].customs[g->skinData.previewCustomID + j].dst_op_selected - g->skinData.Data[g->skinData.previewID].customs[g->skinData.previewCustomID + j].dst_op_start], g->txtStruct.objectStr);
-					}
-					MakeSkinPreview(g, &g->skstruct2, &g->skinData);
-					PlayPreviewSample(g);
-					InitTimer(&g->timer2);
-					SetTimeLapse(0, &g->timer2);
+					reload_skin_customize_or_something();
 				}
 				break;
 			}
