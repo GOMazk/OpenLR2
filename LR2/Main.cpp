@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <future>
 #include <iterator>
@@ -104,13 +105,39 @@ static consteval bool is_linux()
 #endif
 }
 
+struct U32Formatter
+{
+	std::u32string_view value;
+};
+template <> struct std::formatter<U32Formatter, char>
+{
+	constexpr auto parse(std::format_parse_context& ctx)
+	{
+		return ctx.begin(); // No format specifiers.
+	}
+	auto format(const U32Formatter& v, std::format_context& ctx) const
+	{
+		auto out = std::format_to(ctx.out(), "U\"");
+		for(char32_t c : v.value)
+			if(auto cp = static_cast<std::uint32_t>(c); cp <= 0xffff)
+				out = std::format_to(out, "\\u{:04x}", cp);
+			else
+				out = std::format_to(out, "\\U{:08x}", cp);
+		return std::format_to(out, "\"");
+	}
+};
 static void assert_eq_impl(auto lv, auto rv, const char* lhs, const char* rhs,
 						   std::source_location pos = std::source_location::current())
 {
 	if(lv != rv)
 	{
-		std::string msg = std::format("Assertion failed at {}:{} : {} != {} : {} != {}", pos.file_name(), pos.line(),
-									  lhs, rhs, lv, rv);
+		std::string msg;
+		constexpr auto fmt = "Assertion failed at {}:{} : {} != {} : {} != {}";
+		if constexpr(std::is_convertible_v<decltype(lv), std::u32string_view>
+					 && std::is_convertible_v<decltype(rv), std::u32string_view>)
+			msg = std::format(fmt, pos.file_name(), pos.line(), lhs, rhs, U32Formatter{lv}, U32Formatter{rv});
+		else
+			msg = std::format(fmt, pos.file_name(), pos.line(), lhs, rhs, lv, rv);
 		ErrorLogFmtAdd("%s", msg.c_str());
 		throw std::runtime_error(msg);
 	}
@@ -134,6 +161,10 @@ static void run_tests_or_die()
 #ifdef _WIN32
 	ASSERT_EQ(ws2utf(utf2ws("/テスト/")), "/テスト/");
 #endif
+
+	ASSERT_EQ(utf8_to_utf32("💩あaб\u301c\uff5e"), std::u32string_view(U"💩あaб〜～"));
+	ASSERT_EQ(utf8_to_utf32("あ\xC2"), std::u32string_view(U"あ")); // Incomplete UTF-8
+	ASSERT_EQ(utf8_to_utf32("あ\xC2("), std::u32string_view(U"あ(")); // Invalid UTF-8
 
 	ASSERT_EQ(CSTR(fs::make_preferred("C:\\a\\b\\c\\d.bms").data()).getDirectory().body,
 			  std::string_view{fs::make_preferred("C:\\a\\b\\c\\").data()});
