@@ -23,7 +23,7 @@ void GetConfigResolution(int counter, int* outX, int* outY) {
 		case 0:  *outX = 640;  *outY = 480;  break;  // SD
 		case 1:  *outX = 1280; *outY = 720;  break;  // HD
 		case 2:  *outX = 1920; *outY = 1080; break;  // FHD
-		case 3:  *outX = 2560; *outY = 1440; break;  // UHD
+		case 3:  *outX = 3840; *outY = 2160; break;  // UHD
 	}
 }
 
