@@ -68,6 +68,7 @@ elseif(LINUX)
     set_target_properties(
         FMOD
         PROPERTIES
+            # FIXME: we end up installing symlinks because these files are symlinks
             IMPORTED_LOCATION
                 ${CMAKE_CURRENT_LIST_DIR}/dep/FMOD/bin64/libfmod.so.14
             IMPORTED_LOCATION_DEBUG
@@ -76,6 +77,10 @@ elseif(LINUX)
 else()
     message(FATAL_ERROR "No FMOD for this platform")
 endif()
+install(
+    IMPORTED_RUNTIME_ARTIFACTS FMOD COMPONENT OpenLR2
+    LIBRARY DESTINATION bin
+)
 
 if(WIN32)
     add_library(
@@ -203,9 +208,9 @@ if(WIN32)
         DxLib
         PUBLIC dep/dxlib-for-linux/DxLib/insufficient_include
     )
-	if(MSVC)
-		target_compile_options(DxLib PUBLIC /utf-8)
-	endif()
+    if(MSVC)
+        target_compile_options(DxLib PUBLIC /utf-8)
+    endif()
 elseif(LINUX)
     add_library(DxLib STATIC IMPORTED GLOBAL)
     set_target_properties(
@@ -332,9 +337,25 @@ add_executable(OpenLR2 WIN32 LR2/Main.cpp OpenLR2.manifest)
 set_target_properties(OpenLR2 PROPERTIES CXX_STANDARD 23)
 target_link_libraries(OpenLR2 PUBLIC OpenLR2Lib)
 set_target_properties(OpenLR2 PROPERTIES OUTPUT_NAME "OpenLR2${ARCH_SUFFIX}")
+install(TARGETS OpenLR2 COMPONENT OpenLR2)
+if(MSVC)
+    install(
+        FILES $<TARGET_PDB_FILE:OpenLR2>
+        DESTINATION bin
+        COMPONENT OpenLR2-Symbols
+    )
+endif()
 
 enable_testing()
 add_test(NAME AllTests COMMAND OpenLR2 -test)
+# Runtime dependency. We run tests in the same folder.
+add_custom_command(
+    TARGET OpenLR2
+    POST_BUILD
+    COMMAND
+        ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:FMOD>
+        $<TARGET_FILE_DIR:OpenLR2>
+)
 
 set(IR_CONF_SUFFIX $<$<CONFIG:Debug>:_D>)
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
@@ -354,3 +375,14 @@ set_target_properties(
     ExampleIR
     PROPERTIES OUTPUT_NAME "ExampleIR${IR_CONF_SUFFIX}${IR_ARCH_SUFFIX}"
 )
+install(TARGETS ExampleIR RUNTIME DESTINATION bin COMPONENT OpenLR2-ExampleIR)
+if(MSVC)
+    install(
+        FILES $<TARGET_PDB_FILE:ExampleIR>
+        DESTINATION bin
+        COMPONENT OpenLR2-ExampleIR-Symbols
+    )
+endif()
+
+set(CPACK_ARCHIVE_COMPONENT_INSTALL ON)
+include(CPack)
