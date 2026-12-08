@@ -1505,50 +1505,41 @@ int ProcGame(game *g) {
 		}
 		else if (op == 1001) { //NONSTOP MIX #RANK
 
+			g->gameplay.currentJudge = val;
 			switch (val) {
 			case 0:
 				g->gameplay.player[PLAYER_1].judgetime[5] = 12;
 				g->gameplay.player[PLAYER_1].judgetime[4] = 24;
 				g->gameplay.player[PLAYER_1].judgetime[3] = 60;
-				g->gameplay.player[PLAYER_1].judgetime[2] = 200;
-				g->gameplay.player[PLAYER_1].judgetime[1] = 1000;
 				break;
 			case 1:
 				g->gameplay.player[PLAYER_1].judgetime[5] = 15;
 				g->gameplay.player[PLAYER_1].judgetime[4] = 30;
 				g->gameplay.player[PLAYER_1].judgetime[3] = 80;
-				g->gameplay.player[PLAYER_1].judgetime[2] = 200;
-				g->gameplay.player[PLAYER_1].judgetime[1] = 1000;
 				break;
 			default:
 				g->gameplay.player[PLAYER_1].judgetime[5] = 18;
 				g->gameplay.player[PLAYER_1].judgetime[4] = 40;
 				g->gameplay.player[PLAYER_1].judgetime[3] = 100;
-				g->gameplay.player[PLAYER_1].judgetime[2] = 200;
-				g->gameplay.player[PLAYER_1].judgetime[1] = 1000;
 				break;
 			case 3:
 				g->gameplay.player[PLAYER_1].judgetime[5] = 21;
 				g->gameplay.player[PLAYER_1].judgetime[4] = 60;
 				g->gameplay.player[PLAYER_1].judgetime[3] = 120;
-				g->gameplay.player[PLAYER_1].judgetime[2] = 200;
-				g->gameplay.player[PLAYER_1].judgetime[1] = 1000;
 				break;
 			}
 			if (g->config.play.m_gambol == 1) {
 				g->gameplay.player[PLAYER_1].judgetime[5] = 12;
 				g->gameplay.player[PLAYER_1].judgetime[4] = 24;
 				g->gameplay.player[PLAYER_1].judgetime[3] = 60;
-				g->gameplay.player[PLAYER_1].judgetime[2] = 200;
-				g->gameplay.player[PLAYER_1].judgetime[1] = 1000;
 			}
 			else if (g->config.play.m_gambol == 2) {
 				g->gameplay.player[PLAYER_1].judgetime[5] = 12;
 				g->gameplay.player[PLAYER_1].judgetime[4] = 12;
 				g->gameplay.player[PLAYER_1].judgetime[3] = 12;
-				g->gameplay.player[PLAYER_1].judgetime[2] = 200;
-				g->gameplay.player[PLAYER_1].judgetime[1] = 1000;
 			}
+			g->gameplay.player[PLAYER_1].judgetime[2] = 200;
+			g->gameplay.player[PLAYER_1].judgetime[1] = 1000;
 		}
 		else if (op == 1002 && stage < 10) {
 			g->gameplay.courseStageNow = stage;
