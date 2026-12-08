@@ -692,7 +692,7 @@ struct SONGDATA { /* 712bytes */
 	int txt{};
 	int longnote{};
 	int random{};
-	int judge{};
+	int judge{}; // 0 on non-songs
 	int replayExist{};
 	int favorite{};
 	int adddate{};
@@ -1509,6 +1509,7 @@ struct gameplay {
 	int loadObject_total;
 	double BPM;
 	struct PLAYERSTATUS player[PLAYER_MAX];
+	int currentJudge; // judgerank of the current chart
 	double song_runtime; 
 	char flag_threadExist;
 	char flag_closingPhase;

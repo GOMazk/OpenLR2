@@ -612,16 +612,16 @@ bool GetOptionFlag_dst(game *gs, int option) {
 			break;
 			
 		case 180:
-			if (songData.judge < 1) return ret;
+			if ((songData.folderType == 8 /*course*/ ? gs->gameplay.currentJudge : songData.judge) < 1) return ret;
 			break;
 		case 181:
-			if (songData.judge == 1) return ret;
+			if ((songData.folderType == 8 /*course*/ ? gs->gameplay.currentJudge : songData.judge) == 1) return ret;
 			break;
 		case 182:
-			if (songData.judge == 2) return ret;
+			if ((songData.folderType == 8 /*course*/ ? gs->gameplay.currentJudge : songData.judge) == 2) return ret;
 			break;
 		case 183:
-			if (songData.judge > 2) return ret;
+			if ((songData.folderType == 8 /*course*/ ? gs->gameplay.currentJudge : songData.judge) > 2) return ret;
 			break;
 
 		case 185:
