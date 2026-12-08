@@ -1,9 +1,6 @@
 cmake_minimum_required(VERSION 3.29)
 project(OpenLR2 LANGUAGES C CXX)
 
-# Better compatibility with Wine. vcpkg target triplet must match this.
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-
 # We don't use them and they cause fake errors in clangd
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
