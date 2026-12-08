@@ -1918,8 +1918,7 @@ int LoadSceneG(game* g, skstruct* sk, int skinNum, int font) {
 		Resize(g, skin.targetX, skin.targetY, 0);   // per-skin #RESOLUTION wins
 	}
 	else {
-		int resX, resY;
-		GetConfigResolution(g->config.system.resolution, &resX, &resY);
+		auto [resX, resY] = ParseResolution(g->config.system.resolution).value_or({640, 480});
 		Resize(g, resX, resY, 0);                    // fallback to config global
 	}
 

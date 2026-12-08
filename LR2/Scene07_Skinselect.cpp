@@ -1,6 +1,7 @@
 #include "Scene07_Skinselect.h"
 
 #include <ranges>
+#include <tuple>
 
 #include "LR2.h"
 #include "Scenes.h"
@@ -268,7 +269,7 @@ int ProcI_SkinSelect(game *g) {
 		ty = pskin.targetY;
 	}
 	else {
-		GetConfigResolution(g->config.system.resolution, &tx, &ty);
+		std::tie(tx, ty) = ParseResolution(g->config.system.resolution).value_or({640, 480});
 	}
 	if (!(tx == skinSizeX && ty == skinSizeY)) {
 		g->skstruct.GrHandle[GRHTYPE_PREVIEW_106] = MakeScreen(tx, ty);

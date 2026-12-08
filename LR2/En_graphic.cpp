@@ -1,5 +1,9 @@
 ﻿#include "En_graphic.h"
+
 #include <DxLib.h>
+
+#include <optional>
+#include <utility>
 
 #include "En_dxlibstub.h"
 
@@ -17,14 +21,16 @@ int SetBackground(int hImage) {
 int screenSizeX, screenSizeY;
 int skinSizeX, skinSizeY;
 
-void GetConfigResolution(int counter, int* outX, int* outY) {
-	switch (counter) {
-		default: // TODO: remove default branch, return std::optional<std::pair<int, int>>
-		case 0:  *outX = 640;  *outY = 480;  break;  // SD
-		case 1:  *outX = 1280; *outY = 720;  break;  // HD
-		case 2:  *outX = 1920; *outY = 1080; break;  // FHD
-		case 3:  *outX = 2560; *outY = 1440; break;  // UHD
+std::optional<std::pair<int, int>> ParseResolution(int resolution)
+{
+	switch(resolution)
+	{
+	case 0: return std::pair{640, 480};	  // SD
+	case 1: return std::pair{1280, 720};  // HD
+	case 2: return std::pair{1920, 1080}; // FHD
+	case 3: return std::pair{3840, 2160}; // UHD
 	}
+	return std::nullopt;
 }
 
 int Resize(game* g, double skinX, double skinY, bool bit16) {

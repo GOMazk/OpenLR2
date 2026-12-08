@@ -1,10 +1,13 @@
 ﻿#include "LR2_skinmanage.h"
+
+#include <algorithm>
+#include <filesystem>
+#include <tuple>
+
 #include "En_fileutil.h"
 #include "Engine.h"
 #include "LR2_configsave.h"
 #include "filesystem.h"
-#include "filesystem.h"
-#include <filesystem>
 
 //maybe deleted by compiler, restored it for convenience
 int SetFirstSkin(SkinManage *sm, SKINTYPE type, CSTR *skinName) {
@@ -252,30 +255,12 @@ int ParseLR2SkinCustom(SkinManage *skm, CSTR filepath) {
 				ExpandSkinMax(skm);
 			}
 		}
-		else if (buffer.left(11).isSame("#RESOLUTION")) {
+		else if (buffer.left(11).isSame("#RESOLUTION")) { // beatoraja extension
 			SplitCSV(buffer, &csvBuf, ",");
-			switch (csvBuf.val[1]) { // TODO: use GetConfigResolution
-			case 0: //TOFIX : count-1 is not reliable, temp code 260530
-				skm->Data[skm->Count - 1].targetX = 640;
-				skm->Data[skm->Count - 1].targetY = 480;
-				break;
-			case 1:
-				skm->Data[skm->Count - 1].targetX = 1280;
-				skm->Data[skm->Count - 1].targetY = 720;
-				break;
-			case 2:
-				skm->Data[skm->Count - 1].targetX = 1920;
-				skm->Data[skm->Count - 1].targetY = 1080;
-				break;
-			case 3:
-				skm->Data[skm->Count - 1].targetX = 3840;
-				skm->Data[skm->Count - 1].targetY = 2160;
-				break;
-			default:
-				skm->Data[skm->Count - 1].targetX = (csvBuf.val[1] < 640) ? 640 : csvBuf.val[1];
-				skm->Data[skm->Count - 1].targetY = (csvBuf.val[2] < 480) ? 480 : csvBuf.val[2];
-				break;
-			}
+			SkinHeader& rSkin = skm->Data[skm->Count - 1]; // TOFIX: count-1 is not reliable, temp code 260530
+			// .value_or case is OpenLR2 extension
+			std::tie(rSkin.targetX, rSkin.targetY) =
+				ParseResolution(csvBuf.val[1]).value_or({std::max(csvBuf.val[1], 640), std::max(csvBuf.val[2], 480)});
 			skm->Data[skm->Count - 1].hasResolutionTag = true;
 		}
 		else if (buffer.left(13).isSame("#CUSTOMOPTION")) {

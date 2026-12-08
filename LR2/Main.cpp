@@ -530,8 +530,7 @@ int main(int argc, char** argv) {
 	gs.timer1.movieFramerate = (double)gs.config.tools.movie_framerate;
 	gs.timer1.movieTimer = 0.0;
 
-	int resX, resY;
-	GetConfigResolution(gs.config.system.resolution, &resX, &resY);
+	auto [resX, resY] = ParseResolution(gs.config.system.resolution).value_or({640, 480});
 	SetGraphMode(resX, resY, (gs.config.system.highcolor == 0) ? 32 : 16, GetRefreshRate());
 	if (gs.rec.recMode == 3) {
 		SetGraphMode(256, 256, 32, 60);
