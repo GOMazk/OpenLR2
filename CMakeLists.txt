@@ -16,6 +16,8 @@ find_package(TIFF REQUIRED)
 find_package(Vorbis CONFIG REQUIRED)
 find_package(ZLIB REQUIRED)
 find_package(unofficial-theora CONFIG REQUIRED)
+find_package(ixwebsocket CONFIG REQUIRED)
+find_package(msgpack-cxx CONFIG REQUIRED)
 
 add_library(SQLite STATIC dep/sqlite/sqlite3.c)
 target_include_directories(SQLite PUBLIC dep/sqlite)
@@ -267,6 +269,17 @@ add_library(
     LR2/LR2_bmsload.cpp
     LR2/LR2_configsave.cpp
     LR2/LR2_customir.cpp
+    LR2/LR2_arena.cpp
+    LR2/arena_backend.cpp
+    LR2/arena_backend_lan.cpp
+    LR2/arena_lan_net.cpp
+    LR2/arena_lan_client.cpp
+    LR2/arena_lan_server.cpp
+    LR2/arena_overlay.cpp
+    LR2/arena_skin_objects.cpp
+    LR2/arena_gui_util.cpp
+    LR2/arena_keys.cpp
+    LR2/arena_maniac.cpp
     LR2/LR2_gameloop.cpp
     LR2/LR2_ghost.cpp
     LR2/LR2_ir.cpp
@@ -295,14 +308,15 @@ add_library(
 )
 set_target_properties(OpenLR2Lib PROPERTIES CXX_STANDARD 23)
 target_include_directories(OpenLR2Lib PUBLIC dep)
+target_compile_definitions(OpenLR2Lib PUBLIC MSGPACK_NO_BOOST)
 target_link_libraries(
     OpenLR2Lib
-    PUBLIC DxLib FMOD SQLite TinyXML md5
+    PUBLIC DxLib FMOD SQLite TinyXML md5 ixwebsocket::ixwebsocket msgpack-cxx
 )
 
 if(WIN32)
     target_compile_definitions(OpenLR2Lib PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
-    target_link_libraries(OpenLR2Lib PUBLIC winmm.lib)
+    target_link_libraries(OpenLR2Lib PUBLIC winmm.lib winhttp.lib bcrypt.lib)
 endif()
 
 if(MSVC)

@@ -111,7 +111,13 @@ Both players start with this number. In Battle, each side can be changed while y
 
 Path to the skin used on the course result screen. Other skins (select, play, result, and so on) stay in `config.xml`. Original LR2 has no slot for this skin, so OpenLR2 keeps it here.
 
-Leave it empty if you have not chosen one.
+### arena
+
+Path to the persistent Arena overlay skin (`SKINTYPE_ARENA`). If this line is missing, the default sample is used:
+
+`LR2files/Theme/OpenLR2/Arena/openlr2-arena.lr2skin`
+
+You can also pick an Arena skin in Skinselect (type **Arena**, button `op1 = 403` on the Skinselect skin). Keys / mute / SFX for Arena stay in `LR2files/Config/arena.ini`, not here. How to play: [openlr2-arena.md](openlr2-arena.md).
 
 ## network
 
@@ -120,6 +126,24 @@ Leave it empty if you have not chosen one.
 Name of the internet ranking you want to see in the song list and on the result screen. It must match a folder name inside `LR2files/CustomIRs`.
 
 Leave it empty to keep the normal LR2 ranking display. If the name does not match a folder, that ranking is not shown.
+
+Arena multiplayer does **not** use `display_ir`. Live play is LAN / WebSocket only (see below).
+
+### arena_host
+
+Remote Arena WebSocket host for **Connect** when you are not running **Start server** on this PC.
+
+| Value | Meaning |
+| --- | --- |
+| (empty) | Default. Local **Start server** still works (`127.0.0.1`). Remote Connect needs a host set. |
+| Bare host (e.g. `192.168.0.10`) | Connects to `ws://host:arena_port/` (port below). |
+| Full URL (e.g. `ws://…/` or `wss://…/arena-ws/`) | Used as the URL base; `arena_port` is ignored. Room code is appended as `?room=…`. |
+
+OpenLR2 does not ship a built-in public server address. See [openlr2-arena.md](openlr2-arena.md).
+
+### arena_port
+
+TCP port used only with a **bare** `arena_host` (and for the local Start server listen port when that path uses config). Default `2222` if the line is missing. Invalid values are not corrected for you — fix the config if Connect fails.
 
 ## Example
 
@@ -140,9 +164,12 @@ Leave it empty to keep the normal LR2 ranking display. If the name does not matc
 	</play>
 	<skin>
 		<courseresult></courseresult>
+		<arena>LR2files/Theme/OpenLR2/Arena/openlr2-arena.lr2skin</arena>
 	</skin>
 	<network>
 		<display_ir></display_ir>
+		<arena_host></arena_host>
+		<arena_port>2222</arena_port>
 	</network>
 </config>
 ```

@@ -113,6 +113,14 @@ G-ATTACK 不会被更换。
 
 还没选择时留空。
 
+### arena
+
+常驻 Arena 覆盖层皮肤（`SKINTYPE_ARENA`）路径。若缺少该行，使用默认示例：
+
+`LR2files/Theme/OpenLR2/Arena/openlr2-arena.lr2skin`
+
+也可在 Skinselect 的 **Arena** 类型中选择（Skinselect 皮肤需 `op1 = 403` 按钮）。按键／静音／SFX 在 `LR2files/Config/arena.ini`。玩法见 [openlr2-arena.zh-Hans.md](openlr2-arena.zh-Hans.md)。
+
 ## network
 
 ### display_ir
@@ -120,6 +128,24 @@ G-ATTACK 不会被更换。
 要在选曲画面和结算画面显示的网络排名名称。它必须和 `LR2files/CustomIRs` 里的文件夹名一致。
 
 留空则继续使用原来的 LR2 排名显示。名称对不上文件夹时，那个排名不会显示。
+
+Arena 多人**不使用** `display_ir`。实况仅走 LAN / WebSocket（见下）。
+
+### arena_host
+
+本机未开 **Start server** 时，**Connect** 用的远程 Arena WebSocket 主机。
+
+| 值 | 含义 |
+| --- | --- |
+| （空） | 默认。本地 **Start server** 仍可用 `127.0.0.1`。远程 Connect 需填写主机。 |
+| 仅主机（如 `192.168.0.10`） | 连接 `ws://host:arena_port/`（见下端口）。 |
+| 完整 URL（如 `ws://…/` 或 `wss://…/arena-ws/`） | 作为 URL 基址；忽略 `arena_port`。房间码以 `?room=…` 追加。 |
+
+OpenLR2 不内置公开服务器地址。见 [openlr2-arena.zh-Hans.md](openlr2-arena.zh-Hans.md)。
+
+### arena_port
+
+仅在 `arena_host` 为**主机名**时使用的 TCP 端口。缺省为 `2222`。错误值不会自动纠正。
 
 ## 示例
 
@@ -140,9 +166,12 @@ G-ATTACK 不会被更换。
 	</play>
 	<skin>
 		<courseresult></courseresult>
+		<arena>LR2files/Theme/OpenLR2/Arena/openlr2-arena.lr2skin</arena>
 	</skin>
 	<network>
 		<display_ir></display_ir>
+		<arena_host></arena_host>
+		<arena_port>2222</arena_port>
 	</network>
 </config>
 ```

@@ -1,4 +1,4 @@
-﻿#include "LR2_skinmanage.h"
+#include "LR2_skinmanage.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -170,6 +170,9 @@ int SetFirstSkins(game *g){
 	}
 	if (SetFirstSkin(sm, SKINTYPE_COURSEEDIT, &g->config.skin.skinFilePath[20]) == -1) {
 		ErrorLogAdd("コース編集スキンが有りません。\n"); //course edit
+	}
+	if (SetFirstSkin(sm, SKINTYPE_ARENA, &g->config.skin.skinFilePath[SKINTYPE_ARENA]) == -1) {
+		ErrorLogAdd("Arenaスキンが有りません。\n");
 	}
 	//15:course result was here, but I moved it on the correct order
 	return 1;

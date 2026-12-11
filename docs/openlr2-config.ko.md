@@ -113,6 +113,14 @@ G-ATTACK은 바꾸지 않습니다.
 
 아직 고르지 않았다면 비워 두세요.
 
+### arena
+
+상주 Arena 오버레이 스킨(`SKINTYPE_ARENA`) 경로입니다. 이 줄이 없으면 기본 샘플을 씁니다:
+
+`LR2files/Theme/OpenLR2/Arena/openlr2-arena.lr2skin`
+
+Skinselect에서 **Arena** 타입으로도 고를 수 있습니다(Skinselect 스킨에 `op1 = 403` 버튼). Arena 키/음소거/SFX는 `LR2files/Config/arena.ini`에 있고, 플레이 방법은 [openlr2-arena.ko.md](openlr2-arena.ko.md)를 보세요.
+
 ## network
 
 ### display_ir
@@ -120,6 +128,24 @@ G-ATTACK은 바꾸지 않습니다.
 선곡 화면과 결과 화면에 보여줄 인터넷 랭킹 이름입니다. `LR2files/CustomIRs` 안의 폴더 이름과 같아야 합니다.
 
 비워 두면 원래 LR2 랭킹 표시를 유지합니다. 폴더 이름과 맞지 않으면 그 랭킹은 나오지 않습니다.
+
+Arena 멀티플레이는 `display_ir`를 **쓰지 않습니다**. 라이브는 LAN / WebSocket만 사용합니다(아래 참고).
+
+### arena_host
+
+이 PC에서 **Start server**를 쓰지 않을 때, **Connect**용 원격 Arena WebSocket 호스트입니다.
+
+| 값 | 의미 |
+| --- | --- |
+| (비움) | 기본. 로컬 **Start server**는 `127.0.0.1`로 동작. 원격 Connect는 호스트를 넣어야 함. |
+| 호스트만 (예: `192.168.0.10`) | `ws://host:arena_port/` 로 접속 (아래 포트). |
+| 전체 URL (예: `ws://…/` 또는 `wss://…/arena-ws/`) | URL 베이스로 사용. `arena_port`는 무시. 룸코드는 `?room=…`로 붙음. |
+
+OpenLR2는 공개 서버 주소를 내장하지 않습니다. [openlr2-arena.ko.md](openlr2-arena.ko.md) 참고.
+
+### arena_port
+
+**호스트만** 적은 `arena_host`에 쓰는 TCP 포트(로컬 Start server listen에도 쓰일 수 있음). 줄이 없으면 기본 `2222`. 잘못된 값은 자동 고치지 않습니다 — Connect가 안 되면 설정을 고치세요.
 
 ## 예시
 
@@ -140,9 +166,12 @@ G-ATTACK은 바꾸지 않습니다.
 	</play>
 	<skin>
 		<courseresult></courseresult>
+		<arena>LR2files/Theme/OpenLR2/Arena/openlr2-arena.lr2skin</arena>
 	</skin>
 	<network>
 		<display_ir></display_ir>
+		<arena_host></arena_host>
+		<arena_port>2222</arena_port>
 	</network>
 </config>
 ```

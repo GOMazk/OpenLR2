@@ -1,5 +1,6 @@
-﻿#include "LR2_skinload.h"
+#include "LR2_skinload.h"
 #include "LR2_skindraw.h"
+#include "arena_skin_objects.h"
 #include "LR2_configsave.h"
 #include "En_fileutil.h"
 #include "filesystem.h"
@@ -213,14 +214,14 @@ int InitSkin(skstruct *sk, int /*unused*/, char font) {
 		InitDST(&sk->image.dst[i]);
 	}
 
-	for (auto& obj : sk->otherObject) {
-		(obj).srcSize = 0;
-		if ((obj).dstSize == 0) {
-			(obj).dstSize = 20;
-			(obj).src = (SRCstruct *)malloc(20 * sizeof(SRCstruct));
-			memset(obj.src, '\0', (obj).dstSize * sizeof(SRCstruct));
-			(obj).dst = (DSTstruct *)malloc((obj).dstSize * sizeof(DSTstruct));
-			memset(obj.dst, '\0', (obj).dstSize * sizeof(DSTstruct));
+	auto initSkinObject = [](SkinObject& obj, int defaultCap) {
+		obj.srcSize = 0;
+		if (obj.dstSize == 0) {
+			obj.dstSize = defaultCap;
+			obj.src = (SRCstruct *)malloc(static_cast<size_t>(defaultCap) * sizeof(SRCstruct));
+			memset(obj.src, '\0', static_cast<size_t>(obj.dstSize) * sizeof(SRCstruct));
+			obj.dst = (DSTstruct *)malloc(static_cast<size_t>(obj.dstSize) * sizeof(DSTstruct));
+			memset(obj.dst, '\0', static_cast<size_t>(obj.dstSize) * sizeof(DSTstruct));
 		}
 		for (int i = 0; i < obj.dstSize; i++) {
 			InitSRC(&obj.src[i]);
@@ -228,7 +229,14 @@ int InitSkin(skstruct *sk, int /*unused*/, char font) {
 		for (int i = 0; i < obj.dstSize; i++) {
 			InitDST(&obj.dst[i]);
 		}
+	};
+	for (auto& obj : sk->otherObject) {
+		initSkinObject(obj, 256);
 	}
+	initSkinObject(sk->arenaTextInput, 256);
+	initSkinObject(sk->arenaPlayerList, 256);
+	initSkinObject(sk->arenaChatLog, 256);
+	initSkinObject(sk->arenaGraph, 256);
 
 	InitSRC(&sk->src_MOUSECURSOR);
 	sk->dst_MOUSECURSOR.n = 0;
@@ -808,19 +816,21 @@ int ClearSkinGraph(skstruct *sk){
 
 //maybe deleted by compiler, restored it for convenience
 int ExpandSkinObjectMax(SkinObject *so, int add) {
-	if (so->dstSize - 1 == so->srcSize) {
-		so->src = (SRCstruct*)realloc(so->src, (so->dstSize + add) * sizeof(SRCstruct));
-		assert(so->src != nullptr);
-		so->dst = (DSTstruct*)realloc(so->dst, (so->dstSize + add) * sizeof(DSTstruct));
-		assert(so->dst != nullptr);
-		for (int i = so->dstSize; i < so->dstSize + add; i++) {
-			memset(&so->src[i], 0, sizeof(SRCstruct));
-			InitSRC(&so->src[i]);
-			memset(&so->dst[i], 0, sizeof(DSTstruct));
-			InitDST(&so->dst[i]);
-		}
-		so->dstSize += add;
+	// Grow before the next write would go out of range (srcSize == capacity).
+	if (so->srcSize < so->dstSize) return 1;
+	const int oldCap = so->dstSize;
+	const int newCap = oldCap + (add > 0 ? add : 20);
+	so->src = (SRCstruct*)realloc(so->src, newCap * sizeof(SRCstruct));
+	assert(so->src != nullptr);
+	so->dst = (DSTstruct*)realloc(so->dst, newCap * sizeof(DSTstruct));
+	assert(so->dst != nullptr);
+	for (int i = oldCap; i < newCap; i++) {
+		memset(&so->src[i], 0, sizeof(SRCstruct));
+		InitSRC(&so->src[i]);
+		memset(&so->dst[i], 0, sizeof(DSTstruct));
+		InitDST(&so->dst[i]);
 	}
+	so->dstSize = newCap;
 	return 1;
 }
 
@@ -896,6 +906,10 @@ int ReadSkin(skstruct *sk,CSTR FilePath, int unused, int skin_num, SkinUser* sku
 		for (auto& obj : sk->otherObject) {
 			ExpandSkinObjectMax(&obj, 20);
 		}
+		ExpandSkinObjectMax(&sk->arenaTextInput, 20);
+		ExpandSkinObjectMax(&sk->arenaPlayerList, 20);
+		ExpandSkinObjectMax(&sk->arenaChatLog, 20);
+		ExpandSkinObjectMax(&sk->arenaGraph, 20);
 
 		line++;
 
@@ -1068,6 +1082,58 @@ int ReadSkin(skstruct *sk,CSTR FilePath, int unused, int skin_num, SkinUser* sku
 						if (sk->otherObject[0].srcSize <= 0) break;
 						SplitCSV(fBuf, &csv, ",");
 						ReadDST(&sk->otherObject[0].dst[sk->otherObject[0].srcSize - 1], &csv, tSkin_num, line);
+						break;
+					}
+					case "#SRC_ARENA_TEXTINPUT"_hash:{
+						// OpenLR2 Arena: #SRC_ARENA_TEXTINPUT,<id>,<font>,<kind 0-3>,<align>,<pad>,<boxstyle>
+						SplitCSV(fBuf, &csv, ",");
+						(void)openlr2::arena_skin::ParseSrcTextInput(sk, csv, line);
+						break;
+					}
+					case "#DST_ARENA_TEXTINPUT"_hash:{
+						auto& so = sk->arenaTextInput;
+						if (so.srcSize <= 0) break;
+						SplitCSV(fBuf, &csv, ",");
+						ReadDST(&so.dst[so.srcSize - 1], &csv, tSkin_num, line);
+						break;
+					}
+					case "#SRC_ARENA_PLAYERLIST"_hash:{
+						// OpenLR2 Arena: #SRC_ARENA_PLAYERLIST,<id>,<font>,<rowH>,<align>,<pad>,<boxstyle>[,<gr>,<sx>,<sy>,<sw>,<sh>]
+						SplitCSV(fBuf, &csv, ",");
+						(void)openlr2::arena_skin::ParseSrcPlayerList(sk, csv, line);
+						break;
+					}
+					case "#DST_ARENA_PLAYERLIST"_hash:{
+						auto& so = sk->arenaPlayerList;
+						if (so.srcSize <= 0) break;
+						SplitCSV(fBuf, &csv, ",");
+						ReadDST(&so.dst[so.srcSize - 1], &csv, tSkin_num, line);
+						break;
+					}
+					case "#SRC_ARENA_CHATLOG"_hash:{
+						// OpenLR2 Arena: #SRC_ARENA_CHATLOG,<id>,<font>,<lineH>,<pad>,<boxstyle>
+						SplitCSV(fBuf, &csv, ",");
+						(void)openlr2::arena_skin::ParseSrcChatLog(sk, csv, line);
+						break;
+					}
+					case "#DST_ARENA_CHATLOG"_hash:{
+						auto& so = sk->arenaChatLog;
+						if (so.srcSize <= 0) break;
+						SplitCSV(fBuf, &csv, ",");
+						ReadDST(&so.dst[so.srcSize - 1], &csv, tSkin_num, line);
+						break;
+					}
+					case "#SRC_ARENA_GRAPH"_hash:{
+						// OpenLR2 Arena: #SRC_ARENA_GRAPH,<id>,<font>,<part>,<rowH>,<pad>,<colW>,<minW>,<boxstyle>
+						SplitCSV(fBuf, &csv, ",");
+						(void)openlr2::arena_skin::ParseSrcGraph(sk, csv, line);
+						break;
+					}
+					case "#DST_ARENA_GRAPH"_hash:{
+						auto& so = sk->arenaGraph;
+						if (so.srcSize <= 0) break;
+						SplitCSV(fBuf, &csv, ",");
+						ReadDST(&so.dst[so.srcSize - 1], &csv, tSkin_num, line);
 						break;
 					}
 					case "#SRC_SLIDER"_hash:{
