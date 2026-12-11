@@ -3081,6 +3081,8 @@ int ProcI_Select(game *g, sqlite3 *sql) {
 }
 
 int ProcE_Select(game* g, sqlite3* sql) {
+	// Remember the judge timing picked in song select, for autoadjust RESET.
+	g->gameplay.autoadjustResetBase = g->config.play.judgetiming;
 	g->gameplay.flag_closingPhase = 1;
 	g->gameplay.isPreviewLoad = 0;
 	g->gameplay.flag_gameinput = 0;

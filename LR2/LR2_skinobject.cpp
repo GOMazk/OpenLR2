@@ -3495,7 +3495,7 @@ int SetObjectValue_Button(game *g, skstruct *sk, Timer *T, char flag) {
 				break;
 
 			case 75:
-				isClickSuccess = ButtonByInput(&sk->drBuf, &sk->otherObject[1].src[i], &sk->otherObject[1].dst[i], T, &g->KeyInput, &g->config.play.autojudge, 0, 2, g->sSelect.panel);
+				isClickSuccess = ButtonByInput(&sk->drBuf, &sk->otherObject[1].src[i], &sk->otherObject[1].dst[i], T, &g->KeyInput, &g->config.play.autojudge, OPTION_AUTOADJUST_OFF, OPTION_AUTOADJUST_END, g->sSelect.panel);
 				if (isClickSuccess == 2) {
 					PlaySound(&g->audio, &g->audio.sysSound.option_change, g->audio.chnKey, -1);
 					SetObjectStrings_SongSelect(g);
@@ -4328,6 +4328,8 @@ static void MakeOLR2StrDefaults(TextStruct& txtStruct) {
 		txtStruct.option_str[10].str[5].assign("MAINBPM");
 	if (txtStruct.option_str[12].str[2].length() == 0)
 		txtStruct.option_str[12].str[2].assign("BORDERLESS");
+	if (txtStruct.option_str[17].str[OPTION_AUTOADJUST_RESET].length() == 0)
+		txtStruct.option_str[17].str[OPTION_AUTOADJUST_RESET].assign("RESET");
 
 	auto fill_default_vec = []<size_t size>(std::vector<std::string>&vec, const std::array<const char*, size>&defaults) {
 		for (size_t i = vec.size(); i < defaults.size(); i++) {

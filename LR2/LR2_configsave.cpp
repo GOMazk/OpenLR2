@@ -615,6 +615,9 @@ int WriteOpenLr2ConfigXml(game *g, const char *filename){
 	fputs("\t</network>\n", pFile);
 
 	fputs("\t<play>\n", pFile);
+	WriteXML_Tab2BoolAsInt(pFile, "autoadjustclamp", (g->config).play.autoadjustClamp);
+	WriteXML_Tab2Int(pFile, "autoadjustclampmax", (g->config).play.autoadjustClampMax);
+	WriteXML_Tab2Int(pFile, "autoadjustclampmin", (g->config).play.autoadjustClampMin);
 	WriteXML_Tab2BoolAsInt(pFile, "gaugeautoshift", (g->config).play.m_gas);
 	WriteXML_Tab2Int(pFile, "hstype", (g->config).play.hsfix);
 	WriteXML_Tab2Int(pFile, "lift", (g->config).play.liftv[PLAYER_1]);
@@ -1200,6 +1203,11 @@ int ReadOpenLr2Config(game* g, const char* filepath) {
 
 	ReadXml_Str("config", "network", "display_ir", "", &g->config.network.displayIr, hXml);
 
+	ReadXml_PositiveIntAsBool("config", "play", "autoadjustclamp", false, &g->config.play.autoadjustClamp, hXml);
+	ReadXml_Int("config", "play", "autoadjustclampmax", 100, &g->config.play.autoadjustClampMax, hXml);
+	ReadXml_Int("config", "play", "autoadjustclampmin", -100, &g->config.play.autoadjustClampMin, hXml);
+	if (g->config.play.autoadjustClampMin > g->config.play.autoadjustClampMax)
+		std::swap(g->config.play.autoadjustClampMin, g->config.play.autoadjustClampMax);
 	ReadXml_PositiveIntAsBool("config", "play", "gaugeautoshift", false, &g->config.play.m_gas, hXml);
 	ReadXml_Int("config", "play", "hstype", g->config.play.oldHsFix, &g->config.play.hsfix, hXml);
 	if (g->config.play.hsfix < OPTION_HSFIX_OFF || g->config.play.hsfix > OPTION_HSFIX_END)

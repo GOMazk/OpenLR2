@@ -1313,8 +1313,14 @@ int ProcGame(game *g) {
 
 					if (!g->config.play.m_isLunaris && g->gameplay.isAutoplay == 0 && g->gameplay.replay.status != 2 && g->config.play.autojudge > 0 && g->config.play.battle != OPTION_BATTLE_BATTLE && g->gameplay.autojudge_midcount > 9) {
 
-						if (g->gameplay.autojudge_midsum > 0) g->config.play.judgetiming++;
-						else if (g->gameplay.autojudge_midsum < 0) g->config.play.judgetiming--;
+						const CONFIG_PLAY& cfgPlay = g->config.play;
+						int& judgetiming = g->config.play.judgetiming;
+						if (g->gameplay.autojudge_midsum > 0) {
+							if (!cfgPlay.autoadjustClamp || judgetiming < cfgPlay.autoadjustClampMax) judgetiming++;
+						}
+						else if (g->gameplay.autojudge_midsum < 0) {
+							if (!cfgPlay.autoadjustClamp || judgetiming > cfgPlay.autoadjustClampMin) judgetiming--;
+						}
 
 						g->gameplay.autojudge_midcount = 0;
 						g->gameplay.autojudge_midsum = 0;
@@ -2023,6 +2029,13 @@ int ProcS_Play(game *g, sqlite3* sql) {
 
 	int iTemp;
 
+	// Autoadjust RESET: every play (including restarts and course stages) starts from the pre-play judge timing.
+	// If song select was skipped (e.g. direct play), take the current value as the base.
+	if (g->config.play.autojudge == OPTION_AUTOADJUST_RESET) {
+		if (g->gameplay.autoadjustResetBase) g->config.play.judgetiming = *g->gameplay.autoadjustResetBase;
+		else g->gameplay.autoadjustResetBase = g->config.play.judgetiming;
+	}
+
 	g->gameplay.hThreadPreview = {};
 	g->gameplay.flag_closingPhase = 0;
 	g->gameplay.p1Score.InitJudgeQueue();
@@ -2414,6 +2427,11 @@ int ProcE_Play(game* g, sqlite3* sql) {
 			}
 		}
 		ReleaseReplayBuffer(&g->gameplay.replay);
+	}
+
+	// Autoadjust RESET: undo this play's adjustments so they are not shown or saved afterwards.
+	if (g->config.play.autojudge == OPTION_AUTOADJUST_RESET && g->gameplay.autoadjustResetBase) {
+		g->config.play.judgetiming = *g->gameplay.autoadjustResetBase;
 	}
 
 	if (g->gameplay.isAutoplay == 1 && (g->gameplay.courseType == 0 || g->gameplay.courseType == 2) && g->gameplay.courseStageNow < g->gameplay.courseStageCount - 1 && g->gameplay.flag_closingPhase == 0) {

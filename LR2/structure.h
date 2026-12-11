@@ -280,6 +280,12 @@ enum OPTION {
 	OPTION_RANDOM_SCATTER,
 	OPTION_RANDOM_CONVERGE,
 	OPTION_RANDOM_END = OPTION_RANDOM_CONVERGE,
+
+	OPTION_AUTOADJUST_OFF = 0,
+	OPTION_AUTOADJUST_ON,
+	OPTION_AUTOADJUST_SILENT,
+	OPTION_AUTOADJUST_RESET, // like ON, but the judge timing goes back to its pre-play value after each play
+	OPTION_AUTOADJUST_END = OPTION_AUTOADJUST_RESET,
 };
 
 enum PLAYER {
@@ -483,6 +489,9 @@ struct CONFIG_PLAY {
 	bool m_isLunaris{};
 	bool m_gas{};
 	bool newRandomRestart{};
+	bool autoadjustClamp{}; // keep autoadjust within [autoadjustClampMin, autoadjustClampMax]
+	int autoadjustClampMin{ -100 };
+	int autoadjustClampMax{ 100 };
 	int gomiscore{};//unused
 	bool disableCurSpeedChange{};
 	bool disableLeftClickExit{};
@@ -1556,6 +1565,8 @@ struct gameplay {
 	int bpmChangedBmstime; /* bpm change timing */
 	char ghostBattle;
 	std::optional<CONFIG_PLAY> playConfigBackupBeforeTargetSomething;
+	// Judge timing before play, restored after play when autoadjust is OPTION_AUTOADJUST_RESET
+	std::optional<int> autoadjustResetBase;
 	// Play config including temporary options such as those for g-battle
 	std::optional<CONFIG_PLAY> actualPlayConfigCopyForResultIr;
 	int delayDetectedCount;

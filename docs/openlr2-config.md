@@ -64,6 +64,23 @@ While reading the file, a number less than 0 or greater than 2 is replaced with 
 
 ## play
 
+### autoadjustclamp
+
+Limits how far judge timing autoadjust can move the judge timing. This works with the ON and RESET autoadjust types.
+
+| Value | Result |
+| --- | --- |
+| 0 | Off. Autoadjust can move the judge timing to any value. |
+| 1 | On. Autoadjust does not move the judge timing below `autoadjustclampmin` or above `autoadjustclampmax`. |
+
+A judge timing you set by hand is not changed. If it is already outside the range, autoadjust only moves it back toward the range.
+
+### autoadjustclampmin / autoadjustclampmax
+
+The lowest and highest judge timing autoadjust may reach while `autoadjustclamp` is 1. The defaults are -100 and 100. If the minimum is larger than the maximum, the two are swapped.
+
+The RESET autoadjust type itself is picked in the game's settings, not in this file. RESET adjusts the judge timing during a play like ON does, then puts it back to the value it had before the play. Restarts and course stages start from that same value.
+
 ### gaugeautoshift
 
 Gauge Auto Shift (GAS). You can also turn this on from the song select option pages. The game saves that choice here.
@@ -133,6 +150,9 @@ Leave it empty to keep the normal LR2 ranking display. If the name does not matc
 		<screenmode>1</screenmode>
 	</system>
 	<play>
+		<autoadjustclamp>0</autoadjustclamp>
+		<autoadjustclampmax>100</autoadjustclampmax>
+		<autoadjustclampmin>-100</autoadjustclampmin>
 		<gaugeautoshift>0</gaugeautoshift>
 		<newrandomrestart>0</newrandomrestart>
 		<lifttype>0</lifttype>
