@@ -1,7 +1,15 @@
-﻿#include "LR2_skindraw.h"
+#include "LR2_skindraw.h"
 #include "Engine.h"
 #include "LR2_skinobject.h"
 #include "LR2_skinload.h"
+#include "arena_graph_atlas.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
 
 #ifndef _WIN32
 #include "En_dxlibstub.h"
@@ -164,7 +172,10 @@ int AddDrawingBufferT(DrawingBuf *drb, int grHandle, DSTdraw *dstd){
 	if ((drb->isDisabled == 0) && (grHandle != -1)) {
 		dstd->fontHandle = grHandle;
 		dstd->grHandle = -1;
-		if (drb->count < 2000) {
+		if (drb->count == drb->max) {
+			ReallocDrawingBuffer(drb);
+		}
+		if (drb->count < drb->max) {
 			memcpy(&drb->dstd[drb->count], dstd, sizeof(DSTdraw));
 			drb->count = drb->count + 1;
 			return 1;
@@ -971,6 +982,544 @@ void LRDrawTextInput(int* hFont, DSTdraw *dstd, int* hInput, ImageFont *imgfont)
 			LRDrawText(hFont, dstd, &buf, imgfont);
 		}
 	}
+}
+
+ImageFont *ArenaSkinImageFont(skstruct *sk, int fontIndex) {
+	if (sk == nullptr || fontIndex < 0 || fontIndex >= sk->num_of_ImageFont) return nullptr;
+	if (sk->ImageFonts[fontIndex].size <= 0) return nullptr;
+	return &sk->ImageFonts[fontIndex];
+}
+
+int ArenaMeasureText(const char *s, int len, int fh, ImageFont *imF) {
+	if (s == nullptr || len <= 0) return 0;
+	if (imF != nullptr && imF->size > 0) {
+		CSTR tmp(s, len);
+		return GetTextGraphLength(&tmp, imF);
+	}
+	return fh != -1 ? GetDrawStringWidthToHandle(s, len, fh) : GetDrawStringWidth(s, len);
+}
+
+int ArenaFontPixelH(int fh, ImageFont *imF) {
+	if (imF != nullptr && imF->size > 0) return imF->size;
+	return fh != -1 ? GetFontSizeToHandle(fh) : 16;
+}
+
+void ArenaDrawUtf8(int x, int y, const char *s, int len, int r, int g, int b, int a, int filter, int fh, ImageFont *imF) {
+	if (s == nullptr || len <= 0) return;
+	if (imF != nullptr && imF->size > 0) {
+		CSTR tmp(s, len);
+		DSTdraw d{};
+		d.x = static_cast<float>(x);
+		d.y = static_cast<float>(y);
+		d.w = 10000.f;
+		d.h = static_cast<float>(imF->size);
+		d.a = a < 0 ? 0 : (a > 255 ? 255 : a);
+		d.r = r;
+		d.g = g;
+		d.b = b;
+		d.filter = filter;
+		d.blend = DX_BLENDMODE_ALPHA;
+		d.align = 0;
+		int handle = fh;
+		LRDrawText(&handle, &d, &tmp, imF);
+		return;
+	}
+	const std::string part(s, static_cast<size_t>(len));
+	const int color = GetColor(r, g, b);
+	if (fh != -1) DrawStringToHandle(x, y, part.c_str(), color, fh);
+	else DrawString(x, y, part.c_str(), color);
+}
+
+namespace {
+
+int ArenaStrW(const char *s, int len, int fh, ImageFont *imF) {
+	return ArenaMeasureText(s, len, fh, imF);
+}
+
+void ArenaDrawStr(int x, int y, const char *s, int len, int r, int g, int b, int a, int filter, int fh, ImageFont *imF) {
+	ArenaDrawUtf8(x, y, s, len, r, g, b, a, filter, fh, imF);
+}
+
+/** IME candidate list below the field: one page of 9 around the selection, numbered like the OS window. */
+void DrawArenaImeCandidates(int x, int y, const ArenaImeView &ime, int fh, ImageFont *imF, int lineH, int filter) {
+	constexpr int kPage = 9;
+	const int count = static_cast<int>(ime.candidates.size());
+	if (count <= 0) return;
+	const int sel = ime.selCandidate < 0 ? 0 : (ime.selCandidate >= count ? count - 1 : ime.selCandidate);
+	const int first = (sel / kPage) * kPage;
+	const int last = first + kPage < count ? first + kPage : count;
+	const int rowH = lineH + 4;
+	std::vector<std::string> rows;
+	int maxW = 0;
+	for (int i = first; i < last; ++i) {
+		rows.push_back(std::to_string(i - first + 1) + ". " + ime.candidates[static_cast<size_t>(i)]);
+		const std::string &r = rows.back();
+		maxW = (std::max)(maxW, ArenaStrW(r.c_str(), static_cast<int>(r.size()), fh, imF));
+	}
+	const int w = maxW + 12;
+	const int h = rowH * static_cast<int>(rows.size()) + 4;
+	if (x + w > skinSizeX) x = skinSizeX - w;
+	if (y + h > skinSizeY) y = skinSizeY - h;
+	if (x < 0) x = 0;
+	if (y < 0) y = 0;
+	SetDrawBlendMode(DX_BLENDMODE_ALPHA, 235);
+	DrawBox(x, y, x + w, y + h, GetColor(12, 12, 20), TRUE);
+	SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 255);
+	DrawBox(x, y, x + w, y + h, GetColor(140, 170, 230), FALSE);
+	for (int i = 0; i < static_cast<int>(rows.size()); ++i) {
+		const int ry = y + 2 + i * rowH;
+		const bool hot = first + i == sel;
+		if (hot) DrawBox(x + 1, ry, x + w - 1, ry + rowH, GetColor(50, 80, 130), TRUE);
+		const std::string &r = rows[static_cast<size_t>(i)];
+		ArenaDrawStr(x + 6, ry + 2, r.c_str(), static_cast<int>(r.size()), 235, 235, 240, 255, filter, fh, imF);
+	}
+}
+
+} // namespace
+
+void LRDrawArenaTextInput(const DSTdraw &dstd, const SRCstruct &src, const ArenaTextInputView &view) {
+	const int x = static_cast<int>(dstd.x);
+	const int y = static_cast<int>(dstd.y);
+	const int w = static_cast<int>(dstd.w);
+	const int h = static_cast<int>(dstd.h);
+	if (w <= 0 || h <= 0) return;
+	const int alpha = dstd.a < 0 ? 0 : (dstd.a > 255 ? 255 : dstd.a);
+	const int fh = src.fontHandle;
+	ImageFont *imF = view.imgFont;
+	const char *text = view.text != nullptr ? view.text : "";
+	const bool focused = view.focused;
+
+	SetDrawMode(dstd.filter);
+	SetDrawBright(255, 255, 255);
+	if (src.op3 == 0) {
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha * 220 / 255);
+		DrawBox(x, y, x + w, y + h, focused ? GetColor(30, 50, 70) : GetColor(15, 15, 22), TRUE);
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha);
+		DrawBox(x, y, x + w, y + h, focused ? GetColor(140, 170, 230) : GetColor(100, 100, 120), FALSE);
+	}
+
+	const int len = static_cast<int>(std::strlen(text));
+	const int lineH = ArenaFontPixelH(fh, imF);
+	const int tx = view.textX;
+	const int ty = y + (h - lineH) / 2;
+	const int caret = view.caret < 0 ? 0 : (view.caret > len ? len : view.caret);
+	const ArenaImeView *ime = focused && view.ime != nullptr && !view.ime->text.empty() ? view.ime : nullptr;
+
+	SetDrawArea(x, y, x + w, y + h);
+	SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha);
+	if (focused && view.selEnd > view.selBegin && ime == nullptr) {
+		const int sx0 = tx + ArenaStrW(text, view.selBegin, fh, imF);
+		const int sx1 = tx + ArenaStrW(text, view.selEnd, fh, imF);
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha * 160 / 255);
+		DrawBox(sx0, ty, sx1, ty + lineH, GetColor(60, 110, 200), TRUE);
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha);
+	}
+	const int headW = ArenaStrW(text, caret, fh, imF);
+	int caretX = tx + headW;
+	if (ime == nullptr) {
+		ArenaDrawStr(tx, ty, text, len, dstd.r, dstd.g, dstd.b, alpha, dstd.filter, fh, imF);
+	} else {
+		// Composition inline at the caret: head, composition (underlined, selected clause thick), tail.
+		const char *comp = ime->text.c_str();
+		const int compLen = static_cast<int>(ime->text.size());
+		const int compX = tx + headW;
+		const int compW = ArenaStrW(comp, compLen, fh, imF);
+		ArenaDrawStr(tx, ty, text, caret, dstd.r, dstd.g, dstd.b, alpha, dstd.filter, fh, imF);
+		ArenaDrawStr(compX, ty, comp, compLen, dstd.r, dstd.g, dstd.b, alpha, dstd.filter, fh, imF);
+		ArenaDrawStr(compX + compW, ty, text + caret, len - caret, dstd.r, dstd.g, dstd.b, alpha, dstd.filter, fh, imF);
+		const int uy = ty + lineH;
+		const int underline = GetColor(dstd.r, dstd.g, dstd.b);
+		if (ime->clauses.empty()) {
+			DrawBox(compX, uy - 1, compX + compW, uy, underline, TRUE);
+		} else {
+			for (int i = 0; i < static_cast<int>(ime->clauses.size()); ++i) {
+				const auto &c = ime->clauses[static_cast<size_t>(i)];
+				if (c.first < 0 || c.second <= 0 || c.first + c.second > compLen) continue;
+				const int cx0 = compX + ArenaStrW(comp, c.first, fh, imF) + 1;
+				const int cx1 = compX + ArenaStrW(comp, c.first + c.second, fh, imF) - 1;
+				const int thick = i == ime->selClause ? 2 : 1;
+				DrawBox(cx0, uy - thick, cx1, uy, underline, TRUE);
+			}
+		}
+		const int compCaret = ime->caret < 0 ? 0 : (ime->caret > compLen ? compLen : ime->caret);
+		caretX = compX + ArenaStrW(comp, compCaret, fh, imF);
+	}
+	if (focused && (view.caretOn || ime != nullptr)) {
+		DrawBox(caretX, ty, caretX + 2, ty + lineH, GetColor(dstd.r, dstd.g, dstd.b), TRUE);
+	}
+	SetDrawArea(0, 0, skinSizeX, skinSizeY);
+	if (ime != nullptr && !ime->candidates.empty()) {
+		DrawArenaImeCandidates(caretX, y + h + 2, *ime, fh, imF, lineH, dstd.filter);
+	}
+	SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 255);
+}
+
+void LRDrawArenaPlayerList(const DSTdraw &dstd, const SRCstruct &src, const ArenaPlayerListView &view) {
+	const int x = static_cast<int>(dstd.x);
+	const int y = static_cast<int>(dstd.y);
+	const int w = view.width > 0 ? view.width : static_cast<int>(dstd.w);
+	const int h = static_cast<int>(dstd.h);
+	if (w <= 0 || h <= 0 || view.rowH <= 0) return;
+	const int pad = src.op2 > 0 ? src.op2 : 0;
+	const int alpha = dstd.a < 0 ? 0 : (dstd.a > 255 ? 255 : dstd.a);
+	const int fh = src.fontHandle;
+	ImageFont *imF = view.imgFont;
+	const int rowCount = view.rows != nullptr ? static_cast<int>(view.rows->size()) : 0;
+	const int visible = h / view.rowH < 1 ? 1 : h / view.rowH; // at least one row (matches ListVisibleRows)
+
+	SetDrawMode(dstd.filter);
+	SetDrawBright(255, 255, 255);
+	if (src.op3 == 0) {
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha * 220 / 255);
+		DrawBox(x, y, x + w, y + h, GetColor(12, 12, 18), TRUE);
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha);
+		DrawBox(x, y, x + w, y + h, GetColor(80, 80, 100), FALSE);
+	}
+
+	const int lineH = ArenaFontPixelH(fh, imF);
+	const int scrollbarW = rowCount > visible ? 4 : 0;
+	SetDrawArea(x, y, x + w, y + h);
+	for (int i = 0; i < visible; ++i) {
+		const int idx = view.firstRow + i;
+		if (idx < 0 || idx >= rowCount) break;
+		const int ry = y + i * view.rowH;
+		if (idx == view.selected) {
+			SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha * 200 / 255);
+			DrawBox(x + 1, ry, x + w - 1 - scrollbarW, ry + view.rowH - 1, GetColor(50, 80, 130), TRUE);
+		} else if (idx == view.hover) {
+			SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha * 120 / 255);
+			DrawBox(x + 1, ry, x + w - 1 - scrollbarW, ry + view.rowH - 1, GetColor(45, 45, 60), TRUE);
+		}
+		const char *text = (*view.rows)[static_cast<size_t>(idx)].c_str();
+		const int len = static_cast<int>(std::strlen(text));
+		const bool host = view.isHost != nullptr && idx < static_cast<int>(view.isHost->size())
+			&& (*view.isHost)[static_cast<size_t>(idx)] != 0;
+		const bool drawHost = host && view.hostIcon > 0 && view.hostIconW > 0 && view.hostIconH > 0;
+		const int hostGap = drawHost ? 4 : 0;
+		const int hostSpan = drawHost ? view.hostIconW + hostGap : 0;
+		const int innerW = w - pad * 2 - scrollbarW - hostSpan;
+		const int textW = len > 0 ? ArenaMeasureText(text, len, fh, imF) : 0;
+		int tx = x + pad + hostSpan;
+		if (textW <= innerW) {
+			if (src.align == 1) tx = x + pad + hostSpan + (innerW - textW) / 2;
+			else if (src.align == 2) tx = x + pad + hostSpan + innerW - textW;
+		}
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha);
+		if (drawHost) {
+			const int iy = ry + (view.rowH - view.hostIconH) / 2;
+			DrawGraph(x + pad, iy, view.hostIcon, TRUE);
+		}
+		if (len > 0) {
+			const int ty = ry + (view.rowH - lineH) / 2;
+			ArenaDrawUtf8(tx, ty, text, len, dstd.r, dstd.g, dstd.b, alpha, dstd.filter, fh, imF);
+		}
+	}
+	if (scrollbarW > 0) {
+		const int trackX = x + w - scrollbarW - 1;
+		const int thumbRaw = h * visible / rowCount;
+		const int thumbH = thumbRaw > 8 ? thumbRaw : 8;
+		const int maxFirst = rowCount - visible;
+		const int thumbY = y + (maxFirst > 0 ? (h - thumbH) * view.firstRow / maxFirst : 0);
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha * 160 / 255);
+		DrawBox(trackX, thumbY, trackX + scrollbarW, thumbY + thumbH, GetColor(140, 150, 180), TRUE);
+	}
+	SetDrawArea(0, 0, skinSizeX, skinSizeY);
+	if (view.handleHot) {
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha);
+		DrawBox(x + w - 2, y, x + w + 1, y + h, GetColor(140, 170, 230), TRUE);
+	}
+	SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 255);
+}
+
+void LRDrawArenaChatLog(const DSTdraw &dstd, const SRCstruct &src, const ArenaChatLogView &view) {
+	const int x = static_cast<int>(dstd.x);
+	const int y = static_cast<int>(dstd.y);
+	const int w = static_cast<int>(dstd.w);
+	const int h = static_cast<int>(dstd.h);
+	if (w <= 0 || h <= 0 || view.lineH <= 0 || view.lines == nullptr) return;
+	const int pad = src.op2 > 0 ? src.op2 : 0;
+	const int alpha = dstd.a < 0 ? 0 : (dstd.a > 255 ? 255 : dstd.a);
+	const int fh = src.fontHandle;
+	ImageFont *imF = view.imgFont;
+	const int visible = h / view.lineH < 1 ? 1 : h / view.lineH; // at least one line (matches ListVisibleRows)
+
+	SetDrawMode(dstd.filter);
+	SetDrawBright(255, 255, 255);
+	if (src.op3 == 0) {
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha * 220 / 255);
+		DrawBox(x, y, x + w, y + h, GetColor(10, 10, 14), TRUE);
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha);
+		DrawBox(x, y, x + w, y + h, GetColor(80, 80, 100), FALSE);
+	}
+	const int fontH = ArenaFontPixelH(fh, imF);
+	SetDrawArea(x, y, x + w, y + h);
+	SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha);
+	for (size_t i = 0; i < view.lines->size() && static_cast<int>(i) < visible; ++i) {
+		const char *text = (*view.lines)[i].c_str();
+		if (text[0] == '\0') continue;
+		const int len = static_cast<int>(std::strlen(text));
+		const int ty = y + static_cast<int>(i) * view.lineH + (view.lineH - fontH) / 2;
+		ArenaDrawUtf8(x + pad, ty, text, len, dstd.r, dstd.g, dstd.b, alpha, dstd.filter, fh, imF);
+	}
+	if (view.totalLines > visible && visible > 0) {
+		const int trackX = x + w - 5;
+		const int thumbRaw = h * visible / view.totalLines;
+		const int thumbH = thumbRaw > 8 ? thumbRaw : 8;
+		const int maxFirst = view.totalLines - visible;
+		const int thumbY = y + (maxFirst > 0 ? (h - thumbH) * view.firstLine / maxFirst : 0);
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha * 160 / 255);
+		DrawBox(trackX, thumbY, trackX + 4, thumbY + thumbH, GetColor(140, 150, 180), TRUE);
+	}
+	SetDrawArea(0, 0, skinSizeX, skinSizeY);
+	SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 255);
+}
+
+namespace {
+
+int GraphCrop(int base, const openlr2::arena_graph_atlas::Rect &r) {
+	if (base < 0 || r.w <= 0 || r.h <= 0) return -1;
+	return DerivationGraph(r.x, r.y, r.w, r.h, base);
+}
+
+void GraphFreeChrome(ArenaGraphChrome &c) {
+	const int hs[] = {
+		c.digitsY, c.digitsW, c.digitsPg, c.digitsGr, c.digitsGd,
+		c.hdr[0], c.hdr[1], c.hdr[2], c.hdr[3], c.hdr[4], c.hdr[5], c.hdr[6], c.hdr[7],
+		c.rankA, c.rankAA, c.rankAAA, c.lblOption, c.lblGauge,
+		c.opt[1], c.opt[2], c.opt[3], c.opt[4], c.opt[5],
+		c.gauge[0], c.gauge[1], c.gauge[2], c.gauge[3], c.gauge[4], c.gauge[5],
+	};
+	for (int h : hs) {
+		if (h > 0) DeleteGraph(h);
+	}
+	c = {};
+}
+
+/** Digits are pre-colored in the atlas — draw 1:1 (caller sets DST filter like normal skin draws). */
+void ArenaDrawDigitStrip(int strip, const char *glyphs, int cellW, int cellH, int x, int y, const char *text) {
+	if (strip < 0 || glyphs == nullptr || text == nullptr || cellW <= 0 || cellH <= 0) return;
+	for (const char *p = text; *p; ++p) {
+		const char *g = std::strchr(glyphs, *p);
+		if (g == nullptr) continue;
+		const int idx = static_cast<int>(g - glyphs);
+		DrawRectGraph(x, y, idx * cellW, 0, cellW, cellH, strip, TRUE, FALSE);
+		x += cellW;
+	}
+}
+
+void ArenaDrawGraphImage(int handle, int x, int y, int alpha) {
+	if (handle < 0) return;
+	SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha);
+	DrawGraph(x, y, handle, TRUE);
+}
+
+} // namespace
+
+const ArenaGraphChrome *ArenaEnsureGraphChrome(skstruct *sk) {
+	namespace ag = openlr2::arena_graph_atlas;
+	static ArenaGraphChrome chrome{};
+	static int cachedBase = -2;
+	if (sk == nullptr) return nullptr;
+	const int base = (sk->count > ag::kGraphImageIndex) ? sk->GrHandle[ag::kGraphImageIndex] : -1;
+	if (base == cachedBase && chrome.valid) return &chrome;
+	GraphFreeChrome(chrome);
+	cachedBase = base;
+	if (base < 0) return &chrome;
+	chrome.cellW = ag::kDigitCellW;
+	chrome.cellH = ag::kDigitCellH;
+	chrome.digitsY = GraphCrop(base, ag::k_digits_y);
+	chrome.digitsW = GraphCrop(base, ag::k_digits_w);
+	chrome.digitsPg = GraphCrop(base, ag::k_digits_pg);
+	chrome.digitsGr = GraphCrop(base, ag::k_digits_gr);
+	chrome.digitsGd = GraphCrop(base, ag::k_digits_gd);
+	chrome.hdr[0] = GraphCrop(base, ag::k_hdr_player);
+	chrome.hdr[1] = GraphCrop(base, ag::k_hdr_ex);
+	chrome.hdr[2] = GraphCrop(base, ag::k_hdr_rate);
+	chrome.hdr[3] = GraphCrop(base, ag::k_hdr_bp);
+	chrome.hdr[4] = GraphCrop(base, ag::k_hdr_pg);
+	chrome.hdr[5] = GraphCrop(base, ag::k_hdr_gr);
+	chrome.hdr[6] = GraphCrop(base, ag::k_hdr_gd);
+	chrome.hdr[7] = GraphCrop(base, ag::k_hdr_bdpr);
+	chrome.rankA = GraphCrop(base, ag::k_rank_a);
+	chrome.rankAA = GraphCrop(base, ag::k_rank_aa);
+	chrome.rankAAA = GraphCrop(base, ag::k_rank_aaa);
+	chrome.lblOption = GraphCrop(base, ag::k_lbl_option);
+	chrome.lblGauge = GraphCrop(base, ag::k_lbl_gauge);
+	chrome.opt[1] = GraphCrop(base, ag::k_opt_mirror);
+	chrome.opt[2] = GraphCrop(base, ag::k_opt_random);
+	chrome.opt[3] = GraphCrop(base, ag::k_opt_sran);
+	chrome.opt[4] = GraphCrop(base, ag::k_opt_hran);
+	chrome.opt[5] = GraphCrop(base, ag::k_opt_allscr);
+	chrome.gauge[0] = GraphCrop(base, ag::k_gauge_groove);
+	chrome.gauge[1] = GraphCrop(base, ag::k_gauge_hard);
+	chrome.gauge[2] = GraphCrop(base, ag::k_gauge_hazard);
+	chrome.gauge[3] = GraphCrop(base, ag::k_gauge_easy);
+	chrome.gauge[4] = GraphCrop(base, ag::k_gauge_pattack);
+	chrome.gauge[5] = GraphCrop(base, ag::k_gauge_gattack);
+	chrome.valid = chrome.digitsY > 0 && chrome.digitsW > 0;
+	return &chrome;
+}
+
+void LRDrawArenaGraph(const DSTdraw &dstd, const SRCstruct &src, const ArenaGraphView &view) {
+	namespace ag = openlr2::arena_graph_atlas;
+	const int x = static_cast<int>(dstd.x);
+	const int y = static_cast<int>(dstd.y);
+	const int w = (view.part == 0 && view.width > 0) ? view.width : static_cast<int>(dstd.w);
+	const int h = static_cast<int>(dstd.h);
+	if (w <= 0 || h <= 0) return;
+	const int pad = src.op2 > 0 ? src.op2 : 0;
+	const int alpha = dstd.a < 0 ? 0 : (dstd.a > 255 ? 255 : dstd.a);
+	const int fh = src.fontHandle;
+	ImageFont *imF = view.imgFont;
+	const ArenaGraphChrome *chrome = view.chrome;
+	const int digitH = chrome != nullptr && chrome->valid ? chrome->cellH : ArenaFontPixelH(fh, imF);
+	const int nameH = ArenaFontPixelH(fh, imF);
+	const auto drawName = [&](int tx, int ty, const char *s) {
+		if (s == nullptr || s[0] == '\0') return;
+		ArenaDrawUtf8(tx, ty, s, static_cast<int>(std::strlen(s)), dstd.r, dstd.g, dstd.b, alpha, dstd.filter, fh, imF);
+	};
+
+	SetDrawMode(dstd.filter);
+	SetDrawBright(255, 255, 255);
+	if (src.op3 == 0 && view.part != 2) {
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha * 220 / 255);
+		DrawBox(x, y, x + w, y + h, GetColor(12, 12, 18), TRUE);
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha);
+		DrawBox(x, y, x + w, y + h, GetColor(80, 80, 100), FALSE);
+	}
+	SetDrawArea(x, y, x + w, y + h);
+	SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha);
+
+	if (view.part == 0) {
+		const int n = view.bars != nullptr ? static_cast<int>(view.bars->size()) : 0;
+		if (n == 0) {
+			// Empty hint is skin IMAGE (1001+1006).
+		} else {
+			int topH = digitH + 4;
+			int bottomNameH = nameH + 4;
+			if (h - topH - bottomNameH < 8) topH = bottomNameH = 0;
+			const int plotX = x;
+			const int plotY = y + topH;
+			const int plotH = h - topH - bottomNameH;
+			const int plotBottom = plotY + plotH;
+			const int axisMax = view.axisMax > 0 ? view.axisMax : 1;
+			if (view.tab == 0 && view.maxEx > 0) {
+				const int ranks[] = {
+					static_cast<int>(std::ceil(view.maxEx * 0.666)),
+					static_cast<int>(std::ceil(view.maxEx * 0.777)),
+					static_cast<int>(std::ceil(view.maxEx * 0.888)),
+				};
+				const int rankH[] = {
+					chrome != nullptr ? chrome->rankA : -1,
+					chrome != nullptr ? chrome->rankAA : -1,
+					chrome != nullptr ? chrome->rankAAA : -1,
+				};
+				for (int i = 0; i < 3; ++i) {
+					const int yy = plotBottom - static_cast<int>(static_cast<long long>(ranks[i]) * plotH / view.maxEx);
+					DrawLine(plotX, yy, plotX + w, yy, GetColor(60, 60, 80));
+					if (rankH[i] > 0) {
+						int iw = 0, ih = 0;
+						GetGraphSize(rankH[i], &iw, &ih);
+						ArenaDrawGraphImage(rankH[i], plotX + 2, yy - ih, alpha);
+					}
+				}
+			}
+			const int barW = std::max(18, std::min(48, (w - 20) / std::max(1, n)));
+			for (int i = 0; i < n; ++i) {
+				const ArenaGraphBar &bar = (*view.bars)[static_cast<size_t>(i)];
+				const int bx = plotX + 16 + i * (barW + 8);
+				if (bx >= x + w) break;
+				int bh = static_cast<int>(static_cast<long long>(bar.value) * plotH / axisMax);
+				bh = std::max(2, std::min(plotH, bh));
+				DrawBox(bx, plotBottom - bh, bx + barW, plotBottom, GetColor(80, 140, 220), TRUE);
+				char num[32];
+				std::snprintf(num, sizeof(num), "%d", bar.value);
+				if (chrome != nullptr && chrome->valid) {
+					ArenaDrawDigitStrip(chrome->digitsY, ag::kDigitsYGlyphs, chrome->cellW, chrome->cellH,
+						bx, plotBottom - bh - digitH - 2, num);
+				}
+				drawName(bx, plotBottom + 4, bar.name.c_str());
+			}
+		}
+	} else if (view.part == 1) {
+		const int rowH = view.rowH > 0 ? view.rowH : nameH + 4;
+		const int rowCount = view.rows != nullptr ? static_cast<int>(view.rows->size()) : 0;
+		const int bodyH = h - rowH;
+		int visible = bodyH / rowH;
+		if (visible < 1) visible = 1;
+		const int scrollbarW = rowCount > visible ? 4 : 0;
+		const int innerW = std::max(1, w - pad * 2 - scrollbarW);
+		const int colX[8] = {0, 120, 170, 240, 280, 320, 360, 400};
+		const auto cx = [&](int c) { return x + pad + colX[c] * innerW / 480; };
+		if (chrome != nullptr && chrome->valid) {
+			SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha);
+			const int hdrY = y + (rowH - 16) / 2;
+			for (int c = 0; c < 8; ++c) {
+				if (chrome->hdr[c] > 0) ArenaDrawGraphImage(chrome->hdr[c], cx(c), hdrY, alpha);
+			}
+		}
+		for (int i = 0; i < visible; ++i) {
+			const int idx = view.firstRow + i;
+			if (idx < 0 || idx >= rowCount) break;
+			const ArenaGraphRow &r = (*view.rows)[static_cast<size_t>(idx)];
+			const int ty = y + rowH + i * rowH + (rowH - digitH) / 2;
+			const int nameTy = y + rowH + i * rowH + (rowH - nameH) / 2;
+			char buf[64];
+			drawName(cx(0), nameTy, r.name.c_str());
+			if (chrome == nullptr || !chrome->valid) continue;
+			std::snprintf(buf, sizeof(buf), "%d", r.ex);
+			ArenaDrawDigitStrip(chrome->digitsW, ag::kDigitsWGlyphs, chrome->cellW, chrome->cellH, cx(1), ty, buf);
+			std::snprintf(buf, sizeof(buf), "%.2f%%", r.ratePercent);
+			ArenaDrawDigitStrip(chrome->digitsW, ag::kDigitsWGlyphs, chrome->cellW, chrome->cellH, cx(2), ty, buf);
+			std::snprintf(buf, sizeof(buf), "%d", r.bp);
+			ArenaDrawDigitStrip(chrome->digitsW, ag::kDigitsWGlyphs, chrome->cellW, chrome->cellH, cx(3), ty, buf);
+			std::snprintf(buf, sizeof(buf), "%d", r.pgreat);
+			ArenaDrawDigitStrip(chrome->digitsPg > 0 ? chrome->digitsPg : chrome->digitsY, ag::kDigitsYGlyphs,
+				chrome->cellW, chrome->cellH, cx(4), ty, buf);
+			std::snprintf(buf, sizeof(buf), "%d", r.great);
+			ArenaDrawDigitStrip(chrome->digitsGr > 0 ? chrome->digitsGr : chrome->digitsY, ag::kDigitsYGlyphs,
+				chrome->cellW, chrome->cellH, cx(5), ty, buf);
+			std::snprintf(buf, sizeof(buf), "%d", r.good);
+			ArenaDrawDigitStrip(chrome->digitsGd > 0 ? chrome->digitsGd : chrome->digitsY, ag::kDigitsYGlyphs,
+				chrome->cellW, chrome->cellH, cx(6), ty, buf);
+			std::snprintf(buf, sizeof(buf), "%d/%d", r.bad, r.poor);
+			ArenaDrawDigitStrip(chrome->digitsW, ag::kDigitsWGlyphs, chrome->cellW, chrome->cellH, cx(7), ty, buf);
+		}
+		if (scrollbarW > 0) {
+			const int trackY = y + rowH;
+			const int trackH = h - rowH;
+			const int trackX = x + w - scrollbarW - 1;
+			const int thumbRaw = trackH * visible / rowCount;
+			const int thumbH = thumbRaw > 8 ? thumbRaw : 8;
+			const int maxFirst = rowCount - visible;
+			const int thumbY = trackY + (maxFirst > 0 ? (trackH - thumbH) * view.firstRow / maxFirst : 0);
+			SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha * 160 / 255);
+			DrawBox(trackX, thumbY, trackX + scrollbarW, thumbY + thumbH, GetColor(140, 150, 180), TRUE);
+		}
+	} else if (view.footerValid && chrome != nullptr && chrome->valid) {
+		int tx = x + pad;
+		const int ty = y + (h - 16) / 2;
+		if (view.footerOption >= 1 && view.footerOption <= 5 && chrome->opt[view.footerOption] > 0) {
+			ArenaDrawGraphImage(chrome->lblOption, tx, ty, alpha);
+			int iw = 0, ih = 0;
+			GetGraphSize(chrome->lblOption, &iw, &ih);
+			tx += iw + 4;
+			ArenaDrawGraphImage(chrome->opt[view.footerOption], tx, ty, alpha);
+			GetGraphSize(chrome->opt[view.footerOption], &iw, &ih);
+			tx += iw + 10;
+		}
+		if (view.footerGauge <= 5 && chrome->gauge[view.footerGauge] > 0) {
+			ArenaDrawGraphImage(chrome->lblGauge, tx, ty, alpha);
+			int iw = 0, ih = 0;
+			GetGraphSize(chrome->lblGauge, &iw, &ih);
+			tx += iw + 4;
+			ArenaDrawGraphImage(chrome->gauge[view.footerGauge], tx, ty, alpha);
+		}
+	}
+
+	SetDrawArea(0, 0, skinSizeX, skinSizeY);
+	SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 255);
+	SetDrawBright(255, 255, 255);
 }
 
 int sortDST(const void *a, const void *b) {

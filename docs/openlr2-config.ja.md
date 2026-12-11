@@ -113,6 +113,14 @@ G-ATTACK はそのままです。
 
 まだ選んでいなければ空のままにします。
 
+### arena
+
+常駐 Arena オーバーレイ用スキン（`SKINTYPE_ARENA`）のパスです。この行が無いときはサンプルを使います:
+
+`LR2files/Theme/OpenLR2/Arena/openlr2-arena.lr2skin`
+
+Skinselect の **Arena** タイプでも選べます（Skinselect スキンに `op1 = 403` ボタン）。キー／ミュート／SFX は `LR2files/Config/arena.ini`。遊び方は [openlr2-arena.ja.md](openlr2-arena.ja.md)。
+
 ## network
 
 ### display_ir
@@ -120,6 +128,24 @@ G-ATTACK はそのままです。
 選曲画面とリザルト画面に出すインターネットランキングの名前です。`LR2files/CustomIRs` の中のフォルダ名と一致している必要があります。
 
 空にすると、いつもの LR2 のランキング表示のままです。フォルダ名と合わないときは、そのランキングは出ません。
+
+Arena マルチプレイは `display_ir` を**使いません**。ライブは LAN / WebSocket のみです（下記）。
+
+### arena_host
+
+この PC で **Start server** していないときの **Connect** 用リモート Arena WebSocket ホストです。
+
+| 値 | 意味 |
+| --- | --- |
+| （空） | 既定。ローカル **Start server** は `127.0.0.1`。リモート Connect にはホストが必要。 |
+| ホストのみ（例: `192.168.0.10`） | `ws://host:arena_port/`（下記ポート）。 |
+| 完全 URL（例: `ws://…/` や `wss://…/arena-ws/`） | URL ベース。`arena_port` は無視。ルームコードは `?room=…`。 |
+
+公開サーバ住所は同梱しません。[openlr2-arena.ja.md](openlr2-arena.ja.md) を参照。
+
+### arena_port
+
+**ホストのみ**の `arena_host` に使う TCP ポート。行が無ければ既定 `2222`。不正値は自動修正しません。
 
 ## 例
 
@@ -140,9 +166,12 @@ G-ATTACK はそのままです。
 	</play>
 	<skin>
 		<courseresult></courseresult>
+		<arena>LR2files/Theme/OpenLR2/Arena/openlr2-arena.lr2skin</arena>
 	</skin>
 	<network>
 		<display_ir></display_ir>
+		<arena_host></arena_host>
+		<arena_port>2222</arena_port>
 	</network>
 </config>
 ```

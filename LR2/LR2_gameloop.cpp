@@ -1,8 +1,9 @@
-﻿#include "LR2_gameloop.h"
+#include "LR2_gameloop.h"
 #include "Engine.h"
 #include "LR2_replay.h"
 #include "LR2_audio.h"
 #include "LR2_skinobject.h"
+#include "LR2_arena.h"
 #include "LR2_scene.h"
 
 #include "Scenes.h"
@@ -146,6 +147,13 @@ void ReactInput(game *g) {
 	GetTimeWrap();
 	FxByMIDI(g);
 	GetTimeWrap();
+
+	// Arena overlay / item-edit modal: swallow mouse before Select/Play BUTTON handlers.
+	// Mute after ReactInput in Main is too late — SetObjectValue_Button already played
+	// option_change for Select controls under the overlay (Spiral/Sidejump/Threshold band).
+	if (openlr2::arena::IsMenuBlockingInput()) {
+		openlr2::arena::MutePlayButtonsIfMenuOpen(g);
+	}
 
 	GetTimeWrap();
 	SetObjectValue_Slider(g, &g->skstruct, &g->timer1, 0);

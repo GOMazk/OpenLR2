@@ -1,8 +1,14 @@
-﻿#include "LR2_skinobject.h"
+#include "LR2_skinobject.h"
 #include "Engine.h"
 #include "LR2_skindraw.h"
 #include "LR2_replay.h"
 #include "LR2_audio.h"
+#include "LR2_arena.h"
+#include "arena_gui_util.h"
+#include "arena_maniac.h"
+#include "arena_overlay.h"
+#include "arena_skin_objects.h"
+#include <cmath>
 #include "LR2_configsave.h"
 #include "LR2_statplay.h"
 #include "LR2_scene.h"
@@ -21,6 +27,11 @@ bool GetOptionFlag_dst(game *gs, int option) {
 	if (!ret) option = -option;
 	const SONGDATA& songData = gs->sSelect.bmsList[gs->sSelect.cur_song];
 	const STATUS& mybest = songData.myIRbest.has_value() ? *songData.myIRbest : songData.mybest;
+
+	// Arena layer / state flags (1000..1039): evaluated before the switch so every id the overlay writes is honored.
+	if (option >= 1000 && option <= 1039) {
+		return openlr2::arena_overlay::SkinOptionFlag(option) ? ret : !ret;
+	}
 
 	switch (option) {
 		case 0:
@@ -1645,6 +1656,16 @@ uint SetObjectValue_Num(game *g, int op) {
 	DATEDATA Date;
 	const SONGDATA& songData = g->sSelect.bmsList[g->sSelect.cur_song];
 	const STATUS& mybest = songData.myIRbest.has_value() ? *songData.myIRbest : songData.mybest;
+	const openlr2::ArenaRoomState& arenaRoom = openlr2::arena::State(g);
+	const openlr2::ArenaPeer* arenaSelf = nullptr;
+	for (const openlr2::ArenaPeer& peer : arenaRoom.players) {
+		if (peer.playerId == arenaRoom.selfPlayerId) {
+			arenaSelf = &peer;
+			break;
+		}
+	}
+	const openlr2::arena_maniac::CurrentItem& heldItem = openlr2::arena_maniac::HeldItem();
+	const int chartMaxEx = openlr2::arena::CachedChartMaxEx();
 
 	switch (op) {
 		case 10:
@@ -2240,6 +2261,34 @@ uint SetObjectValue_Num(game *g, int op) {
 		case 418: return g->gameplay.randomLayoutForDisplay[PLAYER_2]; // Extension: LR2OOL DP 2P random
 		case 421: return g->config.play.liftv[PLAYER_1]; // Extension: OpenLR2 lift
 		case 422: return (g->config.play.battle == OPTION_BATTLE_BATTLE) ? g->config.play.liftv[PLAYER_2] : g->config.play.liftv[PLAYER_1]; // Extension: OpenLR2 lift
+
+		case 500: return arenaRoom.connected ? static_cast<int>(arenaRoom.players.size()) : -1;
+		case 501: return arenaSelf ? openlr2::arena_gui::ExScore(arenaSelf->score) : -1;
+		case 502: return arenaSelf ? openlr2::arena_gui::BpScore(arenaSelf->score) : -1;
+		case 503: return arenaSelf ? arenaSelf->score.maxCombo : -1;
+		case 504: return static_cast<int>(std::lround(openlr2::arena_maniac::ThresholdMult() * 100.f));
+		case 505: return openlr2::arena_maniac::SfxVolume();
+		case 506: return chartMaxEx > 0 ? chartMaxEx : -1;
+		case 507:
+			return (heldItem.rolledItemId >= 0
+					&& heldItem.rolledItemId < static_cast<int>(openlr2::arena_maniac::Items().size()))
+				? heldItem.level
+				: -1;
+		case 508: return openlr2::arena_overlay::HeldItemProgressPercent();
+		case 509: return openlr2::arena_overlay::ItemEditThresholdPercent();
+		// Item-edit modal: 510 + itemIndex*4 + field (0 Lv1, 1 Lv2, 2 Lv3, 3 weight). -1 while closed.
+		case 510: case 511: case 512: case 513: // Earthquake
+		case 514: case 515: case 516: case 517: // Tornado
+		case 518: case 519: case 520: case 521: // Superloop
+		case 522: case 523: case 524: case 525: // Char
+		case 526: case 527: case 528: case 529: // Heartbeat
+		case 530: case 531: case 532: case 533: // Nabeatsu
+		case 534: case 535: case 536: case 537: // Acceleration
+		case 538: case 539: case 540: case 541: // Sin curve
+		case 542: case 543: case 544: case 545: // Wave
+		case 546: case 547: case 548: case 549: // Spiral
+		case 550: case 551: case 552: case 553: // Sidejump
+			return openlr2::arena_overlay::ItemEditFieldValue(op);
 	}
 	return 0;
 }
@@ -3775,6 +3824,9 @@ int SetObjectValue_Button(game *g, skstruct *sk, Timer *T, char flag) {
 						ReadLR2SoundSet(g, g->config.skin.skinFilePath[10], 0);
 						PlaySound(&g->audio, &g->audio.sysSound.select, g->audio.chnBgm, -1);
 					}
+					else if (g->skinData.select == 21) { // ARENA
+						(void)openlr2::arena_overlay::ReloadSkin(g);
+					}
 					reload_skin_customize_or_something();
 				}
 				break;
@@ -3785,6 +3837,9 @@ int SetObjectValue_Button(game *g, skstruct *sk, Timer *T, char flag) {
 				if (isClickSuccess == 2) {
 					PlaySound(&g->audio, &g->audio.sysSound.option_change, g->audio.chnKey, -1);
 					SelectSkin(&g->skinData, g->config.skin.skinFilePath + g->skinData.select);
+					if (g->skinData.select == 21) { // ARENA
+						(void)openlr2::arena_overlay::ReloadSkin(g);
+					}
 				}
 				break;
 			case 200:
@@ -4093,8 +4148,47 @@ int SetObjectValue_Button(game *g, skstruct *sk, Timer *T, char flag) {
 				}
 				break;
 			}
-			default:
-				continue;
+			case 403: {
+				// OpenLR2: Skinselect type → Arena overlay. 170–188 cover types 0–18; 190/191 are next/prev.
+				iTmp = (g->skinData.select == 21); // ARENA
+				isClickSuccess = ButtonByInput(
+					&sk->drBuf,
+					&sk->otherObject[1].src[i],
+					&sk->otherObject[1].dst[i],
+					T,
+					&g->KeyInput,
+					&iTmp,
+					0,
+					1,
+					g->sSelect.panel
+				);
+				if (isClickSuccess == 2) {
+					PlaySound(&g->audio, &g->audio.sysSound.option_change, g->audio.chnKey, -1);
+					g->skinData.select = 21; // ARENA
+					g->skinData.previewID = g->skinData.skinID[21]; // ARENA
+					g->skinData.previewCustomID = 0;
+					SetObjectString(50, g->skinData.Data[g->skinData.previewID].title, g->txtStruct.objectStr);
+					SetObjectString(51, g->skinData.Data[g->skinData.previewID].maker, g->txtStruct.objectStr);
+					MakeSkinPreview(g, &g->skstruct2, &g->skinData);
+					InitTimer(&g->timer2);
+					SetTimeLapse(0, &g->timer2);
+				}
+				break;
+			}
+			default: {
+				// OpenLR2 Arena BUTTON ops 410..442 / 450..479 from a scene skin: same handlers as the Arena overlay
+				// skin (Leave keeps join grace + two-press confirm; no-op while disconnected).
+				if (!openlr2::arena_skin::IsArenaButtonOp(op)) continue;
+				int dummy = 0;
+				isClickSuccess = ButtonByInput(
+					&sk->drBuf, &sk->otherObject[1].src[i], &sk->otherObject[1].dst[i], T, &g->KeyInput, &dummy, 0, 0, g->sSelect.panel
+				);
+				if (isClickSuccess == 2) {
+					const int arg = sk->otherObject[1].src[i].op4;
+					openlr2::arena_overlay::DispatchButtonOp(g, op, arg < 0 ? 0 : arg);
+				}
+				break;
+			}
 		}
 
 		if (isClickSuccess) g->sSelect.is_mouseOnTextInput = 1;
@@ -4287,7 +4381,7 @@ int InitObjectString(TextStruct *txt){
 }
 
 int SetObjectString(uint num, CSTR string, CSTR *objectList){
-	if (num > 399) {
+	if (num > 799) {
 		return 0;
 	}
 	if (string.isDiff("(null)") == 0) {

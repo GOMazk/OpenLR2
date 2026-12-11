@@ -88,7 +88,8 @@ typedef enum SKINTYPE {
 	SKINTYPE_MODESELECT = 17,
 	SKINTYPE_MODEDECIDE = 18,
 	SKINTYPE_COURSESELECT = 19,
-	SKINTYPE_COURSEEDIT = 20
+	SKINTYPE_COURSEEDIT = 20,
+	SKINTYPE_ARENA = 21
 } SKINTYPE;
 
 typedef enum GRHANDLETYPE {
@@ -427,6 +428,8 @@ struct CONFIG_NETWORK {
 	bool isAutoUpdate{};
 	bool getRival{};
 	CSTR displayIr;
+	CSTR arenaHost;
+	int arenaPort{};
 };
 
 struct CONFIG_PLAY {
@@ -1012,7 +1015,7 @@ struct skstruct {
 	struct ImageFont ImageFonts[10]{};
 	int num_of_ImageFont{};
 	struct SkinObject image {}; /* 200//Image */
-	struct SkinObject otherObject[8]{}; /* 20//0:text 1:buttoon 2:slider 3:onmouse 4:BGA 5:bargraph 6:number 7:mask */
+	struct SkinObject otherObject[8]{}; /* 20//0:text 1:button 2:slider 3:onmouse 4:BGA 5:bargraph 6:number 7:mask */
 	int BAR_CENTER{};
 	struct SRCstruct src_BAR_BODY[10]{};
 	struct DSTstruct dst_BAR_BODY_OFF[30]{};
@@ -1096,6 +1099,10 @@ struct skstruct {
 	int event_FADEOUT[10]{};
 	struct DSTstruct dst_EVENT_LOADINGBG[5]{};
 	int horizontal{};
+	struct SkinObject arenaTextInput {};
+	struct SkinObject arenaPlayerList {};
+	struct SkinObject arenaChatLog {};
+	struct SkinObject arenaGraph {};
 };
 
 struct MYRANKING {
@@ -1329,7 +1336,7 @@ struct README {
 };
 
 struct TextStruct {
-	CSTR objectStr[400];
+	CSTR objectStr[800];
 	int hKeyInput;
 	int st_text_num;
 	struct README readme;
@@ -1721,6 +1728,8 @@ struct game {
 	bool po4_23da8;
 	bool po4flagSceneStart;
 	bool po4flagSceneEnd;
+	struct skstruct arenaSkstruct {};
+	struct Timer arenaTimer {};
 };
 
 struct SkinHeader { /* SkinInfo */
