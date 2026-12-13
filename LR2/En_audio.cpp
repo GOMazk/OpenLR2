@@ -505,8 +505,7 @@ int SOUND_normalize(AUDIO */*aud*/, SOUNDDATA *sound){
 	sound->raw.data = (byte *)malloc(len);
 	assert(sound->raw.data != nullptr);
 	
-	memcpy(sound->raw.data, sound, len);
-
+	memcpy(sound->raw.data, ptr1, len);
 
 	FMOD_Sound_Unlock(sound->fmod_sound, ptr1, ptr2, len1, len2);
 	
