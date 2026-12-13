@@ -789,7 +789,7 @@ int LoadBmsResource(gameplay *gp, CSTR /*BMSfilepath*/, AUDIO *aud, ConfigStruct
 					continue;
 				}
 				if (loadResult != FALSE/*finished*/) {
-					// Error
+					ErrorLogFmtAdd("Error loading BGA file %s", gp->BMP_filename[i].c_str());
 					DeleteGraph(gp->bgaHandle[i]);
 					gp->bgaHandle[i] = -1;
 				}

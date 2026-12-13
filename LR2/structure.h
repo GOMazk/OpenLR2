@@ -1499,7 +1499,7 @@ struct gameplay {
 	int layer1ChangeTime;
 	int layer2ChangeTime;
 	int courseLayer1ChangeTime[10];
-	int courseLayer2ChangeTime[10]; /* not used. */
+	int courseLayer2ChangeTime[10];
 	char isBgaPlaying;
 	int lastMissTime;
 	int misslayerTime[PLAYER_MAX]; 
