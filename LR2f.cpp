@@ -28743,7 +28743,7 @@ int SOUND_normalize(AUDIO *aud, SOUNDDATA *sound){
 	sound->raw.samples = samples;
 	sound->raw.data = (byte *)malloc(len);
 	
-	memcpy(sound->raw.data, sound, len);
+	memcpy(sound->raw.data, ptr1, len);
 
 	if (sound->raw.bits == 8 && sound->flag2c) { //TODO : flag2c rename
 		for (int i = 0; i < len; i++) {
