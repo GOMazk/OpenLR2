@@ -319,6 +319,19 @@ void LanClient::SendScore(const openlr2::ArenaPeerScore& score) {
 	Send(ClientToServer::CTS_PLAYER_SCORE, Pack(lan));
 }
 
+bool LanClient::AllPlayersReady() const {
+	// Read only readiness. PollInto also consumes one-shot item events.
+	std::lock_guard lock(mu_);
+	if (peers_.empty()) return false;
+	const auto& hash = peers_.begin()->second.selectedHash;
+	if (hash.empty()) return false;
+	for (const auto& entry : peers_) {
+		const auto& peer = entry.second;
+		if (!peer.ready || peer.selectedHash != hash) return false;
+	}
+	return true;
+}
+
 void LanClient::SendReady() {
 	Send(ClientToServer::CTS_LOADING_COMPLETE, std::string{});
 }

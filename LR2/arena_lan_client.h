@@ -55,6 +55,7 @@ public:
 	);
 	void SendScore(const openlr2::ArenaPeerScore& score);
 	void SendReady();
+	[[nodiscard]] bool AllPlayersReady() const;
 	void SendCancelled();
 	void SendChat(const char* message);
 	void SendMissingChart();

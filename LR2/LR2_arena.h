@@ -3,6 +3,7 @@
 #include "arena_types.h"
 
 #include <string>
+#include <stop_token>
 
 struct game;
 struct sqlite3;
@@ -44,7 +45,7 @@ size_t LanUserInputCap(game* g);
 
 void OnChartSelected(game* g, const char* hash, const char* title, const char* artist, unsigned option, unsigned gauge);
 [[nodiscard]] int TakeForcedRandomSeed(game* g);
-void OnLoadingCompleteWaitReady(game* g);
+void OnLoadingCompleteWaitReady(game* g, std::stop_token stop);
 void OnScoreSnapshot(game* g, bool finalScore);
 void OnJudgeCombo(game* g, bool comboIncrease);
 void OnReturnToMenu(game* g);

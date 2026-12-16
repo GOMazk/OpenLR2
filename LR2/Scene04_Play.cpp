@@ -1722,14 +1722,19 @@ int ProcGame(game *g) {
 	return 1;
 }
 
-void ProcGameThread(game *g) {
+void StopPlayThread(game* g) {
+	if (!g->playThread.joinable()) return;
+	g->playThread.request_stop();
+	g->playThread.join();
+}
+
+static void ProcGameThread(std::stop_token stop, game* g) {
 
 	g->gameplay.flag_threadExist = 1;
-	g->gameplay.flag_closingPhase = 0;
 	
 	while (g->procPhase == 0) {
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
-		if (g->gameplay.flag_closingPhase) {
+		if (stop.stop_requested() || g->gameplay.flag_closingPhase) {
 			g->gameplay.flag_threadExist = 0;
 			return;
 		}
@@ -1737,14 +1742,13 @@ void ProcGameThread(game *g) {
 
 	if (g->gameplay.flag_retry == 0 && g->config.system.isablebmsthread == 0) {
 		g->gameplay.bmsResourceLoaded = 0;
-		g->gameplay.flag_closingPhase = 0;
 		LoadBmsResource(&g->gameplay, g->sSelect.metaSelected.filepath, &g->audio, &g->config, &g->sSelect.metaSelected, g->skstruct.flag_BGA, g->skstruct.flag_flip, 0, false);
 	}
 	g->gameplay.bmsResourceLoaded = 1;
 
 	while (GetTimeLapse(0, &g->timer1) < g->skstruct.loadstart + g->skstruct.loadend) {
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
-		if (g->gameplay.flag_closingPhase) {
+		if (stop.stop_requested() || g->gameplay.flag_closingPhase) {
 			g->gameplay.flag_threadExist = 0;
 			return;
 		}
@@ -1758,13 +1762,17 @@ void ProcGameThread(game *g) {
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
 		ReactInput(g);
-		if (g->gameplay.flag_closingPhase) {
+		if (stop.stop_requested() || g->gameplay.flag_closingPhase) {
 			g->gameplay.flag_threadExist = 0;
 			return;
 		}
 	}
 
-	openlr2::arena::OnLoadingCompleteWaitReady(g);
+	openlr2::arena::OnLoadingCompleteWaitReady(g, stop);
+	if (stop.stop_requested() || g->gameplay.flag_closingPhase) {
+		g->gameplay.flag_threadExist = 0;
+		return;
+	}
 
 	SetTimeLapse(41, &g->timer1);
 	SetTimeLapse(142, &g->timer1);
@@ -1833,7 +1841,7 @@ void ProcGameThread(game *g) {
 	if (g->config.system.thread) {
 		g->gameplay.flag_threadDoingProcGame = 1;
 		do {
-			if (g->procPhase != 1) break;
+			if (stop.stop_requested() || g->procPhase != 1) break;
 		} while(ProcGame(g) != -1);
 		g->gameplay.flag_threadDoingProcGame = 0;
 	}
@@ -2278,7 +2286,7 @@ int ProcS_Play(game *g, sqlite3* sql) {
 	}
 
 	SetObjectString(1, g->gameplay.targetScore.name, g->txtStruct.objectStr);
-	std::jthread(ProcGameThread, g).detach(); // removed SetThreadPriority(hG, -1);
+	g->playThread = std::jthread(ProcGameThread, g);
 	return 1;
 }
 
