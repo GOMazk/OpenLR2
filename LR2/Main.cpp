@@ -654,6 +654,8 @@ int main(int argc, char** argv) {
 			};
 			while (!allTasksReady()) {
 				if (GetMouseInput()) {
+					if (loadingGrHandle > 0)
+						DrawExtendGraph(0, 0, resX, resY, loadingGrHandle, 0);
 					printfDx("Skipped CustomIR rival sync.\n");
 					ScreenFlip();
 					clsDx();
