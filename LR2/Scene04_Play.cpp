@@ -1,4 +1,4 @@
-﻿#include "Scene04_Play.h"
+#include "Scene04_Play.h"
 
 #include <math.h>
 
@@ -6,6 +6,7 @@
 
 #include "Engine.h"
 #include "LR2.h"
+#include "LR2_arena.h"
 #include "Scene02_Songselect.h"
 #include "Scene08_Lunaris.h"
 #include "filesystem.h"
@@ -243,6 +244,7 @@ int ApplyJudgeNote(int judge, game *g, int _player, int lane, Timer *T, char isR
 		g->gameplay.player[PLAYER_1].combo_song_draw = g->gameplay.player[PLAYER_1].now_combo;
 		g->gameplay.player[PLAYER_1].combo_draw = g->gameplay.player[PLAYER_1].now_combo_course;
 		SetTimeLapse(46, T);
+		openlr2::arena::OnScoreSnapshot(g, false);
 		return 1;
 	}
 	if (_player == 1 && lane >= 10) {
@@ -250,6 +252,9 @@ int ApplyJudgeNote(int judge, game *g, int _player, int lane, Timer *T, char isR
 		g->gameplay.player[PLAYER_2].combo_song_draw = g->gameplay.player[PLAYER_2].now_combo;
 		g->gameplay.player[PLAYER_2].combo_draw = g->gameplay.player[PLAYER_2].now_combo_course;
 		SetTimeLapse(47, T);
+	}
+	if (_player == 0) {
+		openlr2::arena::OnScoreSnapshot(g, false);
 	}
 	return 1;
 }
@@ -1759,6 +1764,8 @@ void ProcGameThread(game *g) {
 		}
 	}
 
+	openlr2::arena::OnLoadingCompleteWaitReady(g);
+
 	SetTimeLapse(41, &g->timer1);
 	SetTimeLapse(142, &g->timer1);
 
@@ -2085,6 +2092,22 @@ int ProcS_Play(game *g, sqlite3* sql) {
 		}
 		if (g->sSelect.metaSelected.keymode == 5 && g->config.play.battle == OPTION_BATTLE_OFF && g->skinData.Data[g->skinData.skinID[1]].type == SKINTYPE_7KEYS) {
 			scratchside = g->skstruct.scratchside_1 + g->skstruct.scratchside_2 * 2;
+		}
+
+		if (const int arenaSeed = openlr2::arena::TakeForcedRandomSeed(g); arenaSeed != 0) {
+			g->gameplay.randomseed = arenaSeed;
+		}
+		{
+			const std::string arenaTitle = openlr2::arena::FormatChartDisplayTitle(g);
+			const std::string arenaArtist = openlr2::arena::FormatChartDisplayArtist(g);
+			openlr2::arena::OnChartSelected(
+				g,
+				md5.body ? md5.body : "",
+				arenaTitle.c_str(),
+				arenaArtist.c_str(),
+				static_cast<unsigned>(g->config.play.random[PLAYER_1]),
+				static_cast<unsigned>(g->config.play.gaugeType[PLAYER_1])
+			);
 		}
 
 		int tmpBattle = g->config.play.battle;
