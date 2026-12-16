@@ -1,4 +1,4 @@
-﻿#include "LR2_gameloop.h"
+#include "LR2_gameloop.h"
 #include "Engine.h"
 #include "LR2_replay.h"
 #include "LR2_audio.h"

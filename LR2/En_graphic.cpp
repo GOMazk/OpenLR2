@@ -1,4 +1,4 @@
-﻿#include "En_graphic.h"
+#include "En_graphic.h"
 
 #include <DxLib.h>
 

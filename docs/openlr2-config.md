@@ -121,6 +121,26 @@ Name of the internet ranking you want to see in the song list and on the result 
 
 Leave it empty to keep the normal LR2 ranking display. If the name does not match a folder, that ranking is not shown.
 
+Arena multiplayer does **not** use `display_ir`. Live play is LAN / WebSocket only (see below).
+
+### arena_host
+
+Arena WebSocket host. OpenLR2 does not embed a LAN server — host with **LR2ArenaEx** / standalone, then set this. Press **Insert** in-game to Connect/Leave. See [openlr2-arena.md](openlr2-arena.md).
+
+| Value | Meaning |
+| --- | --- |
+| (empty) | Connect unavailable. |
+| Bare host (e.g. `192.168.0.10`) | `ws://host:arena_port/` |
+| Full `ws://` / `wss://` URL | Used as URL base; `arena_port` ignored. |
+
+### arena_port
+
+TCP port for a bare `arena_host`. Default `2222`.
+
+### arena_username
+
+Display name sent on Connect. Default `Player`.
+
 ## Example
 
 ```xml
@@ -143,6 +163,9 @@ Leave it empty to keep the normal LR2 ranking display. If the name does not matc
 	</skin>
 	<network>
 		<display_ir></display_ir>
+		<arena_host></arena_host>
+		<arena_port>2222</arena_port>
+		<arena_username>Player</arena_username>
 	</network>
 </config>
 ```
