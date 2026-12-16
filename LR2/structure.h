@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <future>
 #include <mutex>
 #include <optional>
@@ -1493,8 +1494,8 @@ struct gameplay {
 	struct PLAYERSTATUS player[PLAYER_MAX];
 	int currentJudge; // judgerank of the current chart
 	double song_runtime; 
-	char flag_threadExist;
-	char flag_closingPhase;
+	std::atomic<char> flag_threadExist{};
+	std::atomic<char> flag_closingPhase{};
 	char bmsResourceLoaded; 
 	int autojudge_midsum;//TODO : need to init = 0;
 	int autojudge_midcount;//TODO : need to init = 0;
@@ -1673,6 +1674,7 @@ struct SessionDeleter {
 }
 
 struct game {
+	std::jthread playThread;
 	std::unique_ptr<openlr2::arena::Session, openlr2::arena::SessionDeleter> arena;
 	struct ConfigStruct config;
 	struct SONGSELECT sSelect;

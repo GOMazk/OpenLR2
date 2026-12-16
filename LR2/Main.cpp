@@ -524,6 +524,11 @@ int main(int argc, char** argv) {
 			openlr2::arena::Init(&gs);
 			ASSERT_TRUE(gs.arena != nullptr);
 			ASSERT_TRUE(!openlr2::arena::IsConnected(&gs));
+			gs.playThread = std::jthread([](std::stop_token stop) {
+				while (!stop.stop_requested()) std::this_thread::yield();
+			});
+			StopPlayThread(&gs);
+			ASSERT_TRUE(!gs.playThread.joinable());
 			openlr2::arena::Shutdown(&gs);
 			ASSERT_TRUE(gs.arena == nullptr);
 		}
@@ -1120,6 +1125,7 @@ int main(int argc, char** argv) {
 
 			InitFade(&gs.audio);
 			gs.gameplay.flag_closingPhase = 1;
+			StopPlayThread(&gs);
 			gs.gameplay.isPreviewLoad = 0;
 			gs.gameplay.flag_gameinput = 0;
 			gs.gameplay.previewStatus = 0;
@@ -1960,6 +1966,7 @@ int main(int argc, char** argv) {
 	gs.net.WaitForRankingHandle();
 	gs.net.rankingData.Init();
 	gs.gameplay.flag_closingPhase = 1;
+	StopPlayThread(&gs);
 	gs.gameplay.isPreviewLoad = 0;
 	gs.gameplay.flag_gameinput = 0;
 	for (int i = 0; i < SLOTS; i++) {
@@ -1969,12 +1976,6 @@ int main(int argc, char** argv) {
 	gs.procSelecter = 0;
 	gs.gameplay.previewStatus = 0;
 	gs.net.WS_clean();
-	gs.gameplay.flag_closingPhase = 1;
-	double threadExitTimer = GetTimeWrap();
-	while (gs.gameplay.flag_threadExist) {
-		std::this_thread::sleep_for(std::chrono::milliseconds(10));
-		if (GetTimeWrap() - threadExitTimer > 5000.0) break;
-	}
 	openlr2::arena::Shutdown(&gs);
 	DxLib_End();
 	SQL_Run("COMMIT", sql3);

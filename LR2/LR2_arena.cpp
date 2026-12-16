@@ -30,6 +30,7 @@ struct ToastLine {
 struct Session {
 	arena_lan::LanClient client;
 	int prevInsert{};
+	std::atomic<bool> waitingReady{};
 	char lanUserInput[128]{};
 	openlr2::ArenaRoomState cached{};
 	int forcedSeed{};
@@ -340,7 +341,11 @@ void TickUi(game* g) {
 		}
 	}
 
-	DrawToast(g);
+	if (g->arena->waitingReady.load()) {
+		DrawString(16, 14, "Waiting for all players...", GetColor(255, 255, 255));
+	} else {
+		DrawToast(g);
+	}
 }
 
 char* LanUserInputBuf(game* g) { return g->arena->lanUserInput; }
@@ -465,34 +470,20 @@ int TakeForcedRandomSeed(game* g) {
 	RefreshState(g);
 	if (g->arena->cached.connected && g->arena->cached.selfPlayerId == g->arena->cached.hostId) return 0;
 	if (!g->arena->hasForcedSeed) return 0;
+	g->arena->hasForcedSeed = false;
 	return g->arena->forcedSeed;
 }
 
-void OnLoadingCompleteWaitReady(game* g) {
-	if (!IsConnected(g)) return;
-	if (g->gameplay.flag_closingPhase) return;
-	g->arena->client.SendReady();
-	Toast(g, ToastKind::Info, "Waiting for all players...");
-	for (;;) {
-		if (g->gameplay.flag_closingPhase) return;
-		RefreshState(g);
-		if (!g->arena->cached.connected) return;
-		{
-			bool everyoneReady = false;
-			if (g->arena->cached.connected && !g->arena->cached.players.empty()) {
-				const std::string& hash = g->arena->cached.players.front().selectedHash;
-				if (!hash.empty()) {
-					everyoneReady = std::ranges::all_of(g->arena->cached.players, [&](const openlr2::ArenaPeer& p) {
-						return p.ready && p.selectedHash == hash;
-					});
-				}
-			}
-			if (everyoneReady) break;
-		}
+void OnLoadingCompleteWaitReady(game* g, std::stop_token stop) {
+	if (!IsConnected(g) || stop.stop_requested() || g->gameplay.flag_closingPhase) return;
+	auto& session = *g->arena;
+	session.client.SendReady();
+	session.waitingReady.store(true);
+	while (!stop.stop_requested() && !g->gameplay.flag_closingPhase &&
+		session.client.IsConnected() && !session.client.AllPlayersReady()) {
 		std::this_thread::sleep_for(std::chrono::milliseconds(50));
 	}
-	g->arena->hasForcedSeed = false;
-	g->arena->forcedSeed = 0;
+	session.waitingReady.store(false);
 }
 
 void OnScoreSnapshot(game* g, bool /*finalScore*/) {
