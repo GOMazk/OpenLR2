@@ -28,6 +28,7 @@ int ProcB_Result(game *g, sqlite3 *sql) {
 	return 1;
 }
 
+// Also called for course result
 int Proc_Result(game *g, skstruct *sk, Timer *T) {
 
 	if (GetTimeLapse(0, T) > sk->src_GAUGECHART[PLAYER_1][0].op3 && GetTimeLapse(150, T) < 0.0) {
@@ -36,6 +37,19 @@ int Proc_Result(game *g, skstruct *sk, Timer *T) {
 	if (GetTimeLapse(0, T) > sk->src_GAUGECHART[PLAYER_1][0].op4 && GetTimeLapse(151, T) < 0.0) {
 		SetTimeLapse(151, T);
 	}
+
+	if(auto& resultFuture = g->net.customIR.GetResult();
+	   resultFuture.valid() && resultFuture.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready)
+	{
+		if(std::optional<CUSTOMIR_MANAGER::IRRankResult> result = resultFuture.get(); result)
+		{
+			openlr2::fill_ranking_from_customir(result->result, g->net.rankingData);
+			openlr2::fill_status_from_ranking(g->net.rankingData, false,
+											  g->sSelect.bmsList[g->sSelect.cur_song].mybest);
+		}
+	}
+
+	// Works for course result up to here due to return conditions below.
 
 	if (g->config.play.battle == OPTION_BATTLE_BATTLE || sk->flag_flip == 0 || g->gameplay.ghostBattle) {
 		
@@ -190,17 +204,6 @@ int Proc_Result(game *g, skstruct *sk, Timer *T) {
 			}
 
 			AddDrawingBuffer_Object(&sk->drBuf, &sk->src_SCORECHART[2], &sk->dst_SCORECHART[2], T, i, g->gameplay.rategraph[1].val[axis] * sk->src_SCORECHART[2].op2 / (g->gameplay.player[PLAYER_1].totalnotes * -2));
-		}
-	}
-
-	if(auto& resultFuture = g->net.customIR.GetResult();
-	   resultFuture.valid() && resultFuture.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready)
-	{
-		if(std::optional<CUSTOMIR_MANAGER::IRRankResult> result = resultFuture.get(); result)
-		{
-			openlr2::fill_ranking_from_customir(result->result, g->net.rankingData);
-			openlr2::fill_status_from_ranking(g->net.rankingData, false,
-											  g->sSelect.bmsList[g->sSelect.cur_song].mybest);
 		}
 	}
 
