@@ -1,22 +1,21 @@
 ﻿#include "En_fileutil.h"
-#include <md5.h>
+
 #include <DxLib.h>
+#include <md5.h>
+
 #include <algorithm>
 #include <cctype>
-
 #include <cstdio>
 #include <string>
 #include <string_view>
 
-#ifdef _WIN32
-#include <codecvt>
-#else
+#ifndef _WIN32
+#include <iconv.h>
+#include <sys/stat.h>
+
 #include <cassert>
 #include <chrono>
 #include <filesystem>
-
-#include <sys/stat.h>
-#include <iconv.h>
 #endif // _WIN32
 
 #ifdef _WIN32
@@ -145,29 +144,73 @@ std::string utf2ansi(const std::string_view str, unsigned int codepage) {
 
 #endif // _WIN32
 
-std::u32string utf8_to_utf32(const std::string_view str) {
+std::u32string utf8_to_utf32(const std::string_view str)
+{
+	// UTF-8 decoding based on this table:
+	// Char. number range  |        UTF-8 octet sequence
+	//    (hexadecimal)    |              (binary)
+	// --------------------+---------------------------------------------
+	// 0000 0000-0000 007F | 0xxxxxxx
+	// 0000 0080-0000 07FF | 110xxxxx 10xxxxxx
+	// 0000 0800-0000 FFFF | 1110xxxx 10xxxxxx 10xxxxxx
+	// 0001 0000-0010 FFFF | 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx
+	// https://www.rfc-editor.org/info/rfc3629/
 	std::u32string out;
-	// FIXME: std::use_facet is already deprecated and removed in C++26, and is not supported well in Wine.
-	static const auto locale = std::locale("ja_JP.UTF8");
-	static const auto& facet_u32_u8 = std::use_facet<std::codecvt<char32_t, char, std::mbstate_t>>(locale);
-	out.resize(str.size() * facet_u32_u8.max_length(), '\0');
-
-	std::mbstate_t s;
-	const char* from_next = str.data();
-	char32_t* to_next = out.data();
-
-	std::codecvt_base::result res;
-	do
+	for(size_t i = 0; i < str.size();)
 	{
-		res = facet_u32_u8.in(s, from_next, &str.data()[str.size()], from_next, to_next, &out[out.size()], to_next);
+		const auto b0 = static_cast<unsigned char>(str[i]);
+		if(b0 <= 0b0111'1111)
+		{
+			out += b0;
+			i += 1;
+			continue;
+		}
 
-		// skip unconvertiable chars (which is impossible though)
-		if (res == std::codecvt_base::error)
-			from_next++;
+		char32_t cp{};
+		size_t length;
+		if((b0 & 0b1110'0000) == 0b1100'0000)
+		{
+			cp |= b0 & 0b0001'1111;
+			length = 2;
+		}
+		else if((b0 & 0b1111'0000) == 0b1110'0000)
+		{
+			cp |= b0 & 0b0000'1111;
+			length = 3;
+		}
+		else if((b0 & 0b1111'1000) == 0b1111'0000)
+		{
+			cp |= b0 & 0b0000'0111;
+			length = 4;
+		}
+		else
+		{
+			return out; // Invalid leading byte
+		}
 
-	} while (res == std::codecvt_base::error);
+		if(i + length > str.size())
+			return out; // Incomplete utf-8
 
-	out.resize(to_next - &out[0]);
+		bool invalid_continuation_byte = false;
+		for(int j = 1; j < length; ++j)
+		{
+			const auto b = static_cast<unsigned char>(str[i + j]);
+			if((b & 0b1100'0000) != 0b1000'0000)
+			{
+				invalid_continuation_byte = true;
+				break;
+			}
+			cp = (cp << 6) | (b & 0b0011'1111);
+		}
+		if(invalid_continuation_byte)
+		{
+			i += 1; // Try to recover
+			continue;
+		}
+
+		i += length;
+		out += cp;
+	}
 	return out;
 }
 
