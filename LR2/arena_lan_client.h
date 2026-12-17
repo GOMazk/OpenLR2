@@ -18,6 +18,8 @@ namespace openlr2::arena_lan {
  * Own one instance (e.g. inside LanBackend); do not use process-wide globals.
  * WS callbacks and PollInto share mu_.
  */
+enum class ReadyState { Waiting, Ready, Interrupted, MissingChart };
+
 class LanClient {
 public:
 	LanClient() = default;
@@ -55,7 +57,7 @@ public:
 	);
 	void SendScore(const openlr2::ArenaPeerScore& score);
 	void SendReady();
-	[[nodiscard]] bool AllPlayersReady() const;
+	[[nodiscard]] ReadyState CheckReady() const;
 	void SendCancelled();
 	void SendChat(const char* message);
 	void SendMissingChart();
@@ -83,6 +85,7 @@ private:
 	Address hostAddr_{};
 	std::unordered_map<Address, Peer> peers_;
 	std::string chartHash_;
+	ReadyState roundState_{ReadyState::Interrupted};
 	std::string chartTitle_;
 	std::string chartArtist_;
 	int randomSeed_{};

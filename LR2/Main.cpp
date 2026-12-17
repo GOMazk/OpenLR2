@@ -478,6 +478,9 @@ int main(int argc, char** argv) {
 			openlr2::arena::Init(&gs);
 			ASSERT_TRUE(gs.arena != nullptr);
 			ASSERT_TRUE(!openlr2::arena::IsConnected(&gs));
+			ASSERT_TRUE(!openlr2::arena::HasMatchAbort(&gs));
+			ASSERT_TRUE(openlr2::arena::OnLoadingCompleteWaitReady(&gs, {}));
+			ASSERT_TRUE(!openlr2::arena::ConsumeMatchAbort(&gs));
 			gs.playThread = std::jthread([](std::stop_token stop) {
 				while (!stop.stop_requested()) std::this_thread::yield();
 			});
