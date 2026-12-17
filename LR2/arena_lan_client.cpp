@@ -20,6 +20,7 @@ void LanClient::DestroyLocked() {
 	remoteId_ = {};
 	hostAddr_ = {};
 	peers_.clear();
+	roundState_ = ReadyState::Interrupted;
 	chartHash_.clear();
 	chartTitle_.clear();
 	chartArtist_.clear();
@@ -48,6 +49,12 @@ void LanClient::ParsePacket(std::vector<char> data) {
 	case ServerToClient::STC_PLAYERS_READY_UPDATE:
 	case ServerToClient::STC_USERLIST: {
 		auto pl = Unpack<PeerList>(data);
+		for (const auto& [addr, previous] : peers_) {
+			const auto it = pl.list.find(addr);
+			if (it == pl.list.end() || (previous.ready && !it->second.ready && previous.selectedHash == chartHash_ && it->second.selectedHash.empty())) {
+				roundState_ = ReadyState::Interrupted;
+			}
+		}
 		peers_ = std::move(pl.list);
 		hostAddr_ = pl.host;
 		for (const auto& [addr, _] : peers_) addresses_.Remember(addr);
@@ -56,6 +63,7 @@ void LanClient::ParsePacket(std::vector<char> data) {
 	}
 	case ServerToClient::STC_SELECTED_CHART_RANDOM: {
 		auto sel = Unpack<SelectedBmsMessage>(data);
+		if (sel.hash != chartHash_) roundState_ = ReadyState::Interrupted;
 		chartHash_ = sel.hash;
 		chartTitle_ = sel.title;
 		chartArtist_ = sel.artist;
@@ -68,9 +76,16 @@ void LanClient::ParsePacket(std::vector<char> data) {
 		addresses_.Remember(remoteId_);
 		break;
 	}
+	case ServerToClient::STC_MISSING_CHART:
+		roundState_ = ReadyState::MissingChart;
+		break;
 	case ServerToClient::STC_MESSAGE: {
 		auto msg = Unpack<Message>(data);
 		if (msg.systemMessage) {
+			// Some ArenaEx hosts report this only as a system message.
+			if (msg.message.ends_with(" is missing the selected chart!")) {
+				roundState_ = ReadyState::MissingChart;
+			}
 			chat_.push_back(msg.message);
 		} else {
 			std::string name = "?";
@@ -297,6 +312,15 @@ void LanClient::SendSelectedChart(
 	msg.itemModeEnabled = itemModeEnabled;
 	{
 		std::lock_guard lock(mu_);
+		// A new host selection clears every ready flag on the server.
+		// Never accept the previous round's snapshot, even for the same hash.
+		for (auto& [addr, peer] : peers_) {
+			if (remoteId_ == hostAddr_ || addr == remoteId_) {
+				peer.ready = false;
+				peer.selectedHash.clear();
+			}
+		}
+		roundState_ = ReadyState::Waiting;
 		chartHash_ = msg.hash;
 		chartTitle_ = msg.title;
 		chartArtist_ = msg.artist;
@@ -319,17 +343,15 @@ void LanClient::SendScore(const openlr2::ArenaPeerScore& score) {
 	Send(ClientToServer::CTS_PLAYER_SCORE, Pack(lan));
 }
 
-bool LanClient::AllPlayersReady() const {
+ReadyState LanClient::CheckReady() const {
 	// Read only readiness. PollInto also consumes one-shot item events.
 	std::lock_guard lock(mu_);
-	if (peers_.empty()) return false;
-	const auto& hash = peers_.begin()->second.selectedHash;
-	if (hash.empty()) return false;
-	for (const auto& entry : peers_) {
-		const auto& peer = entry.second;
-		if (!peer.ready || peer.selectedHash != hash) return false;
+	if (roundState_ != ReadyState::Waiting) return roundState_;
+	if (peers_.empty() || chartHash_.empty()) return ReadyState::Waiting;
+	for (const auto& [addr, peer] : peers_) {
+		if (!peer.ready || peer.selectedHash != chartHash_) return ReadyState::Waiting;
 	}
-	return true;
+	return ReadyState::Ready;
 }
 
 void LanClient::SendReady() {

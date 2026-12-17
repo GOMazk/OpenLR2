@@ -31,6 +31,8 @@ struct Session {
 	arena_lan::LanClient client;
 	int prevInsert{};
 	std::atomic<bool> waitingReady{};
+	std::atomic<const char*> abortReason{};
+	bool roundSelected{}; // Written before starting the play thread.
 	char lanUserInput[128]{};
 	openlr2::ArenaRoomState cached{};
 	int forcedSeed{};
@@ -424,8 +426,14 @@ const openlr2::ArenaRoomState& State(game* g) {
 }
 
 void OnChartSelected(game* g, const char* hash, const char* title, const char* artist, unsigned option, unsigned gauge) {
+	if (!g || !g->arena) return;
+	g->arena->abortReason = nullptr;
+	g->arena->roundSelected = false;
 	if (!IsConnected(g)) return;
-	if (hash == nullptr || hash[0] == '\0') return;
+	if (hash == nullptr || hash[0] == '\0') {
+		g->arena->abortReason = "No chart hash available.";
+		return;
+	}
 	if (g->procSelecter == 7) return;
 
 	RefreshState(g);
@@ -443,9 +451,12 @@ void OnChartSelected(game* g, const char* hash, const char* title, const char* a
 		g->arena->cachedChartMaxEx = notes > 0 ? notes * 2 : 0;
 	}
 
-	if (!host && !g->arena->cached.chartHash.empty() && g->arena->cached.chartHash != hash) {
-		Toast(g, ToastKind::Error, "Not host — select the same song as the host");
+	if (!g->arena->cached.selfPlayerId || !g->arena->cached.hostId || (!host && g->arena->cached.chartHash != hash)) {
+		g->arena->matchInProgress = false;
+		g->arena->abortReason = "Select the same chart as the host.";
+		return;
 	}
+	g->arena->roundSelected = true;
 
 	int seed = g->gameplay.randomseed;
 	if (seed == 0) {
@@ -474,16 +485,53 @@ int TakeForcedRandomSeed(game* g) {
 	return g->arena->forcedSeed;
 }
 
-void OnLoadingCompleteWaitReady(game* g, std::stop_token stop) {
-	if (!IsConnected(g) || stop.stop_requested() || g->gameplay.flag_closingPhase) return;
+bool HasMatchAbort(game* g) {
+	return g->arena && g->arena->abortReason.load() != nullptr;
+}
+
+bool ConsumeMatchAbort(game* g) {
+	if (!g->arena) return false;
+	const char* reason = g->arena->abortReason.exchange(nullptr);
+	if (!reason) return false;
+	if (IsConnected(g) && g->arena->matchInProgress) g->arena->client.SendCancelled();
+	g->arena->matchInProgress = false;
+	Toast(g, ToastKind::Error, reason);
+	return true;
+}
+
+bool OnLoadingCompleteWaitReady(game* g, std::stop_token stop) {
+	using arena_lan::ReadyState;
+	using Clock = std::chrono::steady_clock;
+	if (!g->arena || !g->arena->roundSelected) return true;
 	auto& session = *g->arena;
-	session.client.SendReady();
-	session.waitingReady.store(true);
-	while (!stop.stop_requested() && !g->gameplay.flag_closingPhase &&
-		session.client.IsConnected() && !session.client.AllPlayersReady()) {
+	const auto deadline = Clock::now() + std::chrono::seconds(60);
+	session.waitingReady = true;
+	bool sent = false;
+	while (!stop.stop_requested() && !g->gameplay.flag_closingPhase) {
+		const auto state = session.client.CheckReady();
+		if (!session.client.IsConnected() || state == ReadyState::Interrupted) {
+			session.abortReason = "Match interrupted.";
+			break;
+		}
+		if (state == ReadyState::MissingChart) {
+			session.abortReason = "A player is missing the chart.";
+			break;
+		}
+		if (!sent) {
+			session.client.SendReady();
+			sent = true;
+		} else if (state == ReadyState::Ready) {
+			session.waitingReady = false;
+			return true;
+		}
+		if (Clock::now() >= deadline) {
+			session.abortReason = "Ready wait timed out.";
+			break;
+		}
 		std::this_thread::sleep_for(std::chrono::milliseconds(50));
 	}
-	session.waitingReady.store(false);
+	session.waitingReady = false;
+	return false;
 }
 
 void OnScoreSnapshot(game* g, bool /*finalScore*/) {
@@ -503,6 +551,8 @@ void Toast(game* g, ToastKind /*kind*/, const char* message) {
 }
 
 void OnReturnToMenu(game* g) {
+	g->arena->roundSelected = false;
+	g->arena->abortReason = nullptr;
 	if (!IsConnected(g)) return;
 	if (g->arena->matchInProgress && !g->arena->matchFinished) {
 		const auto& score = SnapshotScore(g);

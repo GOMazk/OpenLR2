@@ -45,7 +45,9 @@ size_t LanUserInputCap(game* g);
 
 void OnChartSelected(game* g, const char* hash, const char* title, const char* artist, unsigned option, unsigned gauge);
 [[nodiscard]] int TakeForcedRandomSeed(game* g);
-void OnLoadingCompleteWaitReady(game* g, std::stop_token stop);
+bool HasMatchAbort(game* g);
+bool ConsumeMatchAbort(game* g);
+bool OnLoadingCompleteWaitReady(game* g, std::stop_token stop);
 void OnScoreSnapshot(game* g, bool finalScore);
 void OnJudgeCombo(game* g, bool comboIncrease);
 void OnReturnToMenu(game* g);
