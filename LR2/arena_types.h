@@ -30,24 +30,6 @@ struct ArenaPeer {
 	ArenaPeerScore score{};
 };
 
-struct ArenaPendingItem {
-	int rolledItemId{-1};
-	unsigned level{};
-};
-
-struct ArenaItemSettingRow {
-	unsigned lv1{};
-	unsigned lv2{};
-	unsigned lv3{};
-	unsigned weight{};
-};
-
-struct ArenaItemSettings {
-	unsigned threshold{10};
-	std::vector<ArenaItemSettingRow> settings;
-	bool updated{};
-};
-
 struct ArenaRoomState {
 	std::string roomId;
 	int hostId{};
@@ -59,9 +41,6 @@ struct ArenaRoomState {
 	std::string chartTitle;
 	std::string chartArtist;
 	std::vector<ArenaPeer> players;
-	std::vector<std::string> chatLog;
-	std::vector<ArenaPendingItem> pendingItems;
-	ArenaItemSettings itemSettings;
 };
 
 } // namespace openlr2

@@ -222,30 +222,6 @@ std::string FormatChartDisplayArtist(game* g) {
 	return artist + " " + sub;
 }
 
-std::string LookupChartRelativePath(game* g, const std::string& hash) {
-	if (hash.empty() || g == nullptr) return {};
-	CSTR path{};
-	if (g->arena->songDb != nullptr) {
-		SONGDATA song{};
-		if (GetSongData(hash.c_str(), &song, g->arena->songDb, &g->sSelect) == 1) {
-			if (song.filepath.body && song.filepath.body[0] != '\0') {
-				path = song.filepath;
-			}
-		}
-	}
-	if ((!path.body || path.body[0] == '\0') && g->sSelect.bmsList != nullptr) {
-		for (int i = 0; i < g->sSelect.bmsListCount; ++i) {
-			const CSTR& h = g->sSelect.bmsList[i].hash;
-			if (h.body && hash == h.body) {
-				path = g->sSelect.bmsList[i].filepath;
-				break;
-			}
-		}
-	}
-	if (!path.body || path.body[0] == '\0') return {};
-	return path.body;
-}
-
 std::string FormatChartDisplayTitle(game* g) {
 	if (g == nullptr) return {};
 	if (g->sSelect.cur_song >= 0) {
@@ -284,16 +260,6 @@ void SetSongDb(game* g, sqlite3* db) {
 void Shutdown(game* g) {
 	if (g) g->arena.reset();
 }
-
-bool IsMenuBlockingInput() {
-	return false;
-}
-
-bool WantsOsCursor() {
-	return false;
-}
-
-void MutePlayButtonsIfMenuOpen(game* /*g*/) {}
 
 void TickUi(game* g) {
 	if (!g || !g->arena) return;
@@ -350,9 +316,6 @@ void TickUi(game* g) {
 	}
 }
 
-char* LanUserInputBuf(game* g) { return g->arena->lanUserInput; }
-size_t LanUserInputCap(game* g) { return sizeof(g->arena->lanUserInput); }
-
 bool Connect(game* g, const char* username) {
 	if (!g || !g->arena) return false;
 	if (username == nullptr || username[0] == '\0') {
@@ -377,14 +340,6 @@ bool Connect(game* g, const char* username) {
 		Toast(g, ToastKind::Success, "Connected to arena (Insert = leave)");
 	}
 	return g->arena->cached.connected;
-}
-
-int LeaveBlockedUntilMs(game* g) {
-	return g->arena->leaveBlockedUntilMs;
-}
-
-bool IsLeaveBlocked(game* g) {
-	return static_cast<int>(GetNowCount()) < g->arena->leaveBlockedUntilMs;
 }
 
 void Leave(game* g) {
@@ -414,15 +369,6 @@ void Leave(game* g) {
 
 bool IsConnected(game* g) {
 	return g && g->arena && g->arena->client.IsConnected();
-}
-
-bool IsInMatch(game* g) {
-	return IsConnected(g);
-}
-
-const openlr2::ArenaRoomState& State(game* g) {
-	RefreshState(g);
-	return g->arena->cached;
 }
 
 void OnChartSelected(game* g, const char* hash, const char* title, const char* artist, unsigned option, unsigned gauge) {
@@ -539,10 +485,6 @@ void OnScoreSnapshot(game* g, bool /*finalScore*/) {
 	g->arena->client.SendScore(SnapshotScore(g));
 }
 
-void OnJudgeCombo(game* /*g*/, bool /*comboIncrease*/) {
-	// Items deferred to feat/arena_overlay.
-}
-
 void Toast(game* g, ToastKind /*kind*/, const char* message) {
 	if (message == nullptr || message[0] == '\0') return;
 	g->arena->toast.text = message;
@@ -601,20 +543,6 @@ int BestOpponentEx(game* g) {
 		best = std::max(best, p.score.pgreat * 2 + p.score.great);
 	}
 	return best;
-}
-
-int CachedChartMaxEx(game* g) {
-	return g->arena->cachedChartMaxEx;
-}
-
-bool IsRandomFlipEnabled() {
-	return false;
-}
-
-void SetRandomFlipEnabled(bool /*on*/) {}
-
-void ApplyRandomFlip7(int* /*noteRandomTableRow*/) {
-	// Deferred with overlay settings.
 }
 
 } // namespace openlr2::arena

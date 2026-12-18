@@ -1,7 +1,5 @@
 #include "arena_lan_client.h"
 
-#include <DxLib.h>
-
 #include <ixwebsocket/IXNetSystem.h>
 
 #include <chrono>
@@ -26,10 +24,6 @@ void LanClient::DestroyLocked() {
 	chartArtist_.clear();
 	randomSeed_ = 0;
 	itemMode_ = false;
-	chat_.clear();
-	pendingItems_.clear();
-	itemSettings_ = {};
-	itemSettingsUpdated_ = false;
 	addresses_.Clear();
 }
 
@@ -51,7 +45,8 @@ void LanClient::ParsePacket(std::vector<char> data) {
 		auto pl = Unpack<PeerList>(data);
 		for (const auto& [addr, previous] : peers_) {
 			const auto it = pl.list.find(addr);
-			if (it == pl.list.end() || (previous.ready && !it->second.ready && previous.selectedHash == chartHash_ && it->second.selectedHash.empty())) {
+			if (it == pl.list.end() || (previous.ready && !it->second.ready &&
+				previous.selectedHash == chartHash_ && it->second.selectedHash.empty())) {
 				roundState_ = ReadyState::Interrupted;
 			}
 		}
@@ -63,7 +58,14 @@ void LanClient::ParsePacket(std::vector<char> data) {
 	}
 	case ServerToClient::STC_SELECTED_CHART_RANDOM: {
 		auto sel = Unpack<SelectedBmsMessage>(data);
-		if (sel.hash != chartHash_) roundState_ = ReadyState::Interrupted;
+		if (sel.hash != chartHash_ || sel.randomSeed != randomSeed_) {
+			roundState_ = ReadyState::Interrupted;
+			// The host reset all players, including guests replaying the same chart.
+			for (auto& [addr, peer] : peers_) {
+				peer.ready = false;
+				peer.selectedHash.clear();
+			}
+		}
 		chartHash_ = sel.hash;
 		chartTitle_ = sel.title;
 		chartArtist_ = sel.artist;
@@ -86,37 +88,7 @@ void LanClient::ParsePacket(std::vector<char> data) {
 			if (msg.message.ends_with(" is missing the selected chart!")) {
 				roundState_ = ReadyState::MissingChart;
 			}
-			chat_.push_back(msg.message);
-		} else {
-			std::string name = "?";
-			auto it = peers_.find(msg.player);
-			if (it != peers_.end()) name = it->second.username;
-			chat_.push_back(name + ": " + msg.message);
 		}
-		break;
-	}
-	case ServerToClient::STC_ITEM: {
-		auto item = Unpack<CurrentItem>(data);
-		openlr2::ArenaPendingItem p{};
-		p.rolledItemId = item.rolledItemId;
-		p.level = item.level;
-		pendingItems_.push_back(p);
-		break;
-	}
-	case ServerToClient::STC_ITEM_SETTINGS: {
-		auto settings = Unpack<ItemSettings>(data);
-		itemSettings_.threshold = settings.threshold;
-		itemSettings_.settings.clear();
-		for (const auto& row : settings.settings) {
-			openlr2::ArenaItemSettingRow r{};
-			r.lv1 = row.lv1;
-			r.lv2 = row.lv2;
-			r.lv3 = row.lv3;
-			r.weight = row.weight;
-			itemSettings_.settings.push_back(r);
-		}
-		itemSettings_.updated = true;
-		itemSettingsUpdated_ = true;
 		break;
 	}
 	default:
@@ -131,7 +103,7 @@ void LanClient::OnMessage(const ix::WebSocketMessagePtr& msg) {
 		connected_.store(true);
 		Send(ClientToServer::CTS_USERNAME, username_);
 	} else if (msg->type == ix::WebSocketMessageType::Close) {
-		ErrorLogFmtAdd(
+		std::fprintf(stderr,
 			"Arena WS Close code=%d reason=%s remote=%d\n",
 			static_cast<int>(msg->closeInfo.code),
 			msg->closeInfo.reason.c_str(),
@@ -141,7 +113,7 @@ void LanClient::OnMessage(const ix::WebSocketMessagePtr& msg) {
 		DestroyLocked();
 		connected_.store(false);
 	} else if (msg->type == ix::WebSocketMessageType::Error) {
-		ErrorLogFmtAdd(
+		std::fprintf(stderr,
 			"Arena WS Error http=%d retries=%d reason=%s\n",
 			msg->errorInfo.http_status,
 			msg->errorInfo.retries,
@@ -261,15 +233,6 @@ void LanClient::PollInto(openlr2::ArenaRoomState& out) {
 	out.chartHash = chartHash_;
 	out.chartTitle = chartTitle_;
 	out.chartArtist = chartArtist_;
-	out.chatLog = chat_;
-	out.pendingItems = std::move(pendingItems_);
-	pendingItems_.clear();
-	out.itemSettings = itemSettings_;
-	if (itemSettingsUpdated_) {
-		out.itemSettings.updated = true;
-		itemSettingsUpdated_ = false;
-		itemSettings_.updated = false;
-	}
 	for (const auto& [addr, peer] : peers_) {
 		openlr2::ArenaPeer p{};
 		p.playerId = addresses_.ToPlayerId(addr);
@@ -344,10 +307,9 @@ void LanClient::SendScore(const openlr2::ArenaPeerScore& score) {
 }
 
 ReadyState LanClient::CheckReady() const {
-	// Read only readiness. PollInto also consumes one-shot item events.
 	std::lock_guard lock(mu_);
 	if (roundState_ != ReadyState::Waiting) return roundState_;
-	if (peers_.empty() || chartHash_.empty()) return ReadyState::Waiting;
+	if (!peers_.contains(remoteId_) || chartHash_.empty()) return ReadyState::Waiting;
 	for (const auto& [addr, peer] : peers_) {
 		if (!peer.ready || peer.selectedHash != chartHash_) return ReadyState::Waiting;
 	}
@@ -362,70 +324,8 @@ void LanClient::SendCancelled() {
 	Send(ClientToServer::CTS_CHART_CANCELLED, std::string{});
 }
 
-void LanClient::SendChat(const char* message) {
-	if (message == nullptr) return;
-	Send(ClientToServer::CTS_MESSAGE, std::string(message));
-}
-
 void LanClient::SendMissingChart() {
 	Send(ClientToServer::CTS_MISSING_CHART, std::string{});
-}
-
-void LanClient::SetHost(int playerId) {
-	Address a = addresses_.ToAddress(playerId);
-	if (a.host.empty()) return;
-	Send(ClientToServer::CTS_SET_HOST, Pack(a));
-}
-
-void LanClient::KickUser(int playerId) {
-	Address a = addresses_.ToAddress(playerId);
-	if (a.host.empty()) return;
-	Send(ClientToServer::CTS_KICK_USER, Pack(a));
-}
-
-void LanClient::SendItemJson(const char* jsonObject) {
-	if (jsonObject == nullptr) return;
-	int id = -1;
-	unsigned level = 0;
-	if (std::sscanf(jsonObject, "{\"rolledItemId\":%d,\"level\":%u}", &id, &level) != 2) return;
-	CurrentItem item{};
-	item.rolledItemId = id;
-	item.level = static_cast<unsigned short>(level);
-	Send(ClientToServer::CTS_ITEM, Pack(item));
-}
-
-void LanClient::SendItemSettingsJson(const char* jsonObject) {
-	if (jsonObject == nullptr) return;
-	ItemSettings settings{};
-	unsigned thr = 0;
-	if (std::sscanf(jsonObject, "{\"threshold\":%u", &thr) != 1) return;
-	settings.threshold = thr;
-	const char* p = std::strstr(jsonObject, "\"settings\":[");
-	if (p == nullptr) return;
-	p += 12;
-	while (*p && *p != ']') {
-		while (*p && (*p == ',' || *p == ' ' || *p == '\n' || *p == '\t')) ++p;
-		if (*p == ']') break;
-		if (*p != '{') break;
-		ItemSetting row{};
-		if (std::sscanf(
-				p,
-				"{\"lv1\":%u,\"lv2\":%u,\"lv3\":%u,\"weight\":%u}",
-				&row.lv1,
-				&row.lv2,
-				&row.lv3,
-				&row.weight
-			)
-			!= 4) {
-			break;
-		}
-		settings.settings.push_back(row);
-		const char* next = std::strchr(p, '}');
-		if (next == nullptr) break;
-		p = next + 1;
-	}
-	if (settings.settings.empty()) return;
-	Send(ClientToServer::CTS_ITEM_SETTINGS, Pack(settings));
 }
 
 } // namespace openlr2::arena_lan

@@ -1,4 +1,4 @@
-#include "structure.h"
+﻿#include "structure.h"
 #include "Engine.h"
 #include "LR2.h"
 #include "Scene02_Songselect.h"
@@ -1625,13 +1625,13 @@ int main(int argc, char** argv) {
 					SetWaitVSyncFlag(0); //VSYNC
 					ChangeWindowMode(gs.config.system.screenmode);
 					SetWaitVSyncFlag(0); //VSYNC
-									SetDrawScreen(DX_SCREEN_BACK);
+					SetDrawScreen(DX_SCREEN_BACK);
 					LoadSceneG(&gs, &gs.skstruct, SKINTYPE_SELECT);
 					SetMouseDispFlag(0);
 					gs.is_clicked_screenModeChange = 0;
 					if (gs.config.system.screenmode == 0) {
-											ChangeWindowMode(1);
-											ErrorLogAdd("ウインドウを閉じます\n");
+						ChangeWindowMode(1);
+						ErrorLogAdd("ウインドウを閉じます\n");
 #ifdef _WIN32
 						CloseWindow(GetMainWindowHandle());
 #endif // _WIN32
@@ -1676,7 +1676,7 @@ int main(int argc, char** argv) {
 					SetWaitVSyncFlag(0); //VSYNC
 					ChangeWindowMode(gs.config.system.screenmode);
 					SetWaitVSyncFlag(0); //VSYNC
-									SetDrawScreen(DX_SCREEN_BACK);
+					SetDrawScreen(DX_SCREEN_BACK);
 					LoadSceneG(&gs, &gs.skstruct, SKINTYPE_SELECT);
 					SetMouseDispFlag(0);
 					gs.is_clicked_screenModeChange = 0;
@@ -1869,7 +1869,7 @@ int main(int argc, char** argv) {
 		GetTimeWrap();
 
 		GetTimeWrap();
-			if (gs.gameplay.flag_gameinput == 0 || gs.gameplay.isPreviewLoad) {
+		if (gs.gameplay.flag_gameinput == 0 || gs.gameplay.isPreviewLoad) {
 			ReactInput(&gs);
 		}
 		GetTimeWrap();

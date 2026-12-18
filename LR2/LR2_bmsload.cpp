@@ -1,4 +1,4 @@
-#include "LR2_bmsload.h"
+﻿#include "LR2_bmsload.h"
 #include "Engine.h"
 #include "LR2_replay.h"
 #include "Unrandomizer_SeedMap5K.h"

@@ -128,30 +128,6 @@ struct Message {
 	MSGPACK_DEFINE(message, player, systemMessage);
 };
 
-struct CurrentItem {
-	int rolledItemId{-1};
-	unsigned short level{};
-	bool final{};
-
-	MSGPACK_DEFINE(rolledItemId, level);
-};
-
-struct ItemSetting {
-	unsigned lv1{};
-	unsigned lv2{};
-	unsigned lv3{};
-	unsigned weight{};
-
-	MSGPACK_DEFINE(lv1, lv2, lv3, weight);
-};
-
-struct ItemSettings {
-	unsigned threshold{};
-	std::vector<ItemSetting> settings;
-
-	MSGPACK_DEFINE(threshold, settings);
-};
-
 template <typename T>
 inline T Unpack(const std::vector<char>& data) {
 	auto oh = msgpack::unpack(data.data(), data.size());
