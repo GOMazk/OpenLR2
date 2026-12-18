@@ -4,6 +4,7 @@
 #include "Scenes.h"
 #include "filesystem.h"
 #include "LR2_customir.h"
+#include "LR2_arena.h"
 #include "LR2_version.h"
 #include "En_dxlibstub.h"
 
@@ -473,6 +474,21 @@ int main(int argc, char** argv) {
 	gs.config.system.thread = 0;
 	if (test_mode) {
 		run_tests_or_die();
+		for (int i = 0; i < 2; ++i) {
+			openlr2::arena::Init(&gs);
+			ASSERT_TRUE(gs.arena != nullptr);
+			ASSERT_TRUE(!openlr2::arena::IsConnected(&gs));
+			ASSERT_TRUE(!openlr2::arena::HasMatchAbort(&gs));
+			ASSERT_TRUE(openlr2::arena::OnLoadingCompleteWaitReady(&gs, {}));
+			ASSERT_TRUE(!openlr2::arena::ConsumeMatchAbort(&gs));
+			gs.playThread = std::jthread([](std::stop_token stop) {
+				while (!stop.stop_requested()) std::this_thread::yield();
+			});
+			StopPlayThread(&gs);
+			ASSERT_TRUE(!gs.playThread.joinable());
+			openlr2::arena::Shutdown(&gs);
+			ASSERT_TRUE(gs.arena == nullptr);
+		}
 		ErrorLogAdd("tests passed\n");
 		return 0;
 	}
@@ -614,6 +630,7 @@ int main(int argc, char** argv) {
 		std::filesystem::path path(fs::make_preferred("LR2files/CustomIRs").data());
 		std::filesystem::create_directories(path, ec);
 		gs.net.customIR.Initialize(path, gs.config.network.displayIr.body ? gs.config.network.displayIr.body : "");
+		openlr2::arena::Init(&gs, nullptr);
 	}
 	auto ellipsis = [](size_t i, size_t count, size_t slow_down_factor) { return std::string((i / slow_down_factor % count) + 1, '.'); };
 	auto getLoginResultMessage = [](bool good) { return good ? "Logged in" : "Failed to log in"; };
@@ -710,6 +727,7 @@ int main(int argc, char** argv) {
 			SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_URI,
 			nullptr);
 	LoadLR2CustomFolder(sql3, &gs.config.jukebox, pathScoreDB, gs.is_starter, gs.cmd_directplay, gs.net.customIR);
+	openlr2::arena::SetSongDb(&gs, sql3);
 	if (gs.cmd_directplay == false) {
 		if (loadingGrHandle > 0) {
 			DrawExtendGraph(0, 0, resX, resY, loadingGrHandle, 0);
@@ -804,6 +822,7 @@ int main(int argc, char** argv) {
 	gs.skstruct.skinMD5.fillzero();
 	gs.skstruct.skinMD5.resize2(34);
 	if(AllocDrawingBuffer(&gs.skstruct.drBuf) == -1){
+		openlr2::arena::Shutdown(&gs);
 		DxLib_End();
 		MessageBoxA(NULL, "スキン描画用のメモリ取得に失敗しました。", "エラー", 0);
 		return -1;
@@ -853,6 +872,7 @@ int main(int argc, char** argv) {
 	gs.skstruct2.skinMD5.fillzero();
 	gs.skstruct2.skinMD5.resize2(34);
 	if (AllocDrawingBuffer(&gs.skstruct2.drBuf) == -1) {
+		openlr2::arena::Shutdown(&gs);
 		DxLib_End();
 		MessageBoxA(NULL, "スキン描画用のメモリ取得に失敗しました。", "エラー", 0);
 		return -1;
@@ -1083,6 +1103,7 @@ int main(int argc, char** argv) {
 
 			InitFade(&gs.audio);
 			gs.gameplay.flag_closingPhase = 1;
+			StopPlayThread(&gs);
 			gs.gameplay.isPreviewLoad = 0;
 			gs.gameplay.flag_gameinput = 0;
 			gs.gameplay.previewStatus = 0;
@@ -1103,6 +1124,7 @@ int main(int argc, char** argv) {
 			//Begin
 			switch (gs.procSelecter) {
 				case SCENE_SELECT:
+					openlr2::arena::OnReturnToMenu(&gs);
 					ProcB_Select(&gs, sql3);
 					ProcS_Select(&gs);
 					break;
@@ -1806,6 +1828,7 @@ int main(int argc, char** argv) {
 
 			if (GetWaitVSyncFlag()) SetWaitVSyncFlag(0); //TEST
 
+			openlr2::arena::TickUi(&gs);
 			ScreenFlip(); //DXlib Vsync works on here
 			GetTimeWrap();
 
@@ -1922,6 +1945,7 @@ int main(int argc, char** argv) {
 	gs.net.WaitForRankingHandle();
 	gs.net.rankingData.Init();
 	gs.gameplay.flag_closingPhase = 1;
+	StopPlayThread(&gs);
 	gs.gameplay.isPreviewLoad = 0;
 	gs.gameplay.flag_gameinput = 0;
 	for (int i = 0; i < SLOTS; i++) {
@@ -1931,12 +1955,7 @@ int main(int argc, char** argv) {
 	gs.procSelecter = 0;
 	gs.gameplay.previewStatus = 0;
 	gs.net.WS_clean();
-	gs.gameplay.flag_closingPhase = 1;
-	double threadExitTimer = GetTimeWrap();
-	while (gs.gameplay.flag_threadExist) {
-		std::this_thread::sleep_for(std::chrono::milliseconds(10));
-		if (GetTimeWrap() - threadExitTimer > 5000.0) break;
-	}
+	openlr2::arena::Shutdown(&gs);
 	DxLib_End();
 	SQL_Run("COMMIT", sql3);
 	SQL_Run("DETACH rivaldb", sql3);

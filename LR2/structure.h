@@ -1,7 +1,9 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <future>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <random>
@@ -427,6 +429,9 @@ struct CONFIG_NETWORK {
 	bool isAutoUpdate{};
 	bool getRival{};
 	CSTR displayIr;
+	CSTR arenaHost;
+	int arenaPort{};
+	CSTR arenaUsername;
 };
 
 struct CONFIG_PLAY {
@@ -1510,8 +1515,8 @@ struct gameplay {
 	double BPM;
 	struct PLAYERSTATUS player[PLAYER_MAX];
 	double song_runtime; 
-	char flag_threadExist;
-	char flag_closingPhase;
+	std::atomic<char> flag_threadExist{};
+	std::atomic<char> flag_closingPhase{};
 	char bmsResourceLoaded; 
 	int autojudge_midsum;//TODO : need to init = 0;
 	int autojudge_midcount;//TODO : need to init = 0;
@@ -1545,7 +1550,7 @@ struct gameplay {
 	int scratchSide;
 	int timetick;
 	char flag_gameinput;
-	char flag_threadDoingProcGame;
+	std::atomic<char> flag_threadDoingProcGame{};
 	char flag_longsound;
 	char flag_0note;
 	float nabeatsu_x;
@@ -1681,7 +1686,16 @@ struct NETWORK {
 	int MakeIRsendScoreThread(std::string ghostString);
 };
 
+namespace openlr2::arena {
+struct Session;
+struct SessionDeleter {
+	void operator()(Session*) const;
+};
+}
+
 struct game {
+	std::jthread playThread;
+	std::unique_ptr<openlr2::arena::Session, openlr2::arena::SessionDeleter> arena;
 	struct ConfigStruct config;
 	struct SONGSELECT sSelect;
 	struct skstruct skstruct {};
