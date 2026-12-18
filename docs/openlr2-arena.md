@@ -1,4 +1,4 @@
-﻿# OpenLR2 Arena (LAN MVP)
+# OpenLR2 Arena (LAN MVP)
 
 English | [한국어](openlr2-arena.ko.md) | [简体中文](openlr2-arena.zh-Hans.md) | [日本語](openlr2-arena.ja.md)
 
@@ -29,7 +29,7 @@ Use the host PC’s LAN IP for other machines. Full `ws://` / `wss://` URL bases
 
 Username comes from `arena_username`. There is **no room-code input** in MVP — everyone joins the default ArenaEx lobby.
 
-On-screen toast (top-left) and `ErrorLog` confirm connect / leave / missing chart / ready wait.
+Look for connection and ready messages in the upper-left corner.
 
 ## Match flow
 
@@ -39,6 +39,8 @@ On-screen toast (top-left) and `ErrorLog` confirm connect / leave / missing char
 4. After load, the client waits until everyone is ready, then play starts with a shared random seed.
 5. Live score is sent during play; final score on result.
 
+Choose the same chart as the host. If a player leaves, reports a missing chart, or the ready wait exceeds 60 seconds, select the chart again from song select. Reconnect with Insert if the server disconnected.
+
 ## Out of scope (MVP)
 
 - Arena overlay skin / lobby UI / chat panel
@@ -46,5 +48,3 @@ On-screen toast (top-left) and `ErrorLog` confirm connect / leave / missing char
 - Item / ojama mode
 - Room code (`?room=`)
 - Random flip / custom keybinds / embedded Start Server
-
-See `feat/arena_overlay` for those.

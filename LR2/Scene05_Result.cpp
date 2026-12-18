@@ -1,4 +1,4 @@
-#include "Scene05_Result.h"
+﻿#include "Scene05_Result.h"
 #include "LR2.h"
 #include "LR2_customir.h"
 #include "LR2_arena.h"

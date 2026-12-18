@@ -3,6 +3,7 @@
 namespace openlr2::arena_lan {
 
 int AddressMap::ToPlayerId(const Address& a) {
+	if (a.host.empty()) return 0;
 	std::lock_guard lock(mu_);
 	auto it = addrToId_.find(a);
 	if (it != addrToId_.end()) return it->second;

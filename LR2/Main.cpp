@@ -1,4 +1,4 @@
-#include "structure.h"
+﻿#include "structure.h"
 #include "Engine.h"
 #include "LR2.h"
 #include "Scenes.h"
@@ -1594,17 +1594,17 @@ int main(int argc, char** argv) {
 					for (int i = 0; i < 10; i++) {
 						gs.skstruct.ImageFonts[i].filepath[0] = 0;
 					}
-									SetGraphMode(resX, resY, (gs.config.system.highcolor == 0 ? 32 : 16), GetRefreshRate()); //redundant?
+					SetGraphMode(resX, resY, (gs.config.system.highcolor == 0 ? 32 : 16), GetRefreshRate()); //redundant?
 					SetWaitVSyncFlag(0); //VSYNC
 					ChangeWindowMode(gs.config.system.screenmode);
 					SetWaitVSyncFlag(0); //VSYNC
-									SetDrawScreen(DX_SCREEN_BACK);
+					SetDrawScreen(DX_SCREEN_BACK);
 					LoadSceneG(&gs, &gs.skstruct, SKINTYPE_SELECT);
 					SetMouseDispFlag(0);
 					gs.is_clicked_screenModeChange = 0;
 					if (gs.config.system.screenmode == 0) {
-											ChangeWindowMode(1);
-											ErrorLogAdd("ウインドウを閉じます\n");
+						ChangeWindowMode(1);
+						ErrorLogAdd("ウインドウを閉じます\n");
 #ifdef _WIN32
 						CloseWindow(GetMainWindowHandle());
 #endif // _WIN32
@@ -1645,11 +1645,11 @@ int main(int argc, char** argv) {
 					for (int i = 0; i < 10; i++) {
 						gs.skstruct.ImageFonts[i].filepath[0] = 0;
 					}
-									SetGraphMode(resX, resY, (gs.config.system.highcolor == 0 ? 32 : 16), GetRefreshRate()); //redundant?
+					SetGraphMode(resX, resY, (gs.config.system.highcolor == 0 ? 32 : 16), GetRefreshRate()); //redundant?
 					SetWaitVSyncFlag(0); //VSYNC
 					ChangeWindowMode(gs.config.system.screenmode);
 					SetWaitVSyncFlag(0); //VSYNC
-									SetDrawScreen(DX_SCREEN_BACK);
+					SetDrawScreen(DX_SCREEN_BACK);
 					LoadSceneG(&gs, &gs.skstruct, SKINTYPE_SELECT);
 					SetMouseDispFlag(0);
 					gs.is_clicked_screenModeChange = 0;
@@ -1843,7 +1843,7 @@ int main(int argc, char** argv) {
 		GetTimeWrap();
 
 		GetTimeWrap();
-			if (gs.gameplay.flag_gameinput == 0 || gs.gameplay.isPreviewLoad) {
+		if (gs.gameplay.flag_gameinput == 0 || gs.gameplay.isPreviewLoad) {
 			ReactInput(&gs);
 		}
 		GetTimeWrap();
@@ -1884,8 +1884,8 @@ int main(int argc, char** argv) {
 			for (int i = 0; i < 10; i++) {
 				gs.skstruct.ImageFonts[i].filepath[0] = 0;
 			}
-					SetGraphMode(resX, resY, (gs.config.system.highcolor == 0 ? 32 : 16), GetRefreshRate()); //redundant?
-					SetWaitVSyncFlag(0); //VSYNC
+			SetGraphMode(resX, resY, (gs.config.system.highcolor == 0 ? 32 : 16), GetRefreshRate()); //redundant?
+			SetWaitVSyncFlag(0); //VSYNC
 			ApplyScreenMode(gs.config.system.screenmode);
 			SetWaitVSyncFlag(0); //VSYNC
 			SetDrawScreen(DX_SCREEN_BACK);
@@ -1914,8 +1914,8 @@ int main(int argc, char** argv) {
 			for (int i = 0; i < 10; i++) {
 				gs.skstruct.ImageFonts[i].filepath[0] = 0;
 			}
-					SetGraphMode(resX, resY, (gs.config.system.highcolor == 0 ? 32 : 16), GetRefreshRate()); //redundant?
-					SetDrawScreen(DX_SCREEN_BACK);
+			SetGraphMode(resX, resY, (gs.config.system.highcolor == 0 ? 32 : 16), GetRefreshRate()); //redundant?
+			SetDrawScreen(DX_SCREEN_BACK);
 			LoadSceneG(&gs, &gs.skstruct, SKINTYPE_SELECT);
 			SetWaitVSyncFlag(0); //VSYNC
 			SetMouseDispFlag(0);

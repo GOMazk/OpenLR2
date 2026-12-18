@@ -3,6 +3,7 @@
 #include <array>
 #include <atomic>
 #include <future>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <random>
@@ -1016,7 +1017,7 @@ struct skstruct {
 	struct ImageFont ImageFonts[10]{};
 	int num_of_ImageFont{};
 	struct SkinObject image {}; /* 200//Image */
-	struct SkinObject otherObject[8]{}; /* 20//0:text 1:button 2:slider 3:onmouse 4:BGA 5:bargraph 6:number 7:mask */
+	struct SkinObject otherObject[8]{}; /* 20//0:text 1:buttoon 2:slider 3:onmouse 4:BGA 5:bargraph 6:number 7:mask */
 	int BAR_CENTER{};
 	struct SRCstruct src_BAR_BODY[10]{};
 	struct DSTstruct dst_BAR_BODY_OFF[30]{};
@@ -1685,7 +1686,6 @@ struct NETWORK {
 	int MakeIRsendScoreThread(std::string ghostString);
 };
 
-#include <memory>
 namespace openlr2::arena {
 struct Session;
 struct SessionDeleter {

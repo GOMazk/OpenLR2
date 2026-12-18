@@ -13,13 +13,13 @@
 
 namespace openlr2::arena_lan {
 
-/**
- * One ArenaEx-compatible WebSocket client session.
- * Own one instance (e.g. inside LanBackend); do not use process-wide globals.
- * WS callbacks and PollInto share mu_.
- */
 enum class ReadyState { Waiting, Ready, Interrupted, MissingChart };
 
+/**
+ * One ArenaEx-compatible WebSocket client session.
+ * Own one instance; do not use process-wide globals.
+ * WS callbacks and PollInto share mu_.
+ */
 class LanClient {
 public:
 	LanClient() = default;
@@ -59,12 +59,7 @@ public:
 	void SendReady();
 	[[nodiscard]] ReadyState CheckReady() const;
 	void SendCancelled();
-	void SendChat(const char* message);
 	void SendMissingChart();
-	void SetHost(int playerId);
-	void KickUser(int playerId);
-	void SendItemJson(const char* jsonObject);
-	void SendItemSettingsJson(const char* jsonObject);
 
 private:
 	void DestroyLocked();
@@ -90,11 +85,6 @@ private:
 	std::string chartArtist_;
 	int randomSeed_{};
 	bool itemMode_{};
-	std::vector<std::string> chat_;
-	std::vector<openlr2::ArenaPendingItem> pendingItems_;
-	openlr2::ArenaItemSettings itemSettings_{};
-	bool itemSettingsUpdated_{};
-
 	AddressMap addresses_;
 };
 
