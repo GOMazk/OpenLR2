@@ -248,7 +248,7 @@ int CheckCourseClear(game* g) {
 
 	std::array<int, 2> gauge = { g->gameplay.player[PLAYER_1].clearGaugeTypeCourse, g->gameplay.player[PLAYER_2].clearGaugeTypeCourse };
 	for (int p : { PLAYER_1, PLAYER_2 }) {
-		memcpy(g->gameplay.player[p].judgecount, g->gameplay.player[p].judgecount2, sizeof(int) * 6);
+		memcpy(g->gameplay.player[p].judgecount, g->gameplay.player[p].judgecount_course, sizeof(int) * 6);
 		g->gameplay.player[p].exscore = g->gameplay.player[p].judgecount[4] + g->gameplay.player[p].judgecount[5] * 2;
 		g->gameplay.player[p].note_current = g->gameplay.player[p].note_current2;
 		g->gameplay.player[p].totalnotes = g->gameplay.player[p].total_note;

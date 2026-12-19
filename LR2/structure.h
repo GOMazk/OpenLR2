@@ -1376,7 +1376,7 @@ struct PLAYERSTATUS {
 	int max_combo_course = 0;
 	int now_combo_course = 0;
 	int combo_draw = 0;
-	int judgecount2[6] = {}; /* 0unknown 1poor 2bad 3good 4great 5pgreat */
+	int judgecount_course[6] = {}; /* 0unknown 1poor 2bad 3good 4great 5pgreat */
 	int total_note = 0; /* running sum across loaded course stages */
 	int note_current2 = 0;
 	std::array<double, 6> HP = {};

@@ -155,11 +155,11 @@ int ApplyJudgeNote(int judge, game *g, int _player, int lane, Timer *T, char isR
 
 	if (judge == 0) {
 		player.judgecount[1]++;
-		player.judgecount2[1]++;
+		player.judgecount_course[1]++;
 	}
 	else {
 		player.judgecount[judge]++;
-		player.judgecount2[judge]++;
+		player.judgecount_course[judge]++;
 	}
 
 	int oldHp = ((int)player.HP[player.gaugeType] / 2) * 2;

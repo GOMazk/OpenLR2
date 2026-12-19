@@ -350,11 +350,11 @@ int REPLAY_ApplyJudgeNote(gameplay *gp, Timer *T, game *g, uint judge, int playe
 
 	if (judge == 0) {
 		gp->player[player].judgecount[1]++;
-		gp->player[player].judgecount2[1]++;
+		gp->player[player].judgecount_course[1]++;
 	}
 	else {
 		gp->player[player].judgecount[judge]++;
-		gp->player[player].judgecount2[judge]++;
+		gp->player[player].judgecount_course[judge]++;
 	}
 
 	int gauge = gp->player[player].gaugeType;
