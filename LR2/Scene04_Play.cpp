@@ -256,10 +256,9 @@ int ApplyJudgeMine(int judge, game *g, int _player, int lane, int damage) {
 	}
 
 	auto& player = g->gameplay.player[_player];
-	if (judge >= 0) { // 261219 GOMazk) what is this ???
+	if (judge >= 0) {
 		player.judgecount[judge]++;
 	}
-	player.judgecount[judge]++;
 
 	for (int gauge = 0; gauge < 6; gauge++) {
 		player.HP[gauge] -= damage;
