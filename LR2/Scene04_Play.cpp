@@ -258,6 +258,7 @@ int ApplyJudgeMine(int judge, game *g, int _player, int lane, int damage) {
 	auto& player = g->gameplay.player[_player];
 	if (judge >= 0) {
 		player.judgecount[judge]++;
+		player.judgecount_course[judge]++;
 	}
 
 	for (int gauge = 0; gauge < 6; gauge++) {

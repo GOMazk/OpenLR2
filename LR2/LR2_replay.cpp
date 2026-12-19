@@ -442,7 +442,8 @@ int REPLAY_ApplyJudgeNote(gameplay *gp, Timer *T, game *g, uint judge, int playe
 
 int REPLAY_ApplyJudgeMine(gameplay *gp, Timer *T, game *g, int dmg, int player, int dp) {
 
-	gp->player[player].judgecount[1]++;
+	gp->player[player].judgecount[0]++;
+	gp->player[player].judgecount_course[0]++;
 	gp->player[player].recent_judge = 0;
 	int gauge = gp->player[player].gaugeType;
 	gp->player[player].HP[gauge] -= dmg;

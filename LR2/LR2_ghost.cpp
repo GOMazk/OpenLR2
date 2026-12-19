@@ -72,7 +72,7 @@ int PLAYSCORE::DealJudgeFromQueue(void){
 		note = this->judge_queue_len;
 		ret = 1;
 		if ((note != this->judge_queue_capacity) && (val = this->judge_queue[note], val != 0xff)) {
-			if ((val != 0) && (val < 6)) {
+			if ((val != 0) && (val <= 5)) {
 				this->judge[val]++;
 				this->judge_queue_len++;
 				this->nownote++;
@@ -80,7 +80,7 @@ int PLAYSCORE::DealJudgeFromQueue(void){
 				return ret;
 			}
 			if (val == 0) {
-				this->judge[1]++;
+				this->judge[0]++;
 				this->rate = this->judge[4] + this->judge[5] * 2;
 				this->judge_queue_len++;
 				ret = 0;
@@ -648,9 +648,9 @@ int PLAYSCORE::DecodeGhostData(CSTR data) {
 	for (int i = 0; i < this->ghostReadCount; i++) {
 		char judge = this->judge_queue[i];
 		if (judge == 0) {
-			this->judgeExpect[1]++;
+			this->judgeExpect[0]++;
 		}
-		else if ((judge != 0) && (judge < 6)) {
+		else if ((judge != 0) && (judge <= 5)) {
 			this->judgeExpect[(byte)this->judge_queue[i]]++;
 			this->totalnotes++;
 		}
