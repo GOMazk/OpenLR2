@@ -348,14 +348,8 @@ int REPLAY_ApplyJudgeNote(gameplay *gp, Timer *T, game *g, uint judge, int playe
 		gp->misslayerTime[player] = GetTimeWrap();
 	}
 
-	if (judge == 0) {
-		gp->player[player].judgecount[1]++;
-		gp->player[player].judgecount_course[1]++;
-	}
-	else {
-		gp->player[player].judgecount[judge]++;
-		gp->player[player].judgecount_course[judge]++;
-	}
+	gp->player[player].judgecount[judge]++;
+	gp->player[player].judgecount_course[judge]++;
 
 	int gauge = gp->player[player].gaugeType;
 	int hp = ((int)gp->player[player].HP[gauge] / 2) * 2;

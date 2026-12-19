@@ -153,14 +153,8 @@ int ApplyJudgeNote(int judge, game *g, int _player, int lane, Timer *T, char isR
 		g->gameplay.misslayerTime[_player]= GetTimeWrap();
 	}
 
-	if (judge == 0) {
-		player.judgecount[1]++;
-		player.judgecount_course[1]++;
-	}
-	else {
-		player.judgecount[judge]++;
-		player.judgecount_course[judge]++;
-	}
+	player.judgecount[judge]++;
+	player.judgecount_course[judge]++;
 
 	int oldHp = ((int)player.HP[player.gaugeType] / 2) * 2;
 	for (int gauge = 0; gauge < 6; gauge++) {
@@ -262,9 +256,8 @@ int ApplyJudgeMine(int judge, game *g, int _player, int lane, int damage) {
 	}
 
 	auto& player = g->gameplay.player[_player];
-	if (judge >= 0) {
-		if (judge == 0) player.judgecount[1]++;
-		else player.judgecount[judge]++;
+	if (judge >= 0) { // 261219 GOMazk) what is this ???
+		player.judgecount[judge]++;
 	}
 	player.judgecount[judge]++;
 
@@ -1684,8 +1677,6 @@ int ProcGame(game *g) {
 					if(g->gameplay.player[PLAYER_1].totalnotes == g->gameplay.player[PLAYER_1].max_combo)
 						g->gameplay.player[PLAYER_1].clearType = 5;
 					else if (g->gameplay.player[PLAYER_1].note_current == g->gameplay.player[PLAYER_1].totalnotes && g->gameplay.player[PLAYER_1].HP[gaugeType[PLAYER_1]] >= 80.0) {
-						//if(g->gameplay.player[PLAYER_1].judgecount[2] + g->gameplay.player[PLAYER_1].judgecount[1] < 10) //TOFIX: BP under 10 is considered as hard clear, but not working. now, do we want it? // it's starter mode or plugout4 code, don't mind it
-						//	g->gameplay.player[PLAYER_1].clearType = 4;
 						g->gameplay.player[PLAYER_1].clearType = 3;
 					}
 				}
