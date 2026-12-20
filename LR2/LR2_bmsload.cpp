@@ -3830,31 +3830,37 @@ int ParseBmsFile(gameplay *gp, CSTR filename, AUDIO *aud, ConfigStruct* cfg, BMS
 		double dmg_notebase;
 		int notes = noteCount[p];
 		if (notes) {
+			gp->currentJudge = rank;
 			switch (rank) {
 			case 0:
 				gp->player[p].judgetime[5] = 8;
 				gp->player[p].judgetime[4] = 24;
 				gp->player[p].judgetime[3] = 40;
+				gp->player[p].judgetime[2] = 200;
+				gp->player[p].judgetime[1] = 1000;
 				break;
 			case 1:
 				gp->player[p].judgetime[5] = 15;
 				gp->player[p].judgetime[4] = 30;
 				gp->player[p].judgetime[3] = 60;
+				gp->player[p].judgetime[2] = 200;
+				gp->player[p].judgetime[1] = 1000;
 				break;
 			default:
 				gp->player[p].judgetime[5] = 18;
 				gp->player[p].judgetime[4] = 40;
 				gp->player[p].judgetime[3] = 100;
+				gp->player[p].judgetime[2] = 200;
+				gp->player[p].judgetime[1] = 1000;
 				break;
 			case 3:
 				gp->player[p].judgetime[5] = 21;
 				gp->player[p].judgetime[4] = 60;
 				gp->player[p].judgetime[3] = 120;
+				gp->player[p].judgetime[2] = 200;
+				gp->player[p].judgetime[1] = 1000;
 				break;
-
 			}
-			gp->player[p].judgetime[2] = 200;
-			gp->player[p].judgetime[1] = 1000;
 
 			if (cfg->play.m_gambol == 1) {
 				gp->player[p].judgetime[5] = 8;

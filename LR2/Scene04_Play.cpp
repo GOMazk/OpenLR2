@@ -1506,6 +1506,7 @@ int ProcGame(game *g) {
 		}
 		else if (op == 1001) { //NONSTOP MIX #RANK
 
+			g->gameplay.currentJudge = val;
 			switch (val) {
 			case 0:
 				g->gameplay.player[PLAYER_1].judgetime[5] = 12;
