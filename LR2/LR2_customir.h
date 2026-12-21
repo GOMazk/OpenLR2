@@ -45,6 +45,9 @@ public:
 	// \return [{name, login_result}]
 	[[nodiscard]] std::vector<std::pair<std::string_view, std::future<bool>>> Login();
 	[[nodiscard]] bool IsDisplayIrOnline() const;
+	// NOTE: not necessarily online/logged-in.
+	// \retval "" - Nothing selected as display IR
+	[[nodiscard]] const std::string& GetDisplayIrName() const { return mDisplayIr; };
 	// \note Delegates to the display IR
 	// \retval "" - Fail
 	[[nodiscard]] std::string GetWebRankingUrl(const char* songHash) const;
