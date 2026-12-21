@@ -1116,6 +1116,8 @@ int SetObjectStrings_SongSelect(game *g) {
 	SetObjectString(300, g->txtStruct.option_fullscreenfilter[g->config.system.fullscreenfilter].c_str(), g->txtStruct.objectStr);
 	SetObjectString(301, g->txtStruct.option_fullscreenfitstretch[g->config.system.fullscreenfitstretch ? 1 : 0].c_str(), g->txtStruct.objectStr);
 
+	SetObjectString(310, g->net.customIR.GetDisplayIrName().c_str(), g->txtStruct.objectStr);
+
 	return 1;
 }
 
