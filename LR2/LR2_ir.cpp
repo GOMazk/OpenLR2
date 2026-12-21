@@ -86,7 +86,6 @@ void RANKING::Init() {
 	this->clearPlayers[3] = 0;
 	this->clearPlayers[4] = 0;
 	this->clearPlayers[5] = 0;
-	this->rankingCursor = 0;
 	this->totalPlaycount = 0;
 	this->rankingCount = 0;
 	this->myRanking = 0;

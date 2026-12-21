@@ -1755,6 +1755,9 @@ static void ThreadProc_RankingAutoUpdate(game* g) {
 	g->net.rankingData.Init();
 	g->net.rankingData.rivalID = 0;
 	g->net.rankingData.rivalRanking = 0;
+	g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRranking = 0;
+	g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRplayercount = 0;
+	g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRclearRate = 0;
 
 	if (g->sSelect.stack_query[g->sSelect.cur].findStrPos("__RIVAL__") >= 0) {
 		g->net.rankingData.rivalID = g->sSelect.stack_rivalID[g->sSelect.cur];
@@ -2026,6 +2029,55 @@ int ProcB_Select(game* g, sqlite3* sql) {
 	return 1;
 }
 
+static void ResetShowRanking(game& g) {
+	if (!g.net.rankingData.showRanking)
+		return;
+	ResetTimeLapse(175, &g.timer1);
+	ResetTimeLapse(176, &g.timer1);
+	SwapBmsList(&g.sSelect);
+	g.sSelect.barMoveStartTime = GetTimeWrap();
+	g.sSelect.barMoveEndTime = GetTimeWrap();
+	g.sSelect.oldBar = g.sSelect.listTopbar;
+	g.sSelect.nowBar = g.sSelect.listTopbar;
+	g.sSelect.cur_song = GetSongCursor(&g);
+	g.net.rankingData.showRanking = 0;
+}
+
+void SongSelectReloadIrRankings(game& g)
+{
+	auto& cur = g.sSelect.bmsList[g.sSelect.cur_song];
+	if(g.procSelecter == SCENE_SELECT)
+	{
+		if(cur.keymode >= 5 && (cur.courseStageCount < 1 || cur.courseIR))
+		{
+			g.net.WaitForRankingHandle();
+			ResetShowRanking(g);
+			if(g.sSelect.stack_query[g.sSelect.cur].findStrPos("__RIVAL__")
+			   == -1 /*not LR2IR rival, matches ThreadProc_RankingAutoUpdate*/)
+			{
+				if(auto result = g.net.customIR.RestoreCachedRank(cur.hash); result)
+				{
+					openlr2::fill_ranking_from_customir(*result, g.net.rankingData);
+					openlr2::fill_status_from_ranking(g.net.rankingData, false,
+													  g.sSelect.bmsList[g.sSelect.cur_song].mybest);
+					// Force 'IR READY' so that we can open the leader boards.
+					// TODO: re-write ThreadProc_RankingAutoUpdate with CustomIR in mind so that we can
+					// request fresh leaderboards.
+					g.net.IRstatus = 2;
+					SetObjectStrings_SongSelect(&g);
+					return;
+				}
+			}
+			g.net.IRstatus = 1;
+			g.net.hHandle = std::jthread(ThreadProc_RankingAutoUpdate, &g);
+			SetObjectStrings_SongSelect(&g);
+			return;
+		}
+	}
+	g.net.IRstatus = 0;
+	SetObjectStrings_SongSelect(&g);
+}
+
 int ProcS_Select(game *g_) {
 	auto& g = *g_;
 
@@ -2108,28 +2160,7 @@ int ProcS_Select(game *g_) {
 					cur.filepath.getDirectory(),
 					cur.banner));
 	}
-	if (g.procSelecter == SCENE_SELECT) {
-		if (cur.keymode >= 5 && (cur.courseStageCount < 1 || cur.courseIR)) {
-			g.net.WaitForRankingHandle();
-			if (g.sSelect.stack_query[g.sSelect.cur].findStrPos("__RIVAL__") == -1/*not LR2IR rival, matches ThreadProc_RankingAutoUpdate*/) {
-				if (auto result = g.net.customIR.RestoreCachedRank(cur.hash); result) {
-					openlr2::fill_ranking_from_customir(*result, g.net.rankingData);
-					openlr2::fill_status_from_ranking(g.net.rankingData, false, g.sSelect.bmsList[g.sSelect.cur_song].mybest);
-					// Force 'IR READY' so that we can open the leader boards.
-					// TODO: re-write ThreadProc_RankingAutoUpdate with CustomIR in mind so that we can
-					// request fresh leaderboards.
-					g.net.IRstatus = 2;
-					return 1;
-				}
-			}
-			g.net.IRstatus = 1;
-			g.net.hHandle = std::jthread(ThreadProc_RankingAutoUpdate, &g);
-			SetObjectStrings_SongSelect(&g);
-			return 1;
-		}
-	}
-	g.net.IRstatus = 0;
-	SetObjectStrings_SongSelect(&g);
+	SongSelectReloadIrRankings(g);
 	return 1;
 }
 
@@ -2798,7 +2829,8 @@ int ProcI_Select(game *g, sqlite3 *sql) {
 	{
 		if(g->net.rankingData.showRanking == 0)
 			if(std::optional<CUSTOMIR_MANAGER::IRRankResult> result = resultFuture.get();
-			   result && result->songmd5 == g->sSelect.bmsList[g->sSelect.cur_song].hash.body)
+			   result && result->ir == g->net.customIR.GetDisplayIrName()
+			   && result->songmd5 == g->sSelect.bmsList[g->sSelect.cur_song].hash.body)
 			{
 				g->net.WaitForRankingHandle();
 				openlr2::fill_ranking_from_customir(result->result, g->net.rankingData);
@@ -3304,17 +3336,7 @@ int CreateRandomCourse(game *g, sqlite3 *sql, char playing) {
 int InitSelectBySearchResult(game *g, sqlite3 *sql) {
 
 	if (g->sSelect.searchFocused == 1) {
-		if (g->net.rankingData.showRanking) {
-			ResetTimeLapse(175, &g->timer1);
-			ResetTimeLapse(176, &g->timer1);
-			SwapBmsList(&g->sSelect);
-			g->sSelect.barMoveStartTime = GetTimeWrap();
-			g->sSelect.barMoveEndTime = GetTimeWrap();
-			g->sSelect.oldBar = g->sSelect.listTopbar;
-			g->sSelect.nowBar = g->sSelect.listTopbar;
-			g->sSelect.cur_song = GetSongCursor(g);
-			g->net.rankingData.showRanking = 0;
-		}
+		ResetShowRanking(*g);
 
 		g->sSelect.filterKey = g->config.select.key;
 		g->sSelect.filterSort = g->config.select.sort;

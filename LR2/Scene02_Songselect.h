@@ -33,6 +33,7 @@ int ShowReadme(game *g, CSTR path);
 int CreateRandomCourse(game *g, sqlite3 *sql, char playing);
 
 //scene
+void SongSelectReloadIrRankings(game &g);
 int SetObjectStrings_SongSelect(game * g);
 
 int ProcB_Select(game* g, sqlite3* sql);
