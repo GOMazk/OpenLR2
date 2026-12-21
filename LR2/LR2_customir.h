@@ -29,6 +29,7 @@ public:
 
 	struct IRRankResult {
 		openlr2::IRRankResult result;
+		std::string ir;
 		std::string songmd5;
 	};
 
@@ -48,6 +49,7 @@ public:
 	// NOTE: not necessarily online/logged-in.
 	// \retval "" - Nothing selected as display IR
 	[[nodiscard]] const std::string& GetDisplayIrName() const { return mDisplayIr; };
+	void SwitchToNextDisplayIr();
 	// \note Delegates to the display IR
 	// \retval "" - Fail
 	[[nodiscard]] std::string GetWebRankingUrl(const char* songHash) const;

@@ -859,7 +859,6 @@ struct RANKING {
 	int rankingMax;
 	int clearPlayers[6]; // 5fc 4hd 3gr 2ez 1fail 0no?
 	int totalPlaycount;
-	int rankingCursor;
 	CSTR lastupdate;
 	int target_ID;
 	int target_number;

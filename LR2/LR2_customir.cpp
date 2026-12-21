@@ -441,6 +441,16 @@ bool CUSTOMIR_MANAGER::IsDisplayIrOnline() const {
 	return (*irIt)->DidLoginSuccessfully();
 }
 
+void CUSTOMIR_MANAGER::SwitchToNextDisplayIr() {
+	auto irIt = std::ranges::find(mModules, mDisplayIr, &CustomIR::Name);
+	if(irIt != mModules.end())
+		irIt++;
+	if(irIt == mModules.end())
+		irIt = mModules.begin();
+	if(irIt != mModules.end())
+		mDisplayIr = (*irIt)->Name();
+}
+
 bool CUSTOMIR_MANAGER::RivalSyncBatch::HasTasks() const {
 	return std::ranges::any_of(providers, [](const RivalSyncProvider& p) { return !p.tasks.empty(); });
 }
@@ -968,7 +978,7 @@ std::optional<openlr2::IRRankResult> CUSTOMIR_MANAGER::RestoreCachedRank(const c
 static std::optional<CUSTOMIR_MANAGER::IRRankResult> ResultIrAsync(std::shared_ptr<CustomIR> ir, IRScoreV1 score) {
 	SendScoreWithBlockingRetry(*ir, score);
 
-	std::optional<CUSTOMIR_MANAGER::IRRankResult> out{{openlr2::IRRankResult{}, score.song.hash}};
+	std::optional<CUSTOMIR_MANAGER::IRRankResult> out{{openlr2::IRRankResult{}, ir->Name(), score.song.hash}};
 	switch (ir->GetResultRank(score.song.hash.c_str(), out->result)) {
 	case openlr2::GetStatus::Ok: return out;
 	case openlr2::GetStatus::Retry:
