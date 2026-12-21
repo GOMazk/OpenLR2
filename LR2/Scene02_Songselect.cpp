@@ -1167,9 +1167,9 @@ std::string KeyLayoutRandomizerImpl::to_string(std::span<const ColumnRandom> lay
 	std::string out;
 	for(auto column : layout)
 		std::visit(overloaded{
-					   [&out](Any v) { out += 'x'; },
-					   [&out](Blue v) { out += 'b'; },
-					   [&out](White v) { out += 'w'; },
+					   [&out](Any /*v*/) { out += 'x'; },
+					   [&out](Blue /*v*/) { out += 'b'; },
+					   [&out](White /*v*/) { out += 'w'; },
 					   [&out](Specific v) { out += std::to_string(v.column); },
 				   },
 				   column);
@@ -1219,9 +1219,9 @@ unsigned int KeyLayoutRandomizerImpl::get_layout(std::span<const ColumnRandom> v
 	for(auto [i, column] : value | std::views::enumerate)
 	{
 		auto visitor = overloaded{
-			[](Any v) -> int { return -1; },
-			[&free_blue](Blue v) -> int { return free_blue.empty() ? 0 : pop(free_blue); },
-			[&free_white](White v) -> int { return free_white.empty() ? 0 : pop(free_white); },
+			[](Any /*v*/) -> int { return -1; },
+			[&free_blue](Blue /*v*/) -> int { return free_blue.empty() ? 0 : pop(free_blue); },
+			[&free_white](White /*v*/) -> int { return free_white.empty() ? 0 : pop(free_white); },
 			[](Specific v) -> int { return v.column; },
 		};
 		auto resolved_column = std::visit(visitor, column);
@@ -1235,7 +1235,7 @@ unsigned int KeyLayoutRandomizerImpl::get_layout(std::span<const ColumnRandom> v
 	for(auto [i, column] : value | std::views::enumerate)
 	{
 		auto visitor = overloaded{
-			[&free_blue, &free_white, &get_random_bool, &gen](Any v) -> int {
+			[&free_blue, &free_white, &get_random_bool, &gen](Any /*v*/) -> int {
 				if(!free_blue.empty() && !free_white.empty())
 					return get_random_bool(gen) ? pop(free_blue) : pop(free_white);
 				if(!free_blue.empty())
@@ -1244,9 +1244,9 @@ unsigned int KeyLayoutRandomizerImpl::get_layout(std::span<const ColumnRandom> v
 					return pop(free_white);
 				return 0;
 			},
-			[](Blue v) -> int { return -1; },
-			[](White v) -> int { return -1; },
-			[](Specific v) -> int { return -1; },
+			[](Blue /*v*/) -> int { return -1; },
+			[](White /*v*/) -> int { return -1; },
+			[](Specific /*v*/) -> int { return -1; },
 		};
 		auto resolved_column = std::visit(visitor, column);
 		if(resolved_column == 0)
