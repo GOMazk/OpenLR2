@@ -50,6 +50,7 @@ public:
 	// \retval "" - Nothing selected as display IR
 	[[nodiscard]] const std::string& GetDisplayIrName() const { return mDisplayIr; };
 	void SwitchToNextDisplayIr();
+	void SwitchToPreviousDisplayIr();
 	// \note Delegates to the display IR
 	// \retval "" - Fail
 	[[nodiscard]] std::string GetWebRankingUrl(const char* songHash) const;

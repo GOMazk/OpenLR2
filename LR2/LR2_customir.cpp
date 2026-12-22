@@ -450,6 +450,16 @@ void CUSTOMIR_MANAGER::SwitchToNextDisplayIr() {
 	if(irIt != mModules.end())
 		mDisplayIr = (*irIt)->Name();
 }
+void CUSTOMIR_MANAGER::SwitchToPreviousDisplayIr() {
+	auto modules = std::views::reverse(mModules);
+	auto irIt = std::ranges::find(modules, mDisplayIr, &CustomIR::Name);
+	if(irIt != modules.end())
+		irIt++;
+	if(irIt == modules.end())
+		irIt = modules.begin();
+	if(irIt != modules.end())
+		mDisplayIr = (*irIt)->Name();
+}
 
 bool CUSTOMIR_MANAGER::RivalSyncBatch::HasTasks() const {
 	return std::ranges::any_of(providers, [](const RivalSyncProvider& p) { return !p.tasks.empty(); });

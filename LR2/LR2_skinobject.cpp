@@ -4093,6 +4093,20 @@ int SetObjectValue_Button(game *g, skstruct *sk, Timer *T, char flag) {
 				}
 				break;
 			}
+			case 410: {
+				int tmp{};
+				isClickSuccess = ButtonByInput(&sk->drBuf, &sk->otherObject[1].src[i], &sk->otherObject[1].dst[i], T, &g->KeyInput, &tmp, -1, 1, g->sSelect.panel);
+				if (isClickSuccess == 2) {
+					if (tmp < 0) {
+						g->net.customIR.SwitchToPreviousDisplayIr();
+					} else {
+						g->net.customIR.SwitchToNextDisplayIr();
+					}
+					SongSelectReloadIrRankings(*g);
+					PlaySound(&g->audio, &g->audio.sysSound.option_change, g->audio.chnKey, -1);
+				}
+				break;
+			}
 			default:
 				continue;
 		}
