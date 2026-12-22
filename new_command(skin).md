@@ -1,5 +1,5 @@
 # New Command(.lr2skin)
-Legacy LR2 command doccumentation.
+Legacy LR2 command documentation.
 
 [English](https://lr2skinhelp.vercel.app/) [日本語](https://right-stick.sub.jp/lr2skinhelp.html)
 ## `#INFORMATION`
@@ -27,9 +27,6 @@ Legacy LR2 command doccumentation.
 Used in SkinSelect
 
 ## dst_option
-### `626`
-
-Imported score displayed
 
 ### `270` (OpenLR2 lift)
 * 260807
@@ -45,6 +42,10 @@ is 1P lanecover enabled
 * 260817
 
 is 2P lanecover enabled
+
+### `626`
+
+Imported score displayed
 
 ## bargraph_type
 ### `48` (from LR2 with Fast/Slow)
@@ -98,7 +99,7 @@ Running notes
 1P random pattern
 
 ### `301` (from LR2HelperG and LR2 with Fast/Slow)
-* REPLACEME after 2026-11-15
+* 261222
 
 .bms #TOTAL
 
@@ -133,6 +134,11 @@ Running notes
 * 251128
 Main BPM
 
+### `331` (div:`2`)
+* 260807
+
+Lift ON/OFF (song select). Same 0/1 pattern as Sudden+ shutter (`46`).
+
 ### `400` (div:`3`)
 * 260710
 scaling filter
@@ -141,11 +147,15 @@ scaling filter
 * 260710
 stretch
 
-### `331` (div:`2`)
-* 260807
+### `402`
+* 261101
+Analog input mode for the currently selected input.
+See text 302.
 
-Lift ON/OFF (song select). Same 0/1 pattern as Sudden+ shutter (`46`).
-
+### `410`
+* REPLACEME after v261222
+Switch to next/previous display CustomIR.
+See text 310.
 
 ## text_st
 ### type:`74`, div:`5`
@@ -164,3 +174,11 @@ stretch
 * 260807
 
 Lift ON/OFF label text (song select).
+
+Analog input for the currently selected input, see button 402 (key config).
+
+### type:`310`
+* 261101
+
+Display CustomIR.
+See button 410.
