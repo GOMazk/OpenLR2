@@ -15,9 +15,9 @@ find_package(PNG REQUIRED)
 find_package(TIFF REQUIRED)
 find_package(Vorbis CONFIG REQUIRED)
 find_package(ZLIB REQUIRED)
-find_package(unofficial-theora CONFIG REQUIRED)
 find_package(ixwebsocket CONFIG REQUIRED)
 find_package(msgpack-cxx CONFIG REQUIRED)
+find_package(unofficial-theora CONFIG REQUIRED)
 
 add_library(SQLite STATIC dep/sqlite/sqlite3.c)
 target_include_directories(SQLite PUBLIC dep/sqlite)
@@ -265,13 +265,11 @@ add_library(
     LR2/En_timer.cpp
     LR2/En_value.cpp
     LR2/En_xml.cpp
+    LR2/LR2_arena.cpp
     LR2/LR2_audio.cpp
     LR2/LR2_bmsload.cpp
     LR2/LR2_configsave.cpp
     LR2/LR2_customir.cpp
-    LR2/LR2_arena.cpp
-    LR2/arena_lan_net.cpp
-    LR2/arena_lan_client.cpp
     LR2/LR2_gameloop.cpp
     LR2/LR2_ghost.cpp
     LR2/LR2_ir.cpp
@@ -296,11 +294,12 @@ add_library(
     LR2/Scene10_Po4decide.cpp
     LR2/Scene11_Po4select.cpp
     LR2/Scene13_Courseresult.cpp
+    LR2/arena_lan_client.cpp
+    LR2/arena_lan_net.cpp
     LR2/strclass.cpp
 )
 set_target_properties(OpenLR2Lib PROPERTIES CXX_STANDARD 23)
 target_include_directories(OpenLR2Lib PUBLIC dep)
-target_compile_definitions(OpenLR2Lib PUBLIC MSGPACK_NO_BOOST)
 target_link_libraries(
     OpenLR2Lib
     PUBLIC DxLib FMOD SQLite TinyXML md5 ixwebsocket::ixwebsocket msgpack-cxx
