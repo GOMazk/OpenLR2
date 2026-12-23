@@ -756,7 +756,10 @@ int SaveResult(game *g, sqlite3* sql) {
 					bms.mybest.IRranking = g->net.rankingData.myRanking;
 					bms.mybest.IRplayercount = g->net.rankingData.rankingCount;
 					if (g->net.rankingData.rankingCount > 0) {
-						bms.mybest.IRclearRate = (g->net.rankingData.rankingCount + g->net.rankingData.clearPlayers[1] - g->net.rankingData.clearPlayers[0]) / g->net.rankingData.rankingCount;
+						bms.mybest.IRclearRate =
+							static_cast<double>(g->net.rankingData.rankingCount + g->net.rankingData.clearPlayers[1]
+												- g->net.rankingData.clearPlayers[0])
+							/ g->net.rankingData.rankingCount;
 					}
 				}
 			}
@@ -1090,7 +1093,11 @@ int SaveResult(game *g, sqlite3* sql) {
 								g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRranking = g->net.rankingData.myRanking;
 								g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRplayercount = g->net.rankingData.rankingCount;
 								if (g->net.rankingData.rankingCount > 0) {
-									g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRclearRate = (g->net.rankingData.rankingCount + g->net.rankingData.clearPlayers[1] - g->net.rankingData.clearPlayers[0]) / g->net.rankingData.rankingCount;
+									g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRclearRate =
+										static_cast<double>(g->net.rankingData.rankingCount
+															+ g->net.rankingData.clearPlayers[1]
+															- g->net.rankingData.clearPlayers[0])
+										/ g->net.rankingData.rankingCount;
 								}
 							}
 						}
@@ -1137,7 +1144,11 @@ int SaveResult(game *g, sqlite3* sql) {
 								g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRranking = g->net.rankingData.myRanking;
 								g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRplayercount = g->net.rankingData.rankingCount;
 								if (g->net.rankingData.rankingCount > 0) {
-									g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRclearRate = (g->net.rankingData.rankingCount + g->net.rankingData.clearPlayers[1] - g->net.rankingData.clearPlayers[0]) / g->net.rankingData.rankingCount;
+									g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRclearRate =
+										static_cast<double>(g->net.rankingData.rankingCount
+															+ g->net.rankingData.clearPlayers[1]
+															- g->net.rankingData.clearPlayers[0])
+										/ g->net.rankingData.rankingCount;
 								}
 							}
 						}

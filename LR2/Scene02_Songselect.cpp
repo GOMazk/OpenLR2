@@ -1791,13 +1791,19 @@ static void ThreadProc_RankingAutoUpdate(game* g) {
 		if (g->net.rankingData.rankingCount > 0 && hash.isSame(g->sSelect.bmsList[g->sSelect.cur_song].hash)) {
 			g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRranking = g->net.rankingData.myRanking;
 			g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRplayercount = g->net.rankingData.rankingCount;
-			g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRclearRate = (g->net.rankingData.clearPlayers[2] + g->net.rankingData.clearPlayers[3] + g->net.rankingData.clearPlayers[4] + g->net.rankingData.clearPlayers[5]) * 100 / g->net.rankingData.rankingCount;
+			g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRclearRate =
+				static_cast<double>(g->net.rankingData.clearPlayers[2] + g->net.rankingData.clearPlayers[3]
+									+ g->net.rankingData.clearPlayers[4] + g->net.rankingData.clearPlayers[5])
+				* 100 / g->net.rankingData.rankingCount;
 			g->net.IRstatus = 2;
 			SetObjectStrings_SongSelect(g);
 			if (g->sSelect.stack_query[g->sSelect.cur].findStrPos("__RIVAL__") >= 0) {
 				g->sSelect.bmsList[g->sSelect.cur_song].rivalRecord.IRranking = g->net.rankingData.rivalRanking;
 				g->sSelect.bmsList[g->sSelect.cur_song].rivalRecord.IRplayercount = g->net.rankingData.rankingCount;
-				g->sSelect.bmsList[g->sSelect.cur_song].rivalRecord.IRclearRate = (g->net.rankingData.clearPlayers[3]*2 + g->net.rankingData.clearPlayers[4] + g->net.rankingData.clearPlayers[5]) * 100 / g->net.rankingData.rankingCount; // TOFIX:
+				g->sSelect.bmsList[g->sSelect.cur_song].rivalRecord.IRclearRate =
+					static_cast<double>(g->net.rankingData.clearPlayers[3] * 2 + g->net.rankingData.clearPlayers[4]
+										+ g->net.rankingData.clearPlayers[5])
+					* 100 / g->net.rankingData.rankingCount; // TOFIX:
 			}
 		}
 		else {
@@ -1866,12 +1872,18 @@ static void ThreadProc_RankingAutoUpdate(game* g) {
 				g->net.IRstatus = 2;
 				g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRranking = g->net.rankingData.myRanking;
 				g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRplayercount = g->net.rankingData.rankingCount;
-				g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRclearRate = (g->net.rankingData.clearPlayers[2] + g->net.rankingData.clearPlayers[3] + g->net.rankingData.clearPlayers[4] + g->net.rankingData.clearPlayers[5]) * 100 / g->net.rankingData.rankingCount;
+				g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRclearRate =
+					static_cast<double>(g->net.rankingData.clearPlayers[2] + g->net.rankingData.clearPlayers[3]
+										+ g->net.rankingData.clearPlayers[4] + g->net.rankingData.clearPlayers[5])
+					* 100 / g->net.rankingData.rankingCount;
 
 				if (g->sSelect.stack_query[g->sSelect.cur].findStrPos("__RIVAL__") > 0) {
 					g->sSelect.bmsList[g->sSelect.cur_song].rivalRecord.IRranking = g->net.rankingData.rivalRanking;
 					g->sSelect.bmsList[g->sSelect.cur_song].rivalRecord.IRplayercount = g->net.rankingData.rankingCount;
-					g->sSelect.bmsList[g->sSelect.cur_song].rivalRecord.IRclearRate = (g->net.rankingData.clearPlayers[2] + g->net.rankingData.clearPlayers[3] + g->net.rankingData.clearPlayers[4] + g->net.rankingData.clearPlayers[5]) * 100 / g->net.rankingData.rankingCount;
+					g->sSelect.bmsList[g->sSelect.cur_song].rivalRecord.IRclearRate =
+						static_cast<double>(g->net.rankingData.clearPlayers[2] + g->net.rankingData.clearPlayers[3]
+											+ g->net.rankingData.clearPlayers[4] + g->net.rankingData.clearPlayers[5])
+						* 100 / g->net.rankingData.rankingCount;
 				}
 			}
 		}

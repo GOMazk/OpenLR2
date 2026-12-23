@@ -640,7 +640,7 @@ struct STATUS {
 	int op_history{};
 	int op_best{};
 	int IRranking{};
-	int IRclearRate{};
+	double IRclearRate{};
 	int IRplayercount{};
 	char IRthreadEnd{};
 	int complete{};
