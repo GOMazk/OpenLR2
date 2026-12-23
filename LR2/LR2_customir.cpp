@@ -1077,10 +1077,13 @@ void openlr2::fill_status_from_ranking(const RANKING& rd, bool fail_in_clear_rat
 	} else {
 		if (fail_in_clear_rate) {
 			// fail%???? why is it inverted
-			best.IRclearRate = (rd.rankingCount + rd.clearPlayers[1] - rd.clearPlayers[0]) / rd.rankingCount;
+			best.IRclearRate =
+				static_cast<double>(rd.rankingCount + rd.clearPlayers[1] - rd.clearPlayers[0]) / rd.rankingCount;
 		} else {
 			// clear%
-			best.IRclearRate = (rd.clearPlayers[2] + rd.clearPlayers[3] + rd.clearPlayers[4] + rd.clearPlayers[5]) * 100 / rd.rankingCount;
+			best.IRclearRate =
+				static_cast<double>(rd.clearPlayers[2] + rd.clearPlayers[3] + rd.clearPlayers[4] + rd.clearPlayers[5])
+				* 100 / rd.rankingCount;
 		}
 	}
 }
