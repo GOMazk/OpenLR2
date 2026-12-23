@@ -302,7 +302,7 @@ set_target_properties(OpenLR2Lib PROPERTIES CXX_STANDARD 23)
 target_include_directories(OpenLR2Lib PUBLIC dep)
 target_link_libraries(
     OpenLR2Lib
-    PUBLIC DxLib FMOD SQLite TinyXML md5 ixwebsocket::ixwebsocket msgpack-cxx
+    PUBLIC DxLib FMOD SQLite TinyXML ixwebsocket::ixwebsocket md5 msgpack-cxx
 )
 
 if(WIN32)
