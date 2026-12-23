@@ -9,7 +9,7 @@
 
 int ProcB_Result(game *g, sqlite3 *sql) {
 	if(g->gameplay.replay.status != 2) {
-		openlr2::arena::OnResult(g);
+		openlr2::arena::OnResult(*g);
 		g->net.customIR.BeginResultIr(*g, sql, 0, g->gameplay.p1Score.EncodeGhostData().body);
 	}
 

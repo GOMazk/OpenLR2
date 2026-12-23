@@ -475,18 +475,25 @@ int main(int argc, char** argv) {
 	if (test_mode) {
 		run_tests_or_die();
 		for (int i = 0; i < 2; ++i) {
-			openlr2::arena::Init(&gs);
+			openlr2::arena::Init(gs);
 			ASSERT_TRUE(gs.arena != nullptr);
-			ASSERT_TRUE(!openlr2::arena::IsConnected(&gs));
-			ASSERT_TRUE(!openlr2::arena::HasMatchAbort(&gs));
-			ASSERT_TRUE(openlr2::arena::OnLoadingCompleteWaitReady(&gs, {}));
-			ASSERT_TRUE(!openlr2::arena::ConsumeMatchAbort(&gs));
+			openlr2::arena::Toast(*gs.arena, openlr2::arena::ToastKind::Info, std::string_view("test suffix", 4));
+			ASSERT_EQ(gs.arena->toast.text, std::string_view("test"));
+			ASSERT_TRUE(!openlr2::arena::IsConnected(*gs.arena));
+			ASSERT_TRUE(!openlr2::arena::HasMatchAbort(*gs.arena));
+			ASSERT_TRUE(openlr2::arena::OnLoadingCompleteWaitReady(*gs.arena, {}));
+			std::stop_source cancelled;
+			cancelled.request_stop();
+			gs.arena->roundSelected = true;
+			ASSERT_TRUE(!openlr2::arena::OnLoadingCompleteWaitReady(*gs.arena, cancelled.get_token()));
+			ASSERT_TRUE(!gs.arena->waitingReady.load());
+			ASSERT_TRUE(!openlr2::arena::ConsumeMatchAbort(*gs.arena));
 			gs.playThread = std::jthread([](std::stop_token stop) {
 				while (!stop.stop_requested()) std::this_thread::yield();
 			});
 			StopPlayThread(&gs);
 			ASSERT_TRUE(!gs.playThread.joinable());
-			openlr2::arena::Shutdown(&gs);
+			openlr2::arena::Shutdown(gs);
 			ASSERT_TRUE(gs.arena == nullptr);
 		}
 		ErrorLogAdd("tests passed\n");
@@ -630,7 +637,7 @@ int main(int argc, char** argv) {
 		std::filesystem::path path(fs::make_preferred("LR2files/CustomIRs").data());
 		std::filesystem::create_directories(path, ec);
 		gs.net.customIR.Initialize(path, gs.config.network.displayIr.body ? gs.config.network.displayIr.body : "");
-		openlr2::arena::Init(&gs, nullptr);
+		openlr2::arena::Init(gs, nullptr);
 	}
 	auto ellipsis = [](size_t i, size_t count, size_t slow_down_factor) { return std::string((i / slow_down_factor % count) + 1, '.'); };
 	auto getLoginResultMessage = [](bool good) { return good ? "Logged in" : "Failed to log in"; };
@@ -725,7 +732,7 @@ int main(int argc, char** argv) {
 			SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_URI,
 			nullptr);
 	LoadLR2CustomFolder(sql3, &gs.config.jukebox, pathScoreDB, gs.is_starter, gs.cmd_directplay, gs.net.customIR);
-	openlr2::arena::SetSongDb(&gs, sql3);
+	openlr2::arena::SetSongDb(*gs.arena, sql3);
 	if (gs.cmd_directplay == false) {
 		if (loadingGrHandle > 0) {
 			DrawExtendGraph(0, 0, resX, resY, loadingGrHandle, 0);
@@ -820,7 +827,7 @@ int main(int argc, char** argv) {
 	gs.skstruct.skinMD5.fillzero();
 	gs.skstruct.skinMD5.resize2(34);
 	if(AllocDrawingBuffer(&gs.skstruct.drBuf) == -1){
-		openlr2::arena::Shutdown(&gs);
+		openlr2::arena::Shutdown(gs);
 		DxLib_End();
 		MessageBoxA(NULL, "スキン描画用のメモリ取得に失敗しました。", "エラー", 0);
 		return -1;
@@ -870,7 +877,7 @@ int main(int argc, char** argv) {
 	gs.skstruct2.skinMD5.fillzero();
 	gs.skstruct2.skinMD5.resize2(34);
 	if (AllocDrawingBuffer(&gs.skstruct2.drBuf) == -1) {
-		openlr2::arena::Shutdown(&gs);
+		openlr2::arena::Shutdown(gs);
 		DxLib_End();
 		MessageBoxA(NULL, "スキン描画用のメモリ取得に失敗しました。", "エラー", 0);
 		return -1;
@@ -1122,7 +1129,7 @@ int main(int argc, char** argv) {
 			//Begin
 			switch (gs.procSelecter) {
 				case SCENE_SELECT:
-					openlr2::arena::OnReturnToMenu(&gs);
+					openlr2::arena::OnReturnToMenu(gs);
 					ProcB_Select(&gs, sql3);
 					ProcS_Select(&gs);
 					break;
@@ -1826,7 +1833,7 @@ int main(int argc, char** argv) {
 
 			if (GetWaitVSyncFlag()) SetWaitVSyncFlag(0); //TEST
 
-			openlr2::arena::TickUi(&gs);
+			openlr2::arena::TickUi(gs);
 			ScreenFlip(); //DXlib Vsync works on here
 			GetTimeWrap();
 
@@ -1953,7 +1960,7 @@ int main(int argc, char** argv) {
 	gs.procSelecter = 0;
 	gs.gameplay.previewStatus = 0;
 	gs.net.WS_clean();
-	openlr2::arena::Shutdown(&gs);
+	openlr2::arena::Shutdown(gs);
 	DxLib_End();
 	SQL_Run("COMMIT", sql3);
 	SQL_Run("DETACH rivaldb", sql3);

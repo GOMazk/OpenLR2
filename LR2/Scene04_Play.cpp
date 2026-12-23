@@ -244,7 +244,7 @@ int ApplyJudgeNote(int judge, game *g, int _player, int lane, Timer *T, char isR
 		g->gameplay.player[PLAYER_1].combo_song_draw = g->gameplay.player[PLAYER_1].now_combo;
 		g->gameplay.player[PLAYER_1].combo_draw = g->gameplay.player[PLAYER_1].now_combo_course;
 		SetTimeLapse(46, T);
-		openlr2::arena::OnScoreSnapshot(g, false);
+		openlr2::arena::OnScoreSnapshot(*g, false);
 		return 1;
 	}
 	if (_player == 1 && lane >= 10) {
@@ -254,7 +254,7 @@ int ApplyJudgeNote(int judge, game *g, int _player, int lane, Timer *T, char isR
 		SetTimeLapse(47, T);
 	}
 	if (_player == 0) {
-		openlr2::arena::OnScoreSnapshot(g, false);
+		openlr2::arena::OnScoreSnapshot(*g, false);
 	}
 	return 1;
 }
@@ -1159,7 +1159,7 @@ int ProcNoteOnTiming(game *g, int lane, int keypress, int timing, int player) {
 static void QuickRestart(game& game, bool newRandom) {
 	game.procPhase = 0;
 	game.procSelecter = SCENE_PLAY;
-	game.gameplay.flag_retry = (newRandom || openlr2::arena::IsConnected(&game)) ? 0 : 1;
+	game.gameplay.flag_retry = (newRandom || openlr2::arena::IsConnected(*game.arena)) ? 0 : 1;
 	game.gameplay.randomseed = newRandom ? 0 : game.gameplay.randomseed;
 
 	if (game.gameplay.flag_retry == 0) ReleaseBGA(&game); // ugly place for this
@@ -1167,7 +1167,7 @@ static void QuickRestart(game& game, bool newRandom) {
 }
 
 int ProcI_Play(game *g) {
-	if (openlr2::arena::ConsumeMatchAbort(g)) {
+	if (openlr2::arena::ConsumeMatchAbort(*g->arena)) {
 		g->gameplay.flag_closingPhase = 1;
 		StopPlayThread(g);
 		g->procSelecter = SCENE_SELECT;
@@ -1206,6 +1206,7 @@ int ProcI_Play(game *g) {
 		&& g->procPhase == 1){
 		SetTimeLapse(2, &g->timer1);
 		g->procPhase = 2;
+		g->playThread.request_stop();
 		g->gameplay.flag_closingPhase = 1;
 		return 1;
 	}
@@ -1736,11 +1737,12 @@ void StopPlayThread(game* g) {
 
 static void ProcGameThread(std::stop_token stop, game* g) {
 
+	std::stop_callback closing(stop, [g] { g->gameplay.flag_closingPhase = 1; });
 	g->gameplay.flag_threadExist = 1;
 	
 	while (g->procPhase == 0) {
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
-		if (stop.stop_requested() || g->gameplay.flag_closingPhase) {
+		if (stop.stop_requested()) {
 			g->gameplay.flag_threadExist = 0;
 			return;
 		}
@@ -1754,7 +1756,7 @@ static void ProcGameThread(std::stop_token stop, game* g) {
 
 	while (GetTimeLapse(0, &g->timer1) < g->skstruct.loadstart + g->skstruct.loadend) {
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
-		if (stop.stop_requested() || g->gameplay.flag_closingPhase) {
+		if (stop.stop_requested()) {
 			g->gameplay.flag_threadExist = 0;
 			return;
 		}
@@ -1768,13 +1770,13 @@ static void ProcGameThread(std::stop_token stop, game* g) {
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
 		ReactInput(g);
-		if (stop.stop_requested() || g->gameplay.flag_closingPhase) {
+		if (stop.stop_requested()) {
 			g->gameplay.flag_threadExist = 0;
 			return;
 		}
 	}
 
-	if (!openlr2::arena::OnLoadingCompleteWaitReady(g, stop) || stop.stop_requested() || g->gameplay.flag_closingPhase) {
+	if (!openlr2::arena::OnLoadingCompleteWaitReady(*g->arena, stop) || stop.stop_requested()) {
 		g->gameplay.flag_threadExist = 0;
 		return;
 	}
@@ -2107,17 +2109,17 @@ int ProcS_Play(game *g, sqlite3* sql) {
 			scratchside = g->skstruct.scratchside_1 + g->skstruct.scratchside_2 * 2;
 		}
 
-		if (const int arenaSeed = openlr2::arena::TakeForcedRandomSeed(g); arenaSeed != 0) {
+		if (const int arenaSeed = openlr2::arena::TakeForcedRandomSeed(*g->arena); arenaSeed != 0) {
 			g->gameplay.randomseed = arenaSeed;
 		}
 		{
-			const std::string arenaTitle = openlr2::arena::FormatChartDisplayTitle(g);
-			const std::string arenaArtist = openlr2::arena::FormatChartDisplayArtist(g);
+			const std::string arenaTitle = openlr2::arena::FormatChartDisplayTitle(*g);
+			const std::string arenaArtist = openlr2::arena::FormatChartDisplayArtist(*g);
 			openlr2::arena::OnChartSelected(
-				g,
+				*g,
 				md5.body ? md5.body : "",
-				arenaTitle.c_str(),
-				arenaArtist.c_str(),
+				arenaTitle,
+				arenaArtist,
 				static_cast<unsigned>(g->config.play.random[PLAYER_1]),
 				static_cast<unsigned>(g->config.play.gaugeType[PLAYER_1])
 			);
@@ -2291,7 +2293,7 @@ int ProcS_Play(game *g, sqlite3* sql) {
 	}
 
 	SetObjectString(1, g->gameplay.targetScore.name, g->txtStruct.objectStr);
-	if (!openlr2::arena::HasMatchAbort(g)) g->playThread = std::jthread(ProcGameThread, g);
+	if (!openlr2::arena::HasMatchAbort(*g->arena)) g->playThread = std::jthread(ProcGameThread, g);
 	return 1;
 }
 
