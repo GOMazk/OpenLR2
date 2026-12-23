@@ -144,13 +144,13 @@ std::string LanClient::UrlEncode(const char* s) {
 }
 
 bool LanClient::Connect(
-	const char* host,
+	std::string_view host,
 	unsigned short port,
-	const char* username,
+	std::string_view username,
 	const char* roomId
 ) {
 	Disconnect();
-	if (host == nullptr || host[0] == '\0' || username == nullptr || username[0] == '\0') {
+	if (host.empty() || username.empty()) {
 		return false;
 	}
 	if (port == 0) port = 2222;
@@ -258,18 +258,18 @@ void LanClient::PollInto(openlr2::ArenaRoomState& out) {
 
 void LanClient::SendSelectedChart(
 	int randomSeed,
-	const char* hash,
-	const char* title,
-	const char* artist,
+	std::string_view hash,
+	std::string_view title,
+	std::string_view artist,
 	unsigned option,
 	unsigned gauge,
 	bool itemModeEnabled
 ) {
 	SelectedBmsMessage msg{};
 	msg.randomSeed = randomSeed;
-	msg.hash = hash ? hash : "";
-	msg.title = title ? title : "";
-	msg.artist = artist ? artist : "";
+	msg.hash = hash;
+	msg.title = title;
+	msg.artist = artist;
 	msg.option = option;
 	msg.gauge = gauge;
 	msg.itemModeEnabled = itemModeEnabled;

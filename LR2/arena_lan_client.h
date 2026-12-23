@@ -8,6 +8,7 @@
 #include <atomic>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -32,9 +33,9 @@ public:
 	 * port 0 => 2222. roomId nullable.
 	 */
 	bool Connect(
-		const char* host,
+		std::string_view host,
 		unsigned short port,
-		const char* username,
+		std::string_view username,
 		const char* roomId
 	);
 	void Disconnect();
@@ -48,9 +49,9 @@ public:
 
 	void SendSelectedChart(
 		int randomSeed,
-		const char* hash,
-		const char* title,
-		const char* artist,
+		std::string_view hash,
+		std::string_view title,
+		std::string_view artist,
 		unsigned option,
 		unsigned gauge,
 		bool itemModeEnabled

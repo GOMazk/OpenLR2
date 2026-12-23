@@ -1,5 +1,7 @@
 #pragma once
 
+#include "arena_session.h"
+
 #include <array>
 #include <atomic>
 #include <future>
@@ -1666,16 +1668,9 @@ struct NETWORK {
 	int MakeIRsendScoreThread(std::string ghostString);
 };
 
-namespace openlr2::arena {
-struct Session;
-struct SessionDeleter {
-	void operator()(Session*) const;
-};
-}
-
 struct game {
 	std::jthread playThread;
-	std::unique_ptr<openlr2::arena::Session, openlr2::arena::SessionDeleter> arena;
+	std::unique_ptr<openlr2::arena::Session> arena;
 	struct ConfigStruct config;
 	struct SONGSELECT sSelect;
 	struct skstruct skstruct {};
