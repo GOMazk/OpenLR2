@@ -11,6 +11,7 @@
 #include <array>
 #include <chrono>
 #include <cstring>
+#include <expected>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -27,6 +28,8 @@
 #ifdef _WIN32
 #include <libloaderapi.h>
 #include <wtypes.h>
+
+#include <system_error>
 #else
 #include <dlfcn.h>
 #endif // _WIN32
@@ -47,14 +50,22 @@ constexpr auto&& ARCH = ".x86";
 
 #if _WIN32
 constexpr auto&& DLL = ".dll";
+static std::expected<HMODULE, std::string> MyLoadLibrary(const std::filesystem::path& fp) {
+	HMODULE out = LoadLibraryW(fp.c_str());
+	if (out == nullptr) {
+		const DWORD error = GetLastError();
+		return std::unexpected(std::format("LoadLibrary error: {}", std::system_category().message(error)));
+	}
+	return out;
+}
 #else
 constexpr auto&& DLL = ".so";
 using HMODULE = void*;
-static HMODULE LoadLibrary(const char* fp) {
-	HMODULE out = dlopen(fp, RTLD_NOW);
+static std::expected<HMODULE, std::string> MyLoadLibrary(const std::filesystem::path& fp) {
+	HMODULE out = dlopen(fp.string().c_str(), RTLD_NOW);
 	if (out == nullptr) {
 		char* p = dlerror();
-		ErrorLogFmtAdd("dlopen error: %s\n", p);
+		return std::unexpected(std::format("dlopen error: {}", p));
 	}
 	return out;
 }
@@ -100,11 +111,12 @@ CustomIR::CustomIR(const std::filesystem::path& _directory) {
 			ErrorLogFmtAdd("'%s' skipping per invalid file name stem (expected %s)\n", s.c_str(), ARCH);
 			continue;
 		}
-		mDllHandle.reset(LoadLibrary(file.path().string().c_str()));
-		if (mDllHandle == nullptr) {
-			ErrorLogFmtAdd("'%s' LoadLibrary failed\n", filename.c_str());
+		auto handle = MyLoadLibrary(file);
+		if (!handle) {
+			ErrorLogFmtAdd("'%s' failed to load CustomIR module: %s", filename.c_str(), handle.error().c_str());
 			continue;
 		}
+		mDllHandle.reset(*handle);
 		auto GetMethodTable = reinterpret_cast<void (OLR2_IR_API*)(MethodTable&)>(GetProcAddress(mDllHandle.get(), "GetMethodTable"));
 		if (GetMethodTable == nullptr) {
 			ErrorLogFmtAdd("'%s' skipping per missing 'GetMethodTable' export\n", filename.c_str());
