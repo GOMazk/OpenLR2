@@ -43,6 +43,7 @@ int Proc_Result(game *g, skstruct *sk, Timer *T) {
 	{
 		if(std::optional<CUSTOMIR_MANAGER::IRRankResult> result = resultFuture.get(); result)
 		{
+			openlr2::add_missing_data(g->sSelect.bmsList[g->sSelect.cur_song].mybest.total_notes, result->result);
 			openlr2::fill_ranking_from_customir(result->result, g->net.rankingData);
 			openlr2::fill_status_from_ranking(g->net.rankingData, false,
 											  g->sSelect.bmsList[g->sSelect.cur_song].mybest);

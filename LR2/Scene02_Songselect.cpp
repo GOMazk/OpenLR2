@@ -2057,9 +2057,9 @@ void SongSelectReloadIrRankings(game& g)
 			{
 				if(auto result = g.net.customIR.RestoreCachedRank(cur.hash); result)
 				{
+					openlr2::add_missing_data(cur.mybest.total_notes, *result);
 					openlr2::fill_ranking_from_customir(*result, g.net.rankingData);
-					openlr2::fill_status_from_ranking(g.net.rankingData, false,
-													  g.sSelect.bmsList[g.sSelect.cur_song].mybest);
+					openlr2::fill_status_from_ranking(g.net.rankingData, false, cur.mybest);
 					// Force 'IR READY' so that we can open the leader boards.
 					// TODO: re-write ThreadProc_RankingAutoUpdate with CustomIR in mind so that we can
 					// request fresh leaderboards.
@@ -2833,6 +2833,7 @@ int ProcI_Select(game *g, sqlite3 *sql) {
 			   && result->songmd5 == g->sSelect.bmsList[g->sSelect.cur_song].hash.body)
 			{
 				g->net.WaitForRankingHandle();
+				openlr2::add_missing_data(g->sSelect.bmsList[g->sSelect.cur_song].mybest.total_notes, result->result);
 				openlr2::fill_ranking_from_customir(result->result, g->net.rankingData);
 				openlr2::fill_status_from_ranking(g->net.rankingData, false,
 												  g->sSelect.bmsList[g->sSelect.cur_song].mybest);

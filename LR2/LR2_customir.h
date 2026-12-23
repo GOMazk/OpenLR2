@@ -99,6 +99,7 @@ private:
 };
 
 namespace openlr2 {
+void add_missing_data(int note_count, openlr2::IRRankResult& out);
 void fill_ranking_from_customir(const openlr2::IRRankResult& result, RANKING& rd);
 // \param fail_in_clear_rate - invert IRclearRate to indicate fail rate instead. 'true' when called from result. LR2 wtf.
 void fill_status_from_ranking(const RANKING& rd, bool fail_in_clear_rate, STATUS& best);

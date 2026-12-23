@@ -199,7 +199,9 @@ struct IRRankPlayer {
 	int id{}; // Numeric ID of the user
 	int playcount{};
 	Lamp clear{};
-	int notes{}; // Amount of notes in the chart (TODO: allow 0 for such case?) or chart variation if the chart is affected by #RANDOM
+	// Amount of notes in the chart or the chart variation if the chart is affected by #RANDOM.
+	// Can be '0', then OpenLR2 will replace it with known note count, assuming there is no #RANDOM.
+	int notes{};
 	int maxcombo{};
 	int pg{};
 	int gr{};

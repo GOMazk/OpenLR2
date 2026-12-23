@@ -1019,6 +1019,14 @@ void CUSTOMIR_MANAGER::BeginResultIr(game& game, sqlite3* sql, int player, std::
 	mResultIrFuture = std::async(std::launch::async, &ResultIrAsync, *irIt, scoreV1);
 }
 
+void openlr2::add_missing_data(int note_count, openlr2::IRRankResult &out) {
+	for (openlr2::IRRankPlayer& v : out.ranking) {
+		if (v.notes == 0) {
+			v.notes = note_count;
+		}
+	}
+}
+
 static void fill_ranking_player_from_customir(RANKINGPLAYER& dest, const openlr2::IRRankPlayer& src, int ranking) {
 	dest.name = src.name.c_str();
 	dest.comment = src.comment.c_str();
