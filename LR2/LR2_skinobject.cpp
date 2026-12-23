@@ -1,14 +1,16 @@
 ﻿#include "LR2_skinobject.h"
+
+#include <DxLib.h>
+
 #include "Engine.h"
-#include "LR2_skindraw.h"
-#include "LR2_replay.h"
 #include "LR2_audio.h"
 #include "LR2_configsave.h"
-#include "LR2_statplay.h"
+#include "LR2_replay.h"
 #include "LR2_scene.h"
+#include "LR2_skindraw.h"
+#include "LR2_statplay.h"
 #include "Scenes.h"
 #include "filesystem.h"
-#include <DxLib.h>
 
 #ifndef _WIN32
 #include "En_dxlibstub.h"
@@ -2227,11 +2229,13 @@ uint SetObjectValue_Num(game *g, int op) {
 			//293 is same 180
 		case 294: //TOFIX : IR clear rate
 			break;
-		case 301: return g->gameplay.totalForDisplay[PLAYER_1]; // Extension: LR2HelperG and fast-slow #TOTAL
 		case 295: return g->gameplay.randomLayoutForDisplay[PLAYER_1]; // Extension: LR2OOL SP and DP 1P random
+		case 301: return g->gameplay.totalForDisplay[PLAYER_1];		   // Extension: LR2HelperG and fast-slow #TOTAL
 		case 418: return g->gameplay.randomLayoutForDisplay[PLAYER_2]; // Extension: LR2OOL DP 2P random
-		case 421: return g->config.play.liftv[PLAYER_1]; // Extension: OpenLR2 lift
-		case 422: return (g->config.play.battle == OPTION_BATTLE_BATTLE) ? g->config.play.liftv[PLAYER_2] : g->config.play.liftv[PLAYER_1]; // Extension: OpenLR2 lift
+		case 421: return g->config.play.liftv[PLAYER_1]; // Extension: OpenLR2 lift // FIXME: LR2OOL collision
+		case 422:										 // Extension: OpenLR2 lift // FIXME: LR2OOL collision
+			return (g->config.play.battle == OPTION_BATTLE_BATTLE) ? g->config.play.liftv[PLAYER_2]
+																   : g->config.play.liftv[PLAYER_1];
 	}
 	return 0;
 }
