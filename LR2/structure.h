@@ -1552,7 +1552,6 @@ struct gameplay {
 	int scratchSide;
 	int timetick;
 	char flag_gameinput;
-	std::atomic<char> flag_threadDoingProcGame{};
 	char flag_longsound;
 	char flag_0note;
 	float nabeatsu_x;

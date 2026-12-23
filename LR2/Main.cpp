@@ -857,7 +857,6 @@ int main(int argc, char** argv) {
 	gs.gameplay.courseType = -1;
 	gs.gameplay.courseStageNow = 0;
 	gs.gameplay.timetick = GetTimeWrap();
-	gs.gameplay.flag_threadDoingProcGame = 0;
 	InitSkin(&gs.skstruct, 0, 0);
 	gs.skstruct.fontname.assign(&gs.config.skin.fontname);
 	for (int i = 0; i < SLOTS; i++) gs.gameplay.keysound->load = 0;
