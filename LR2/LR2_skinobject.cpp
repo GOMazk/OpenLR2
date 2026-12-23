@@ -2,6 +2,9 @@
 
 #include <DxLib.h>
 
+#include <cmath>
+#include <cstdlib>
+
 #include "Engine.h"
 #include "LR2_audio.h"
 #include "LR2_configsave.h"
@@ -15,6 +18,13 @@
 #ifndef _WIN32
 #include "En_dxlibstub.h"
 #endif // _WIN32
+
+// aka fractional part aka after the dot part
+static int DecimalPart(double n)
+{
+	double integralPart;
+	return static_cast<int>(std::abs(std::modf(n, &integralPart)) * 100);
+}
 
 //  _mRet __mRet : return ret, ret : return !ret
 bool GetOptionFlag_dst(game *gs, int option) {
@@ -2135,10 +2145,43 @@ uint SetObjectValue_Num(game *g, int op) {
 				return (g->net.rankingData.clearPlayers[5] * 100) / g->net.rankingData.rankingCount;
 			}
 			break;
+		case 234: // Extension: beatoraja
+			if (g->net.rankingData.rankingCount != 0) {
+				return DecimalPart(static_cast<double>(g->net.rankingData.clearPlayers[1] * 100)
+								   / g->net.rankingData.rankingCount);
+			}
+			break;
+		case 235: // Extension: beatoraja
+			if (g->net.rankingData.rankingCount != 0) {
+				return DecimalPart(static_cast<double>(g->net.rankingData.clearPlayers[2] * 100)
+								   / g->net.rankingData.rankingCount);
+			}
+			break;
+		case 236: // Extension: beatoraja
+			if (g->net.rankingData.rankingCount != 0) {
+				return DecimalPart(static_cast<double>(g->net.rankingData.clearPlayers[3] * 100)
+								   / g->net.rankingData.rankingCount);
+			}
+			break;
+		case 237: // Extension: beatoraja
+			if (g->net.rankingData.rankingCount != 0) {
+				return DecimalPart(static_cast<double>(g->net.rankingData.clearPlayers[4] * 100)
+								   / g->net.rankingData.rankingCount);
+			}
+			break;
+		case 238: // Extension: beatoraja
+			if (g->net.rankingData.rankingCount != 0) {
+				return DecimalPart(static_cast<double>(g->net.rankingData.clearPlayers[5] * 100)
+								   / g->net.rankingData.rankingCount);
+			}
+			break;
 
 		case 220:
 			if (g->net.IRstatus != 3) return  -1;
 			return (g->net.waitTime - GetTimeLapse(177, &g->timer1)) / 1000.0;
+
+		case 241: // Extension: beatoraja
+			return DecimalPart(songData.mybest.IRclearRate);
 
 		case 250:
 			return songData.courseLevel[0];
@@ -2231,11 +2274,40 @@ uint SetObjectValue_Num(game *g, int op) {
 			break;
 		case 295: return g->gameplay.randomLayoutForDisplay[PLAYER_1]; // Extension: LR2OOL SP and DP 1P random
 		case 301: return g->gameplay.totalForDisplay[PLAYER_1];		   // Extension: LR2HelperG and fast-slow #TOTAL
+		case 405:													   // Extension: LR2OOL (select only for now)
+			if (mybest.total_notes)
+				return DecimalPart(static_cast<double>(mybest.stat_pgreat * 100) / mybest.total_notes);
+			break;
+		case 407: // Extension: LR2OOL (select only for now)
+			if (mybest.total_notes)
+				return DecimalPart(static_cast<double>(mybest.stat_great * 100) / mybest.total_notes);
+			break;
+		case 409: // Extension: LR2OOL (select only for now)
+			if (mybest.total_notes)
+				return DecimalPart(static_cast<double>(mybest.stat_good * 100) / mybest.total_notes);
+			break;
+		case 411: // Extension: LR2OOL (select only for now)
+			if (mybest.total_notes)
+				return DecimalPart(static_cast<double>(mybest.stat_bad * 100) / mybest.total_notes);
+			break;
+		case 413: // Extension: LR2OOL (select only for now)
+			if (mybest.total_notes)
+				return DecimalPart(static_cast<double>(mybest.stat_poor * 100) / mybest.total_notes);
+			break;
 		case 418: return g->gameplay.randomLayoutForDisplay[PLAYER_2]; // Extension: LR2OOL DP 2P random
 		case 421: return g->config.play.liftv[PLAYER_1]; // Extension: OpenLR2 lift // FIXME: LR2OOL collision
 		case 422:										 // Extension: OpenLR2 lift // FIXME: LR2OOL collision
 			return (g->config.play.battle == OPTION_BATTLE_BATTLE) ? g->config.play.liftv[PLAYER_2]
 																   : g->config.play.liftv[PLAYER_1];
+		case 429: // Extension: LR2OOL rate
+			if (mybest.total_notes)
+				return DecimalPart(static_cast<double>(mybest.stat_exscore * 100) / (mybest.total_notes * 2));
+			break;
+		case 430: // Extension: LR2OOL rival rate
+			if (songData.rivalRecord.total_notes)
+				return DecimalPart(static_cast<double>(songData.rivalRecord.stat_exscore * 100)
+								   / (songData.rivalRecord.total_notes * 2));
+			break;
 	}
 	return 0;
 }
