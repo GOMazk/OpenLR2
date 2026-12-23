@@ -223,12 +223,11 @@ struct IRRankPlayer {
 
 struct IRRankResult {
 	// The leaderboard. Top X players, usually 999.
-	// Must be sorted by exscore.
+	// Must be sorted by exscore in descending order.
 	std::vector<IRRankPlayer> ranking;
 	std::array<int, 6> clearPlayers{};
 	// Seconds since Unix Epoch.
 	// When the data was fetched, can be used to display how fresh the data is.
-	// It's up to the CustomIR module to decide for how long it wants to cache the data.
 	uint64_t lastupdate{};
 	// Current player's position in the leaderboard. Separate parameter since it may be outside of \ref ranking.
 	int myRank{};
