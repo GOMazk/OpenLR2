@@ -92,6 +92,30 @@ Remaining notes
 ### `218` (from LR2 with Fast/Slow)
 Running notes
 
+### `234` (beatoraja)
+* REPLACEME after v261222
+Fractional part of percentage of fail clears
+
+### `235` (beatoraja)
+* REPLACEME after v261222
+Fractional part of percentage of easy clears
+
+### `236` (beatoraja)
+* REPLACEME after v261222
+Fractional part of percentage of groove clears
+
+### `237` (beatoraja)
+* REPLACEME after v261222
+Fractional part of percentage of hard clears
+
+### `238` (beatoraja)
+* REPLACEME after v261222
+Fractional part of percentage of full combo clears
+
+### `241` (beatoraja)
+* REPLACEME after v261222
+Fractional part of chart IR clear rate
+
 ### `295` (from LR2OOL)
 * 251128
 
@@ -101,6 +125,26 @@ Running notes
 * REPLACEME after 2026-11-15
 
 .bms #TOTAL
+
+### `405` (from LR2OOL)
+* REPLACEME after v261222
+Fractional part of PGREAT percentage
+
+### `407` (from LR2OOL)
+* REPLACEME after v261222
+Fractional part of GREAT percentage
+
+### `409` (from LR2OOL)
+* REPLACEME after v261222
+Fractional part of GOOD percentage
+
+### `411` (from LR2OOL)
+* REPLACEME after v261222
+Fractional part of BAD percentage
+
+### `413` (from LR2OOL)
+* REPLACEME after v261222
+Fractional part of POOR percentage
 
 ### `418` (from LR2OOL)
 * 251128
@@ -116,6 +160,14 @@ Running notes
 * 260807
 
 2P lift value (0–100). Drawn only when lift is on.
+
+### `429` (from LR2OOL)
+* REPLACEME after v261222
+Fractional part of exscore rate
+
+### `430` (from LR2OOL)
+* REPLACEME after v261222
+Fractional part of rival exscore rate
 
 ## slider_type
 ### `27` (OpenLR2 lift)
