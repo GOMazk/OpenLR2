@@ -3,6 +3,7 @@
 #include "LR2_statlong.h"
 #include "LR2.h"
 #include "Scene02_Songselect.h" //objstr in CheckMission()
+#include <cmath>
 
 bool CheckScoreSaveConditon(game *g){ //TOFIX : p2_assist == 1 but no battle, doesn't match with actual condition
 	if (g->config.play.battle != OPTION_BATTLE_OFF && g->config.play.battle != OPTION_BATTLE_GBATTLE)	return false;
@@ -499,7 +500,7 @@ int CheckMission(game *g){
 			break;
 		case 29: {
 			const auto& player = g->gameplay.player[PLAYER_1];
-			if (player.totalnotes >= 1000 && player.exscore == (player.totalnotes * 2LL * 8 + 8) / 9) {
+			if (player.totalnotes >= 1000 && player.exscore == std::ceil(player.totalnotes * 2.0 * 8 / 9)) {
 				g->gameplay.playerstat.trial = level + 1;
 			}
 			break;
