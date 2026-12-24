@@ -518,7 +518,6 @@ int main(int argc, char** argv) {
 			test_mode = true;
 		}
 	}
-	gs.config.system.thread = 0;
 	if (test_mode) {
 		run_tests_or_die();
 		ErrorLogAdd("tests passed\n");
@@ -868,7 +867,6 @@ int main(int argc, char** argv) {
 	gs.gameplay.courseType = -1;
 	gs.gameplay.courseStageNow = 0;
 	gs.gameplay.timetick = GetTimeWrap();
-	gs.gameplay.flag_threadDoingProcGame = 0;
 	InitSkin(&gs.skstruct, 0, 0);
 	gs.skstruct.fontname.assign(&gs.config.skin.fontname);
 	for (int i = 0; i < SLOTS; i++) gs.gameplay.keysound->load = 0;
@@ -1266,7 +1264,7 @@ int main(int argc, char** argv) {
 			}
 		}
 		GetTimeWrap();
-		if (gs.procSelecter == SCENE_PLAY && gs.procPhase == 1 && GetTimeLapse(41,&gs.timer1) > 0 && gs.config.system.thread ==0){
+		if (gs.procSelecter == SCENE_PLAY && gs.procPhase == 1 && GetTimeLapse(41,&gs.timer1) > 0){
 			ProcGame(&gs);
 		}
 		GetTimeWrap();
@@ -1514,7 +1512,7 @@ int main(int argc, char** argv) {
 				quake_y = (double)gs.gameplay.earthquake_y;
 			}
 			LRDraw(&gs.skstruct.drBuf, &gs.txtStruct, &gs.sSelect, &gs.skstruct, i, quake_x, quake_y);
-			if (gs.config.system.thread == 0 && gs.gameplay.flag_gameinput != 0) {
+			if (gs.gameplay.flag_gameinput != 0) {
 				//ProcGame(&gs); //why this is here
 			}
 		}
@@ -1528,7 +1526,7 @@ int main(int argc, char** argv) {
 			SetDrawBlendMode(oldMode, oldParam);
 		}
 		//TEST
-		if (gs.config.system.thread == 0 && gs.gameplay.flag_gameinput != 0) {
+		if (gs.gameplay.flag_gameinput != 0) {
 			ProcGame(&gs); //why this is here
 		}
 		//TEST END
@@ -1761,7 +1759,7 @@ int main(int argc, char** argv) {
 
 		GetTimeWrap();
 		if (gs.isSkipDrawTick == 0) {
-			if (gs.gameplay.flag_gameinput != 0 && gs.config.system.thread == 0 && gs.config.system.vsync == 1 && gs.is_recordmode == 0) {
+			if (gs.gameplay.flag_gameinput != 0 && gs.config.system.vsync == 1 && gs.is_recordmode == 0) {
 				const double a = GetFrameLimiterRefreshRate();
 				const double m_lMillisecPerFrame = 1000 / a - 1.0;
 
