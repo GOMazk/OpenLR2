@@ -29,7 +29,7 @@ Use the host PC’s LAN IP for other machines. Full `ws://` / `wss://` URL bases
 
 Username comes from `arena_username`. There is **no room-code input** in MVP — everyone joins the default ArenaEx lobby.
 
-Look for connection and ready messages in the upper-left corner.
+Connection messages appear in the upper-left corner. Notifications are hidden during the play scene, including the ready wait. Their timers resume when you leave the scene.
 
 ## Match flow
 

@@ -7,6 +7,7 @@
 #include <string>
 
 struct sqlite3;
+namespace openlr2 { class Notifications; }
 
 namespace openlr2::arena_lan {
 class LanClient;
@@ -15,12 +16,12 @@ class LanClient;
 namespace openlr2::arena {
 
 struct Session {
-	Session();
+	explicit Session(Notifications& notifications);
 	~Session();
 
 	std::unique_ptr<arena_lan::LanClient> client;
 	int prevInsert{};
-	std::atomic<bool> waitingReady{};
+	Notifications& notifications;
 	std::atomic<const char*> abortReason{};
 	bool roundSelected{}; // Written before starting the play thread.
 	char lanUserInput[128]{};
@@ -40,10 +41,6 @@ struct Session {
 	bool wasConnected{};
 	int cachedChartMaxEx{};
 	int leaveBlockedUntilMs{};
-	struct {
-		std::string text;
-		int expireMs{};
-	} toast;
 };
 
 } // namespace openlr2::arena

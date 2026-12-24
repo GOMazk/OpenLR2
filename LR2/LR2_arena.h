@@ -43,9 +43,6 @@ void OnScoreSnapshot(game& g, bool finalScore);
 void OnReturnToMenu(game& g);
 void OnResult(game& g);
 
-enum class ToastKind { Info, Success, Warning, Error };
-void Toast(Session& session, ToastKind kind, std::string_view message);
-
 [[nodiscard]] int BestOpponentEx(game& g);
 
 } // namespace openlr2::arena
