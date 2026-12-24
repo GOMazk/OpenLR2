@@ -532,7 +532,9 @@ int CheckMission(game *g){
 			}
 			break;
 		case 35:
-			if (g->gameplay.player[PLAYER_1].totalnotes >= 1200 && g->gameplay.song_runtime < 150000.0 && gauge == 1 && g->config.play.random[PLAYER_1] == OPTION_RANDOM_CONVERGE) {
+			if (g->config.play.random[PLAYER_1] != g->config.play.random[PLAYER_2] && 9 < g->sSelect.bmsList[g->sSelect.cur_song].keymode) break;
+			if (g->gameplay.player[PLAYER_1].totalnotes >= 1200 && g->gameplay.song_runtime < 150000.0 &&
+				gauge == OPTION_GAUGE_HARD && g->config.play.random[PLAYER_1] == OPTION_RANDOM_CONVERGE) {
 				g->gameplay.playerstat.trial = level + 1;
 			}
 			break;
