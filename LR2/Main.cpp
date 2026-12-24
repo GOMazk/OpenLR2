@@ -555,7 +555,6 @@ int main(int argc, char** argv) {
 	if (gs.config.sound.disableFmod) {
 		gs.config.select.isPreview = false;
 	}
-	SetHPtimerFlag(gs.config.system.hptimer == 1);
 	SetManualTimerFlag(&gs.timer1, 0);
 	gs.timer1.movieFramerate = (double)gs.config.tools.movie_framerate;
 	gs.timer1.movieTimer = 0.0;
