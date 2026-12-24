@@ -598,7 +598,7 @@ int main(int argc, char** argv) {
 
 	// DxLib-for-Linux can only set title of an already existing window
 	if constexpr (!is_linux()) { SetMainWindowText(openlr2::versionName); }
-	SetOutApplicationLogValidFlag(gs.config.system.outputlog);
+	SetOutApplicationLogValidFlag(1);
 	SetMultiThreadFlag(1);
 	if ((gs.is_recordmode == 0) && (gs.rec.recMode == 0)) {
 		SetWaitVSyncFlag(0); //VSYNC

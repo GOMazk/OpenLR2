@@ -209,7 +209,7 @@ int WriteConfigXml(game *g, const char *filename){
 	WriteXML_Tab2Int(pFile, "screenexrate", 100);
 	WriteXML_Tab2Int(pFile, "inputinterval", (g->config).input.sys_inputinterval);
 	WriteXML_Tab2Int(pFile, "disablesystemkey", (g->config).system.disablesystemkey);
-	WriteXML_Tab2Int(pFile, "outputlog", (g->config).system.outputlog);
+	WriteXML_Tab2Int(pFile, "outputlog", 1);
 	WriteXML_Tab2Int(pFile, "thread", (g->config).system.thread);
 	WriteXML_Tab2Int(pFile, "eventmode", (g->config).system.eventmode);
 	WriteXML_Tab2Int(pFile, "disableskinpreview", (g->config).system.disableskinpreview);
@@ -1013,7 +1013,6 @@ int ReadConfig(game* g, const char* filepath) {
 	ReadXml_Int("config", "system", "disableskinpreview", 0, &g->config.system.disableskinpreview, hXml);
 	ReadXml_Int("config", "system", "hptimer", 0, &g->config.system.hptimer, hXml);
 	ReadXml_Int("config", "system", "disablebmsthread", 0, &g->config.system.isablebmsthread, hXml);
-	ReadXml_Int("config", "system", "outputlog", 0, &g->config.system.outputlog, hXml);
 	ReadXml_Int("config", "system", "eventmode", 0, &g->config.system.eventmode, hXml);
 	ReadXml_Int("config", "system", "language", 0, &g->config.system.language, hXml);
 	ReadXml_Int("config", "system", "windowsize_x", 640, &g->config.system.windowsize_x, hXml);
