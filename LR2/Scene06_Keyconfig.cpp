@@ -71,7 +71,7 @@ int ProcI_Keyconfig(game *g) {
 		if (!fndkey) fndkey = FindPressedAxis(g->KeyInput, g->config.input.axisType[g->KeyInput.config_button_inMap][g->KeyInput.config_key]);
 		if (0 < fndkey && !isBannedInput(fndkey))  {
 			g->config.input.buttonMap[g->KeyInput.config_button_inMap][g->KeyInput.config_key] = (g->KeyInput.inputID[KEY_INPUT_DELETE] == 1)? 0 : fndkey;
-			PlaySound(&g->audio, &g->audio.sysSound.option_change, g->audio.chnKey, -1);
+			PlaySound(&g->audio, &g->audio.sysSound.option_change, g->audio.chnKey);
 			if (g->KeyInput.config_keymode == 0) {
 				WriteKeyConfig(g, fs::make_preferred("LR2files/Config/openlr2-keyconfig.xml").data(), 7);
 			}

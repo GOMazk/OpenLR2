@@ -9,19 +9,19 @@
 
 int SkinSelect_SoundSet(game *g, CSTR filepath) {
 	StopSysSound(g);
-	ReleaseSound(&g->audio, &g->audio.sysSound.select);
-	ReleaseSound(&g->audio, &g->audio.sysSound.folder_open);
-	ReleaseSound(&g->audio, &g->audio.sysSound.folder_close);
-	ReleaseSound(&g->audio, &g->audio.sysSound.panel_open);
-	ReleaseSound(&g->audio, &g->audio.sysSound.option_change);
-	ReleaseSound(&g->audio, &g->audio.sysSound.decide);
-	ReleaseSound(&g->audio, &g->audio.sysSound.clear);
-	ReleaseSound(&g->audio, &g->audio.sysSound.fail);
-	ReleaseSound(&g->audio, &g->audio.sysSound.stop);
-	ReleaseSound(&g->audio, &g->audio.sysSound.mine);
-	ReleaseSound(&g->audio, &g->audio.sysSound.exdecide);
-	ReleaseSound(&g->audio, &g->audio.sysSound.exselect);
-	if (!g->audio.disableFmod) FMOD_System_Update(g->audio.fmodSys);
+	ReleaseSound(&g->audio.sysSound.select);
+	ReleaseSound(&g->audio.sysSound.folder_open);
+	ReleaseSound(&g->audio.sysSound.folder_close);
+	ReleaseSound(&g->audio.sysSound.panel_open);
+	ReleaseSound(&g->audio.sysSound.option_change);
+	ReleaseSound(&g->audio.sysSound.decide);
+	ReleaseSound(&g->audio.sysSound.clear);
+	ReleaseSound(&g->audio.sysSound.fail);
+	ReleaseSound(&g->audio.sysSound.stop);
+	ReleaseSound(&g->audio.sysSound.mine);
+	ReleaseSound(&g->audio.sysSound.exdecide);
+	ReleaseSound(&g->audio.sysSound.exselect);
+	FMOD_System_Update(g->audio.fmodSys);
 	
 	FILE* pFile = fopen(filepath.body, "r");
 	if (pFile == 0) return 0;

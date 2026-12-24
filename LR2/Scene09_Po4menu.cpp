@@ -245,7 +245,7 @@ int ProcI_PO4Menu(game *g, sqlite3 */*sql*/) { //not tested
 			g->sSelect.cur_song = GetSongCursor(g);
 			if (GetTimeLapse(1, &g->timer1) > 0.0) {
 				if (g->net.rankingData.showRanking == 0) SetTimeLapse(11, &g->timer1);
-				if (g->sSelect.is_loading_bmslist == 0) PlaySound(&g->audio, &g->audio.sysSound.scratch, g->audio.chnKey, -1);
+				if (g->sSelect.is_loading_bmslist == 0) PlaySound(&g->audio, &g->audio.sysSound.scratch, g->audio.chnKey);
 				else g->sSelect.is_loading_bmslist = 0;
 			}
 			if (g->net.rankingData.showRanking == 0) ProcS_Select(g);

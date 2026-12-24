@@ -250,7 +250,7 @@ int IsAltSoundExist(CSTR *filepath){
 }
 
 
-int ReleaseSound(AUDIO *aud, SOUNDDATA *sound){
+int ReleaseSound(SOUNDDATA *sound){
 	CSTR &filepath = sound->filename;
 
 	if (!sound->load) {
@@ -262,13 +262,7 @@ int ReleaseSound(AUDIO *aud, SOUNDDATA *sound){
 		sound->load = false;
 		return -1;
 	}
-	if (aud->disableFmod) {
-		StopSoundMem(sound->soundHandle);
-		DeleteSoundMem(sound->soundHandle);//DeleteSoundMem(sound->soundHandle, 0);
-	}
-	else {
-		FMOD_Sound_Release(sound->fmod_sound);
-	}
+	FMOD_Sound_Release(sound->fmod_sound);
 	filepath.fillzero();
 	sound->length = 0;
 	sound->load = false;
@@ -277,14 +271,11 @@ int ReleaseSound(AUDIO *aud, SOUNDDATA *sound){
 
 // COPY
 
-int StopSound(AUDIO *aud, SOUNDDATA *sound){
+int StopSound(SOUNDDATA *sound){
 	FMOD_SOUND *tmpSnd;
 
 	if (!sound->load) {
 		return -1;
-	}
-	if (aud->disableFmod) {
-		StopSoundMem(sound->soundHandle);
 	}
 	FMOD_Channel_GetCurrentSound(sound->fmod_channel, &tmpSnd);
 	if (tmpSnd == sound->fmod_sound) {
@@ -293,14 +284,11 @@ int StopSound(AUDIO *aud, SOUNDDATA *sound){
 	return 0;
 }
 
-int SetSoundVolume(AUDIO *aud, SOUNDDATA *sound, float volume){
+int SetSoundVolume(SOUNDDATA *sound, float volume){
 	FMOD_SOUND *tmpSnd;
 
 	if (!sound->load) {
 		return -1;
-	}
-	if (aud->disableFmod) {
-		ChangeVolumeSoundMem(volume * 255.0, sound->soundHandle);
 	}
 	FMOD_Channel_GetCurrentSound(sound->fmod_channel, &tmpSnd);
 	if (tmpSnd == sound->fmod_sound) {
@@ -309,15 +297,12 @@ int SetSoundVolume(AUDIO *aud, SOUNDDATA *sound, float volume){
 	return 0;
 }
 
-int SoundGetCurrentTime(AUDIO *aud, SOUNDDATA *sound){
+int SoundGetCurrentTime(SOUNDDATA *sound){
 	FMOD_SOUND *tmpSnd;
 	uint pos;
 
 	if (!sound->load) {
 		return -1;
-	}
-	if (aud->disableFmod) {
-		return GetSoundCurrentTime(sound->soundHandle);
 	}
 	FMOD_Channel_GetCurrentSound(sound->fmod_channel, &tmpSnd);
 	if (tmpSnd == sound->fmod_sound) {
@@ -329,43 +314,18 @@ int SoundGetCurrentTime(AUDIO *aud, SOUNDDATA *sound){
 
 // endsound
 int EndSound(AUDIO *aud){
-
-	if (!aud->disableFmod) {
-		for (int i = 0; i < 7; i++) {
-			FMOD_DSP_Release(aud->param.DSP_eq[i]);
-		}
-		for (int i = 0; i < 3; i++) {
-			FMOD_DSP_Release(aud->param.DSP_fx[i]);
-		}
-		FMOD_DSP_Release(aud->param.DSP_pitch);
-		FMOD_ChannelGroup_Release(aud->chnBgm);
-		FMOD_ChannelGroup_Release(aud->chnKey);
-		FMOD_ChannelGroup_Release(aud->chnMaster);
-		FMOD_System_Close(aud->fmodSys);
-		FMOD_System_Release(aud->fmodSys);
+	for (int i = 0; i < 7; i++) {
+		FMOD_DSP_Release(aud->param.DSP_eq[i]);
 	}
-	return 0;
-}
-
-int SOUND_dxlibFx(SOUNDDATA sound, int v_master, int /*v_chn*/, int pitch, double freq) {
-
-	double dMul;
-	
-	if (sound.load) {
-		ChangeVolumeSoundMem(v_master, sound.soundHandle);
-		dMul = 1.0;
-		if (pitch > 0) {
-			for (; pitch > 0; pitch--) {
-				dMul *= 1.0594631433486938;
-			}
-		}
-		else if (pitch < 0) {
-			for (pitch = -pitch; pitch > 0; pitch--) {
-				dMul /= 1.0594631433486938;
-			}
-		}
-		SetFrequencySoundMem((double)GetFrequencySoundMem(sound.soundHandle) * dMul * freq, sound.soundHandle);
+	for (int i = 0; i < 3; i++) {
+		FMOD_DSP_Release(aud->param.DSP_fx[i]);
 	}
+	FMOD_DSP_Release(aud->param.DSP_pitch);
+	FMOD_ChannelGroup_Release(aud->chnBgm);
+	FMOD_ChannelGroup_Release(aud->chnKey);
+	FMOD_ChannelGroup_Release(aud->chnMaster);
+	FMOD_System_Close(aud->fmodSys);
+	FMOD_System_Release(aud->fmodSys);
 	return 0;
 }
 
@@ -597,80 +557,40 @@ int LoadSound(AUDIO *aud, SOUNDDATA *sound, CSTR filepath, bool isLoop) {
 
 	if (sound->load) {
 		if (filepath.isSame(&sound->filename)) return 1;
-		ReleaseSound(aud, sound);
+		ReleaseSound(sound);
 	}
 
-	if (!aud->disableFmod) {
-		FMOD_RESULT result;
-		if (aud->cmd_mediaOut) {
-			FMOD_MODE mode = FMOD_ACCURATETIME | FMOD_LOOP_OFF;
-			result = FMOD_System_CreateSound(aud->fmodSys, filepath.body, mode, nullptr, &sound->fmod_sound); 
-			SOUND_normalize(aud, sound);
-		}
-		else {
-			FMOD_MODE mode = !isLoop ? FMOD_LOOP_OFF : FMOD_LOOP_NORMAL;
-			result = FMOD_System_CreateSound(aud->fmodSys, filepath.body, mode, nullptr, &sound->fmod_sound);
-		}
-
-		sound->loop = isLoop;
-		if (result == FMOD_OK) {
-			sound->filename.assign(&filepath);
-			sound->load = true;
-			FMOD_Sound_GetLength(sound->fmod_sound, &sound->length, 1);
-			if (sound->length >= 240000) {
-				sound->length = 240000;
-			}
-		}
-		else {
-			sound->filename.fillzero();
-			sound->load = false;
-			sound->length = -1;
-		}
-		return 1;
+	FMOD_RESULT result;
+	if (aud->cmd_mediaOut) {
+		FMOD_MODE mode = FMOD_ACCURATETIME | FMOD_LOOP_OFF;
+		result = FMOD_System_CreateSound(aud->fmodSys, filepath.body, mode, nullptr, &sound->fmod_sound);
+		SOUND_normalize(aud, sound);
+	}
+	else {
+		FMOD_MODE mode = !isLoop ? FMOD_LOOP_OFF : FMOD_LOOP_NORMAL;
+		result = FMOD_System_CreateSound(aud->fmodSys, filepath.body, mode, nullptr, &sound->fmod_sound);
 	}
 
-	sound->soundHandle = LoadSoundMem(filepath.body, 3, -1);
-	if (sound->soundHandle == -1) {
-		sound->filename.fillzero();
+	if (result == FMOD_OK) {
+		sound->filename.assign(&filepath);
 		sound->load = true;
-		return -1;
+		FMOD_Sound_GetLength(sound->fmod_sound, &sound->length, 1);
+		if (sound->length >= 240000) {
+			sound->length = 240000;
+		}
 	}
-	sound->filename.assign(&filepath);
-	sound->length = GetSoundTotalTime(sound->soundHandle);
-	sound->load = false;
-	sound->loop = isLoop;
+	else {
+		sound->filename.fillzero();
+		sound->load = false;
+		sound->length = -1;
+	}
 	return 1;
 }
 
-int PlaySound(AUDIO *aud, SOUNDDATA *sound, FMOD_CHANNELGROUP *channelgroup, int stage) {
+int PlaySound(AUDIO *aud, SOUNDDATA *sound, FMOD_CHANNELGROUP *channelgroup) {
 
 	if (aud->cmd_mediaOut == false) {
 		if (!sound->load) return -1;
-		if (aud->disableFmod) {
-			int v_master;
-			int v_chn;
-			int pitch;
-			double freq = 1;
-
-			StopSoundMem(sound->soundHandle);
-			PlaySoundMem(sound->soundHandle, (!sound->loop)? 1 : 3, 1);
-
-			pitch = (aud->param.pitch_on == 0) ? 0 : aud->param.pitch_amount;
-			if (stage < 5) freq = aud->param.stagePitch[stage];
-
-			if (aud->param.fx_volume_on == 0) {
-				v_master = aud->param.fadeout_volume * 100.0; // fadeout_volume
-				v_chn = 100;
-			}
-			else {
-				v_master = aud->param.volume_master;
-				v_chn = aud->param.volume_key;
-			}
-
-			SOUND_dxlibFx(*sound, v_master, v_chn, pitch, freq);
-			return 0;
-		}
-
 		FMOD_SOUND* tempSound;
 		
 		FMOD_Channel_GetCurrentSound(sound->fmod_channel, &tempSound);
@@ -685,58 +605,9 @@ int PlaySound(AUDIO *aud, SOUNDDATA *sound, FMOD_CHANNELGROUP *channelgroup, int
 	return 0;
 }
 
-
-int SOUND_FmodToDxlib(AUDIO *aud) {
-	
-	int pitch, v_master, _volume_BGM, _volume_key;
-
-	if (aud->param.pitch_on == 0) {
-		pitch = 0;
-	}
-	else {
-		pitch = aud->param.pitch_amount;
-	}
-
-	if (aud->param.fx_volume_on == 0) {
-		v_master = 100;
-		_volume_BGM = 100;
-		_volume_key = 100;
-	}
-	else {
-		_volume_key = aud->param.volume_key;
-		_volume_BGM = aud->param.volume_BGM;
-		v_master = aud->param.volume_master;
-	}
-
-	SOUND_dxlibFx(aud->sysSound.select, v_master, _volume_BGM, pitch, 1.0);
-	SOUND_dxlibFx(aud->sysSound.folder_open, v_master, _volume_key, pitch, 1.0);
-	SOUND_dxlibFx(aud->sysSound.folder_close, v_master, _volume_key, pitch, 1.0);
-	SOUND_dxlibFx(aud->sysSound.panel_open, v_master, _volume_key, pitch, 1.0);
-	SOUND_dxlibFx(aud->sysSound.option_change, v_master, _volume_key, pitch, 1.0);
-	SOUND_dxlibFx(aud->sysSound.decide, v_master, _volume_BGM, pitch, 1.0);
-	SOUND_dxlibFx(aud->sysSound.clear, v_master, _volume_BGM, pitch, 1.0);
-	SOUND_dxlibFx(aud->sysSound.fail, v_master, _volume_BGM, pitch, 1.0);
-	SOUND_dxlibFx(aud->sysSound.stop, v_master, _volume_key, pitch, 1.0);
-	SOUND_dxlibFx(aud->sysSound.mine, v_master, _volume_key, pitch, 1.0);
-	SOUND_dxlibFx(aud->sysSound.scratch, v_master, _volume_key, pitch, 1.0);
-	SOUND_dxlibFx(aud->sysSound.courseclear, v_master, _volume_key, pitch, 1.0);
-	SOUND_dxlibFx(aud->sysSound.coursefail, v_master, _volume_key, pitch, 1.0);
-	return 0;
-}
-
 int ApplySoundFX(AUDIO *aud, int /*flag*/, bool /*disableDSP*/) {
 
 	if(aud->cmd_mediaOut) return 0;
-	if (aud->disableFmod) {
-		aud->param.eq_on = 0;
-		aud->param.fx_on[0] = 0;
-		aud->param.fx_on[1] = 0;
-		aud->param.fx_on[2] = 0;
-		aud->param.pitch_type = 0;
-		SOUND_FmodToDxlib(aud);
-		return 0;
-	}
-
 	// volume
 	if (aud->param.fx_volume_on) {
 		FMOD_ChannelGroup_SetVolume(aud->chnBgm, (aud->param.volume_BGM / 100.0) * (aud->param.volume_master / 100.0) * aud->param.fadeout_volume);
@@ -1041,8 +912,8 @@ int SetVolumeByFade(AUDIO *aud){
 		if (1.0 < aud->param.fadePreviewCurrentVolume) {
 			aud->param.fadePreviewCurrentVolume = 1.0;
 		}
-		SetSoundVolume(aud, &aud->sysSound.select, aud->param.fadePreviewCurrentVolume);
-		SetSoundVolume(aud, &aud->sysSound.exselect, aud->param.fadePreviewCurrentVolume);
+		SetSoundVolume(&aud->sysSound.select, aud->param.fadePreviewCurrentVolume);
+		SetSoundVolume(&aud->sysSound.exselect, aud->param.fadePreviewCurrentVolume);
 	}
 	return 1;
 }
@@ -1057,101 +928,98 @@ int InitSound(AUDIO *aud, uint bufferLength, int numBuffer, bool disableDSP, int
 		FMOD_System_Init(aud->fmodSys, 1, 0, NULL);
 		return 1;
 	}
-	if (!aud->disableFmod) {
-		ErrorLogAdd("サウンドシステムの初期化を行います。\n");
-		FMOD_System_Create(&aud->fmodSys, FMOD_VERSION);
-		FMOD_System_SetDSPBufferSize(aud->fmodSys, bufferLength, numBuffer);
-		ErrorLogAdd("\n");
-		FMOD_System_SetSoftwareChannels(aud->fmodSys, 0x100);
+	ErrorLogAdd("サウンドシステムの初期化を行います。\n");
+	FMOD_System_Create(&aud->fmodSys, FMOD_VERSION);
+	FMOD_System_SetDSPBufferSize(aud->fmodSys, bufferLength, numBuffer);
+	ErrorLogAdd("\n");
+	FMOD_System_SetSoftwareChannels(aud->fmodSys, 0x100);
 
-		if ([&] {
-			switch (outputType) {
-			case 0:
-			default:
-				ErrorLogAdd("OUTPUT TYPE:WASAPI (LR2 DIRECTSOUND config ignored)\n");
-				return FMOD_System_SetOutput(aud->fmodSys, FMOD_OUTPUTTYPE_WASAPI);
-			case 1:
-				ErrorLogAdd("OUTPUT TYPE:WASAPI\n");
-				return FMOD_System_SetOutput(aud->fmodSys, FMOD_OUTPUTTYPE_WASAPI);
-			case 2:
-				ErrorLogAdd("OUTPUT TYPE:ASIO\n");
-				return FMOD_System_SetOutput(aud->fmodSys, FMOD_OUTPUTTYPE_ASIO);
-			}
-			}() != FMOD_OK) {
-			ErrorLogAdd("FMOD_System_SetOutput failed! Using autodetect\n");
-			if (FMOD_System_SetOutput(aud->fmodSys, FMOD_OUTPUTTYPE_AUTODETECT) != FMOD_OK)
-			{
-				// FMOD_SYSTEM* is unusable after FMOD_System_SetOutput failed.
-				ErrorLogAdd("FMOD_System_SetOutput failed hard!\n");
-				EndSound(aud);
-				return 0;
-			}
+	if ([&] {
+		switch (outputType) {
+		case 0:
+		default:
+			ErrorLogAdd("OUTPUT TYPE:WASAPI (LR2 DIRECTSOUND config ignored)\n");
+			return FMOD_System_SetOutput(aud->fmodSys, FMOD_OUTPUTTYPE_WASAPI);
+		case 1:
+			ErrorLogAdd("OUTPUT TYPE:WASAPI\n");
+			return FMOD_System_SetOutput(aud->fmodSys, FMOD_OUTPUTTYPE_WASAPI);
+		case 2:
+			ErrorLogAdd("OUTPUT TYPE:ASIO\n");
+			return FMOD_System_SetOutput(aud->fmodSys, FMOD_OUTPUTTYPE_ASIO);
 		}
-
-		FMOD_System_GetNumDrivers(aud->fmodSys, &numDrivers);
-		if (driver + 1 > numDrivers) {
-			driver = 0;
-		}
-		int sampleRate = 48000;
-		FMOD_SPEAKERMODE speakerMode = FMOD_SPEAKERMODE_STEREO;
-		int speakerChannels = 2;
-		if (FMOD_System_GetDriverInfo(aud->fmodSys, driver, driverName, sizeof(driverName), nullptr, &sampleRate, &speakerMode, &speakerChannels) == FMOD_OK) {
-			ErrorLogFmtAdd("PLAYBACK DRIVER:%s\n", driverName);
-		} else {
-			ErrorLogFmtAdd("FMOD_System_GetDriverInfo failed\n");
-		}
-		if (FMOD_System_SetSoftwareFormat(aud->fmodSys, sampleRate, speakerMode, speakerChannels) != FMOD_OK) {
-			ErrorLogFmtAdd("FMOD_System_SetSoftwareFormat failed\n");
-		}
-		FMOD_System_SetDriver(aud->fmodSys, driver);
-		if (FMOD_System_Init(aud->fmodSys, 0x100, FMOD_INIT_NORMAL, NULL) != FMOD_OK) {
-			ErrorLogAdd("FMOD_System_Init failed!\n");
+		}() != FMOD_OK) {
+		ErrorLogAdd("FMOD_System_SetOutput failed! Using autodetect\n");
+		if (FMOD_System_SetOutput(aud->fmodSys, FMOD_OUTPUTTYPE_AUTODETECT) != FMOD_OK)
+		{
+			// FMOD_SYSTEM* is unusable after FMOD_System_SetOutput failed.
+			ErrorLogAdd("FMOD_System_SetOutput failed hard!\n");
 			EndSound(aud);
-			return 1;
+			return 0;
 		}
-
-		ErrorLogAdd("バッファサイズの設定を行います...\n");
-		FMOD_System_CreateChannelGroup(aud->fmodSys, "bgm", &aud->chnBgm);
-		FMOD_System_CreateChannelGroup(aud->fmodSys, "key", &aud->chnKey);
-		FMOD_System_GetMasterChannelGroup(aud->fmodSys, &aud->chnMaster);
-		
-		CSTR buf;
-		for (int i = 0; i < 5; i++) {
-			cstrSprintf(&buf, "stage%d_bgm", i);
-			FMOD_System_CreateChannelGroup(aud->fmodSys, buf, &aud->chnStageBgm[i]);
-			FMOD_ChannelGroup_AddGroup(aud->chnBgm, aud->chnStageBgm[i], true, nullptr);
-			cstrSprintf(&buf, "stage%d_key", i);
-			FMOD_System_CreateChannelGroup(aud->fmodSys, buf, &aud->chnStageKey[i]);
-			FMOD_ChannelGroup_AddGroup(aud->chnKey, aud->chnStageKey[i], true, nullptr);
-		}
-		aud->param.DSP_eq[0] = (FMOD_DSP *)0x0;
-		aud->param.DSP_eq[1] = (FMOD_DSP *)0x0;
-		aud->param.DSP_eq[2] = (FMOD_DSP *)0x0;
-		aud->param.DSP_eq[3] = (FMOD_DSP *)0x0;
-		aud->param.DSP_eq[4] = (FMOD_DSP *)0x0;
-		aud->param.DSP_eq[5] = (FMOD_DSP *)0x0;
-		aud->param.DSP_eq[6] = (FMOD_DSP *)0x0;
-		aud->param.DSP_fx[0] = (FMOD_DSP *)0x0;
-		aud->param.DSP_fx[1] = (FMOD_DSP *)0x0;
-		aud->param.DSP_fx[2] = (FMOD_DSP *)0x0;
-		aud->param.DSP_pitch = (FMOD_DSP *)0x0;
-		aud->param.stagePitch[0] = 1.0;
-		aud->param.stagePitch[1] = 1.0;
-		aud->param.stagePitch[2] = 1.0;
-		aud->param.stagePitch[3] = 1.0;
-		aud->param.stagePitch[4] = 1.0;
-		ApplySoundFX(aud, 1, disableDSP);
-		ErrorLogFmtAdd("サウンドの初期化が成功しました。\n");
-		aud->param.fadeout_volume = 1.0;
-		aud->param.fadePreviewCurrentVolume = 1.0;
-		aud->param.time_fadeout_start = -1;
-		aud->param.time_fadeout_end = -1;
-		aud->param.time_fadePreview_start = -1;
-		aud->param.time_fadePreview_end = -1;
-		ApplySoundFX(aud, 0, false);
-		return 0;
 	}
-	return 1;
+
+	FMOD_System_GetNumDrivers(aud->fmodSys, &numDrivers);
+	if (driver + 1 > numDrivers) {
+		driver = 0;
+	}
+	int sampleRate = 48000;
+	FMOD_SPEAKERMODE speakerMode = FMOD_SPEAKERMODE_STEREO;
+	int speakerChannels = 2;
+	if (FMOD_System_GetDriverInfo(aud->fmodSys, driver, driverName, sizeof(driverName), nullptr, &sampleRate, &speakerMode, &speakerChannels) == FMOD_OK) {
+		ErrorLogFmtAdd("PLAYBACK DRIVER:%s\n", driverName);
+	} else {
+		ErrorLogFmtAdd("FMOD_System_GetDriverInfo failed\n");
+	}
+	if (FMOD_System_SetSoftwareFormat(aud->fmodSys, sampleRate, speakerMode, speakerChannels) != FMOD_OK) {
+		ErrorLogFmtAdd("FMOD_System_SetSoftwareFormat failed\n");
+	}
+	FMOD_System_SetDriver(aud->fmodSys, driver);
+	if (FMOD_System_Init(aud->fmodSys, 0x100, FMOD_INIT_NORMAL, NULL) != FMOD_OK) {
+		ErrorLogAdd("FMOD_System_Init failed!\n");
+		EndSound(aud);
+		return 1;
+	}
+
+	ErrorLogAdd("バッファサイズの設定を行います...\n");
+	FMOD_System_CreateChannelGroup(aud->fmodSys, "bgm", &aud->chnBgm);
+	FMOD_System_CreateChannelGroup(aud->fmodSys, "key", &aud->chnKey);
+	FMOD_System_GetMasterChannelGroup(aud->fmodSys, &aud->chnMaster);
+
+	CSTR buf;
+	for (int i = 0; i < 5; i++) {
+		cstrSprintf(&buf, "stage%d_bgm", i);
+		FMOD_System_CreateChannelGroup(aud->fmodSys, buf, &aud->chnStageBgm[i]);
+		FMOD_ChannelGroup_AddGroup(aud->chnBgm, aud->chnStageBgm[i], true, nullptr);
+		cstrSprintf(&buf, "stage%d_key", i);
+		FMOD_System_CreateChannelGroup(aud->fmodSys, buf, &aud->chnStageKey[i]);
+		FMOD_ChannelGroup_AddGroup(aud->chnKey, aud->chnStageKey[i], true, nullptr);
+	}
+	aud->param.DSP_eq[0] = (FMOD_DSP *)0x0;
+	aud->param.DSP_eq[1] = (FMOD_DSP *)0x0;
+	aud->param.DSP_eq[2] = (FMOD_DSP *)0x0;
+	aud->param.DSP_eq[3] = (FMOD_DSP *)0x0;
+	aud->param.DSP_eq[4] = (FMOD_DSP *)0x0;
+	aud->param.DSP_eq[5] = (FMOD_DSP *)0x0;
+	aud->param.DSP_eq[6] = (FMOD_DSP *)0x0;
+	aud->param.DSP_fx[0] = (FMOD_DSP *)0x0;
+	aud->param.DSP_fx[1] = (FMOD_DSP *)0x0;
+	aud->param.DSP_fx[2] = (FMOD_DSP *)0x0;
+	aud->param.DSP_pitch = (FMOD_DSP *)0x0;
+	aud->param.stagePitch[0] = 1.0;
+	aud->param.stagePitch[1] = 1.0;
+	aud->param.stagePitch[2] = 1.0;
+	aud->param.stagePitch[3] = 1.0;
+	aud->param.stagePitch[4] = 1.0;
+	ApplySoundFX(aud, 1, disableDSP);
+	ErrorLogFmtAdd("サウンドの初期化が成功しました。\n");
+	aud->param.fadeout_volume = 1.0;
+	aud->param.fadePreviewCurrentVolume = 1.0;
+	aud->param.time_fadeout_start = -1;
+	aud->param.time_fadeout_end = -1;
+	aud->param.time_fadePreview_start = -1;
+	aud->param.time_fadePreview_end = -1;
+	ApplySoundFX(aud, 0, false);
+	return 0;
 }
 
 void RAWSOUND::ExpandBuffer(int minSize) { 

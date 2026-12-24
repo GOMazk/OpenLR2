@@ -536,7 +536,6 @@ struct CONFIG_SOUND {
 	int numbuffers{};
 	int output{};
 	int driver{};
-	bool disableFmod{};
 	int volumemaster{};
 	int volumekey{};
 	int volumebgm{};
@@ -880,9 +879,7 @@ struct SOUNDDATA {
 	struct FMOD_CHANNEL * fmod_channel{};
 	CSTR filename{};
 	unsigned int length{};
-	int soundHandle{};
 	bool load{};
-	bool loop{};
 };
 
 struct inputStructure {
@@ -1184,7 +1181,6 @@ struct AUDIO {
 	int bitRate; /* Kbps */
 	struct SYSTEMSOUND sysSound;
 	struct AUDIO_PARAM param;
-	bool disableFmod;
 	bool cmd_mediaOut;
 	bool replay2avi;
 	double aviTimer;

@@ -304,15 +304,15 @@ static int channelConvert(int channel, bool isDSC, bool isPMS)
 
 int StopAllKeysound(game *g){
 	for (int i = 0; i < SLOTS; i++) {
-		StopSound(&g->audio, &g->gameplay.keysound[i]);
+		StopSound(&g->gameplay.keysound[i]);
 	}
 	return 1;
 }
 
 int InitKeysound(game *g){
 	for (int i = 0; i < SLOTS; i++) {
-		StopSound(&g->audio, &g->gameplay.keysound[i]);
-		ReleaseSound(&g->audio, &g->gameplay.keysound[i]);
+		StopSound(&g->gameplay.keysound[i]);
+		ReleaseSound(&g->gameplay.keysound[i]);
 	}
 	ErrorLogAdd("BMSの音を初期化しました\n");
 	return 1;
@@ -665,7 +665,7 @@ int LoadBmsResource(gameplay *gp, CSTR /*BMSfilepath*/, AUDIO *aud, ConfigStruct
 
 	// Unloading keysounds of previous song.
 	for (auto [keysound, filename] : std::views::zip(gp->keysound, gp->keysound_filename)) {
-		if (filename.length() == 0) ReleaseSound(aud, &keysound);
+		if (filename.length() == 0) ReleaseSound(&keysound);
 	}
 
 	std::vector<unsigned int> keysoundLoadQueue;

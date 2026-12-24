@@ -537,7 +537,7 @@ int LUNARIS_JUDGE(game *g) {
 			SetTimeLapse(3, &g->timer1);
 			g->procPhase = 3;
 			StopAllKeysound(g);
-			PlaySound(&g->audio, &g->audio.sysSound.stop, g->audio.chnBgm, -1);
+			PlaySound(&g->audio, &g->audio.sysSound.stop, g->audio.chnBgm);
 		}
 
 		LUNARIS_NEXT();
@@ -557,7 +557,7 @@ int LUNARIS_JUDGE(game *g) {
 				SetTimeLapse(3, &g->timer1);
 				g->procPhase = 3;
 				StopAllKeysound(g);
-				PlaySound(&g->audio, &g->audio.sysSound.stop, g->audio.chnBgm, -1);
+				PlaySound(&g->audio, &g->audio.sysSound.stop, g->audio.chnBgm);
 			}
 			g->gameplay.player[PLAYER_1].score += 400;
 		}
@@ -577,7 +577,7 @@ int LUNARIS_JUDGE(game *g) {
 				SetTimeLapse(3, &g->timer1);
 				g->procPhase = 3;
 				StopAllKeysound(g);
-				PlaySound(&g->audio, &g->audio.sysSound.stop, g->audio.chnBgm, -1);
+				PlaySound(&g->audio, &g->audio.sysSound.stop, g->audio.chnBgm);
 			}
 			g->gameplay.player[PLAYER_1].score += 1000;
 		}
