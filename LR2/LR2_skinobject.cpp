@@ -3521,9 +3521,14 @@ int SetObjectValue_Button(game *g, skstruct *sk, Timer *T, char flag) {
 				}
 				break;
 
-			case 81:
-				sk->otherObject[1].src[i].inArray = 0; // Fixed 32-bit color.
+			case 81: {
+				int dummy{};
+				isClickSuccess = ButtonByInput(
+					&sk->drBuf, &sk->otherObject[1].src[i],
+					&sk->otherObject[1].dst[i], T, &g->KeyInput,
+					&dummy, 0, 0, g->sSelect.panel);
 				break;
+			}
 
 			case 82:
 				isClickSuccess = ButtonByInput(&sk->drBuf, &sk->otherObject[1].src[i], &sk->otherObject[1].dst[i], T, &g->KeyInput, &g->config.system.vsync, 0, 1, g->sSelect.panel);
