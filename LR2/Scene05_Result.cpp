@@ -20,10 +20,10 @@ int ProcB_Result(game *g, sqlite3 *sql) {
 	}
 
 	if (g->gameplay.player[PLAYER_1].clearType < 2) {
-		PlaySound(&g->audio, &g->audio.sysSound.fail, g->audio.chnBgm, -1);
+		PlaySound(&g->audio, &g->audio.sysSound.fail, g->audio.chnBgm);
 	}
 	else {
-		PlaySound(&g->audio, &g->audio.sysSound.clear, g->audio.chnBgm, -1);
+		PlaySound(&g->audio, &g->audio.sysSound.clear, g->audio.chnBgm);
 	}
 	return 1;
 }
@@ -360,13 +360,13 @@ int ProcE_Result(game* g) {
 	if (g->is_recordmode == 0) {
 		if (g->procSelecter == SCENE_PLAY) {
 			for (int i = 0; i < SLOTS; i++) {
-				StopSound(&g->audio, &g->gameplay.keysound[i]);
+				StopSound(&g->gameplay.keysound[i]);
 			}
 		}
 		else {
 			for (int i = 0; i < SLOTS; i++) {
-				StopSound(&g->audio, &g->gameplay.keysound[i]);
-				ReleaseSound(&g->audio, &g->gameplay.keysound[i]);
+				StopSound(&g->gameplay.keysound[i]);
+				ReleaseSound(&g->gameplay.keysound[i]);
 			}
 			ErrorLogAdd("BMSの音を初期化しました\n");
 			ReleaseBGA(g);

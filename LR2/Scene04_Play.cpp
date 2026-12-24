@@ -316,7 +316,7 @@ int DrawNotes(game *g, skstruct *sk, Timer *T, CONFIG_PLAY *cfg) {
 	//TODO : refactor, test maniac mode
 	DSTdraw tDdraw;
 
-	SoundGetCurrentTime(&g->audio, &g->gameplay.muon);
+	SoundGetCurrentTime(&g->gameplay.muon);
 	int drawStartHeight = 0;
 
 	if (sk->dst_NOTE[1].dstCount > 0) {
@@ -398,7 +398,7 @@ int DrawNotes(game *g, skstruct *sk, Timer *T, CONFIG_PLAY *cfg) {
 		g->gameplay.earthquake_y = sin((int)GetTimeLapse(41, T) % 1234 / 1234.0 * pi2) * cfg->m_earthquake * 0.75;
 	}
 
-	SoundGetCurrentTime(&g->audio, &g->gameplay.muon);
+	SoundGetCurrentTime(&g->gameplay.muon);
 	double songtimer = RealTimeToBMSTime(&g->gameplay, GetTimeLapse(41, T) + cfg->judgetiming);
 	double songtimer_render = RealTimeToRenderTime(&g->gameplay, GetTimeLapse(41, T) + cfg->judgetiming);
 	if (g->gameplay.bpmChangedBmstime > 0) {
@@ -758,9 +758,9 @@ int ProcSinglenote(game *g, int lane, int keypress, int timing, int player) {
 			ApplyJudgeMine(0, g, player, lane, note.mine);
 
 			if (g->gameplay.keysound[0].load)
-				PlaySound(&g->audio, &g->gameplay.keysound[0], g->audio.chnKey, -1);
+				PlaySound(&g->audio, &g->gameplay.keysound[0], g->audio.chnKey);
 			else
-				PlaySound(&g->audio, &g->audio.sysSound.mine, g->audio.chnKey, -1);
+				PlaySound(&g->audio, &g->audio.sysSound.mine, g->audio.chnKey);
 		}
 		else if ((double)timing <= note.realTiming)
 			return 0;
@@ -768,9 +768,9 @@ int ProcSinglenote(game *g, int lane, int keypress, int timing, int player) {
 			ApplyJudgeMine(0, g, player, lane, note.mine);
 
 			if (g->gameplay.keysound[0].load)
-				PlaySound(&g->audio, &g->gameplay.keysound[0], g->audio.chnKey, -1);
+				PlaySound(&g->audio, &g->gameplay.keysound[0], g->audio.chnKey);
 			else
-				PlaySound(&g->audio, &g->audio.sysSound.mine, g->audio.chnKey, -1);
+				PlaySound(&g->audio, &g->audio.sysSound.mine, g->audio.chnKey);
 		}
 
 		note.active = -1;
@@ -808,7 +808,7 @@ int ProcSinglenote(game *g, int lane, int keypress, int timing, int player) {
 			g->gameplay.autojudge_midsum += timing - (int)note.realTiming;
 			JudgeToScore(5, g, player, lane, 0);
 			g->gameplay.bmsobj_note[lane].noteVal = note.val;
-			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage], note.stage);
+			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage]);
 			note.active = -1;
 			g->gameplay.bmsobj_note[lane].note_count++;
 			SetTimeLapse(50 + lane, &g->timer1);
@@ -831,7 +831,7 @@ int ProcSinglenote(game *g, int lane, int keypress, int timing, int player) {
 			g->gameplay.autojudge_midsum += timing - (int)note.realTiming;
 			JudgeToScore(4, g, player, lane, 0);
 			g->gameplay.bmsobj_note[lane].noteVal = note.val;
-			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage], note.stage);
+			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage]);
 			note.active = -1;
 			g->gameplay.bmsobj_note[lane].note_count++;
 			SetTimeLapse(50 + lane, &g->timer1);
@@ -855,7 +855,7 @@ int ProcSinglenote(game *g, int lane, int keypress, int timing, int player) {
 			g->gameplay.autojudge_midsum += timing - (int)note.realTiming;
 			JudgeToScore(3, g, player, lane, 0);
 			g->gameplay.bmsobj_note[lane].noteVal = note.val;
-			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage], note.stage);
+			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage]);
 			note.active = -1;
 			g->gameplay.bmsobj_note[lane].note_count++;
 			auto increment_extended = [](EXTENDEDPLAYERSTATS& stats, bool isFast, int offset) {
@@ -880,7 +880,7 @@ int ProcSinglenote(game *g, int lane, int keypress, int timing, int player) {
 			g->gameplay.autojudge_midsum += timing - (int)note.realTiming;
 			JudgeToScore(2, g, player, lane, 0);
 			g->gameplay.bmsobj_note[lane].noteVal = note.val;
-			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage], note.stage);
+			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage]);
 			note.active = -1;
 			g->gameplay.bmsobj_note[lane].note_count++;
 			auto increment_extended = [](EXTENDEDPLAYERSTATS& stats, bool isFast, int offset) {
@@ -907,7 +907,7 @@ int ProcSinglenote(game *g, int lane, int keypress, int timing, int player) {
 		if ((int)note.realTiming - timing < g->gameplay.player[player].judgetime[1] && g->gameplay.player[player].note_current < g->gameplay.player[player].totalnotes) {
 			JudgeToScore(0, g, player, lane, 0);
 			g->gameplay.bmsobj_note[lane].noteVal = note.val;
-			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage], note.stage);
+			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage]);
 			auto increment_extended = [](EXTENDEDPLAYERSTATS& stats) {
 				stats.epr++;
 				stats.lastFastSlow = 1;
@@ -921,7 +921,7 @@ int ProcSinglenote(game *g, int lane, int keypress, int timing, int player) {
 		}
 
 		if(0 < g->gameplay.bmsobj_note[lane].noteVal && g->gameplay.bmsobj_note[lane].noteVal < SLOTS)
-			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage], note.stage);
+			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage]);
 		return 1;
 	}
 }
@@ -962,7 +962,7 @@ int ProcLongnote(game *g, int lane, int keypress, int timing, int player) {
 
 		if (gap <= g->gameplay.player[player].judgetime[5]) {
 			g->gameplay.bmsobj_note[lane].noteVal = note.val;
-			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage], note.stage);
+			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage]);
 			note.active = 5;
 			note.lnHeadFast = isFast;
 			auto increment_extended = [](EXTENDEDPLAYERSTATS& stats, int offset) {
@@ -981,7 +981,7 @@ int ProcLongnote(game *g, int lane, int keypress, int timing, int player) {
 		}
 		else if (gap <= g->gameplay.player[player].judgetime[4]) {
 			g->gameplay.bmsobj_note[lane].noteVal = note.val;
-			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage], note.stage);
+			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage]);
 			note.active = 4;
 			note.lnHeadFast = isFast;
 			auto increment_extended = [](EXTENDEDPLAYERSTATS& stats, int offset, bool isFast) {
@@ -1001,7 +1001,7 @@ int ProcLongnote(game *g, int lane, int keypress, int timing, int player) {
 		}
 		else if (gap <= g->gameplay.player[player].judgetime[3]) {
 			g->gameplay.bmsobj_note[lane].noteVal = note.val;
-			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage], note.stage);
+			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage]);
 			note.active = 3;
 			note.lnHeadFast = isFast;
 			auto increment_extended = [](EXTENDEDPLAYERSTATS& stats, int offset, bool isFast) {
@@ -1021,7 +1021,7 @@ int ProcLongnote(game *g, int lane, int keypress, int timing, int player) {
 		}
 		else if (gap <= g->gameplay.player[player].judgetime[2]) {
 			g->gameplay.bmsobj_note[lane].noteVal = note.val;
-			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage], note.stage);
+			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage]);
 			note.active = 2;
 			note.lnHeadFast = isFast;
 			auto increment_extended = [](EXTENDEDPLAYERSTATS& stats, int offset, bool isFast) {
@@ -1040,7 +1040,7 @@ int ProcLongnote(game *g, int lane, int keypress, int timing, int player) {
 		else if ((int)note.realTiming - timing < g->gameplay.player[player].judgetime[1]) {
 			JudgeToScore(0, g, player, lane, 0);
 			g->gameplay.bmsobj_note[lane].noteVal = note.val;
-			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage], note.stage);
+			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage]);
 			auto increment_extended = [](EXTENDEDPLAYERSTATS& stats) {
 				stats.epr++;
 				stats.lastFastSlow = 1;
@@ -1054,7 +1054,7 @@ int ProcLongnote(game *g, int lane, int keypress, int timing, int player) {
 		}
 
 		if (0 < g->gameplay.bmsobj_note[lane].noteVal && g->gameplay.bmsobj_note[lane].noteVal < SLOTS)
-			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage], note.stage);
+			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage]);
 
 		return 1;
 	}
@@ -1091,7 +1091,7 @@ int ProcLongnote(game *g, int lane, int keypress, int timing, int player) {
 	else if (keypress == 3 && note.active > 0) {
 		bool& isFast = note.lnHeadFast;
 		if (g->gameplay.player[player].judgetime[3] + timing < (int)note.realTiming_ln) {
-			StopSound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal]);
+			StopSound(&g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal]);
 			ResetTimeLapse(70 + lane, &g->timer1);
 			JudgeToScore(2, g, player, lane, 0);
 			auto increment_extended = [](EXTENDEDPLAYERSTATS& stats, bool isFast) {
@@ -1138,7 +1138,7 @@ int ProcNoteOnTiming(game *g, int lane, int keypress, int timing, int player) {
 
 	if (g->gameplay.bmsobj_note[lane].note_count == g->gameplay.bmsobj_note[lane].count && g->gameplay.bmsobj_note[lane].noteVal > 0) {
 		if (keypress == 1) {
-			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage], note.stage);
+			PlaySound(&g->audio, &g->gameplay.keysound[g->gameplay.bmsobj_note[lane].noteVal], g->audio.chnStageKey[note.stage]);
 		}
 		return 0;
 	}
@@ -1166,7 +1166,7 @@ int ProcI_Play(game *g) {
 	double gameTime;
 
 	DrawHPgauge(g);
-	SoundGetCurrentTime(&g->audio, &g->gameplay.muon);
+	SoundGetCurrentTime(&g->gameplay.muon);
 
 	if (GetTimeLapse(41, &g->timer1) > 0.0 && !g->config.play.m_isLunaris) {
 		DrawNotes(g, &g->skstruct, &g->timer1, &g->config.play);
@@ -1230,11 +1230,11 @@ int ProcGame(game *g) {
 	g->gameplay.timetick = GetTimeWrap();
 	if (GetTimeLapse(160, &g->timer1) < 0.0 && g->is_starter == 0 && g->gameplay.isPreviewLoad == 0) {
 		SetTimeLapse(160, &g->timer1);
-		PlaySound(&g->audio,&g->gameplay.muon,g->audio.chnBgm,-1);
+		PlaySound(&g->audio,&g->gameplay.muon,g->audio.chnBgm);
 		ResetPressCount(&g->KeyInput);
 	}
 	g->gameplay.procGameCallCount++;
-	SoundGetCurrentTime(&g->audio, &g->gameplay.muon); //anti cheat
+	SoundGetCurrentTime(&g->gameplay.muon); //anti cheat
 	bool fx = false;
 	double t142 = GetTimeLapse(142, &g->timer1);
 	double t41 = GetTimeLapse(41, &g->timer1);
@@ -1283,7 +1283,7 @@ int ProcGame(game *g) {
 	while (true) {
 		int gaugeType[PLAYER_MAX] = { g->gameplay.player[PLAYER_1].gaugeType, g->gameplay.player[PLAYER_2].gaugeType };
 		if (g->gameplay.bmsobj.notes[g->gameplay.bmsobj.note_count].realTiming >= t142 || g->gameplay.bpmChangedBmstime >= 0) {
-			SoundGetCurrentTime(&g->audio, &g->gameplay.muon); //anti cheat
+			SoundGetCurrentTime(&g->gameplay.muon); //anti cheat
 			t142 = GetTimeLapse(142, &g->timer1);
 			if (g->gameplay.isPreviewLoad == 0) {
 				ReactInput(g);
@@ -1349,11 +1349,11 @@ int ProcGame(game *g) {
 						if (t160 >= 5000) {
 							g->gameplay.delayCheckCount++;
 
-							if (SoundGetCurrentTime(&g->audio, &g->gameplay.muon) / g->gameplay.freqSpeedMultiplier - t160 >= 800.0 || (uint)g->gameplay.muon.length <= 6000) {
+							if (SoundGetCurrentTime(&g->gameplay.muon) / g->gameplay.freqSpeedMultiplier - t160 >= 800.0 || (uint)g->gameplay.muon.length <= 6000) {
 								g->gameplay.delayDetectedCount++;
 							}
 							SetTimeLapse(160, &g->timer1);
-							PlaySound(&g->audio, &g->gameplay.muon, g->audio.chnBgm, -1);
+							PlaySound(&g->audio, &g->gameplay.muon, g->audio.chnBgm);
 						}
 					}
 					return 1;
@@ -1362,12 +1362,12 @@ int ProcGame(game *g) {
 					SetTimeLapse(3, &g->timer1);
 					g->procPhase = 3;
 					for (int i = 0; i < SLOTS; i++) {
-						StopSound(&g->audio, &g->gameplay.keysound[i]);
+						StopSound(&g->gameplay.keysound[i]);
 					}
 					if (g->rec.recMode == 2) {
 						RecordFadeout(&g->audio, GetTimeWrap(), 10.0);
 					}
-					PlaySound(&g->audio, &g->audio.sysSound.stop, g->audio.chnBgm, -1);
+					PlaySound(&g->audio, &g->audio.sysSound.stop, g->audio.chnBgm);
 				}
 			}
 			break;
@@ -1381,7 +1381,7 @@ int ProcGame(game *g) {
 			case -1: break; // HACK: don't go out of bounds when g->gameplay.bmsobj.count is 0 on chart loading error
 			case 1:
 				if (g->rec.recMode != 2) {
-					PlaySound(&g->audio, &g->gameplay.keysound[val], g->audio.chnStageBgm[stage], stage);
+					PlaySound(&g->audio, &g->gameplay.keysound[val], g->audio.chnStageBgm[stage]);
 				}
 				break;
 			case 2:
@@ -1487,12 +1487,12 @@ int ProcGame(game *g) {
 			case 29:
 				if ((g->gameplay.isAutoplay == 0 && !g->config.play.m_isLunaris && g->gameplay.isPreviewLoad == 0) || val <= 0) {
 					if (g->gameplay.bmsobj_note[op - 10].autoplay && val > 0) {
-						PlaySound(&g->audio, &g->gameplay.keysound[val], g->audio.chnStageKey[stage], stage);
+						PlaySound(&g->audio, &g->gameplay.keysound[val], g->audio.chnStageKey[stage]);
 						g->gameplay.bmsobj_note[op - 10].noteVal = val;
 					}
 				}
 				else {
-					PlaySound(&g->audio, &g->gameplay.keysound[val], g->audio.chnStageKey[stage], stage);
+					PlaySound(&g->audio, &g->gameplay.keysound[val], g->audio.chnStageKey[stage]);
 					g->gameplay.bmsobj_note[op - 10].noteVal = val;
 					if (g->config.play.m_isLunaris) {
 						g->gameplay.player[PLAYER_1].note_current++;
@@ -1577,7 +1577,7 @@ int ProcGame(game *g) {
 		if (g->is_starter) {
 			if (g->KeyInput.inputID[KEY_INPUT_ESCAPE] == 2 || (g->KeyInput.p1_buttonInput[12] == 2 && g->KeyInput.p1_buttonInput[13] == 2)) {
 				for (int i = 0; i < SLOTS; i++) {
-					StopSound(&g->audio, &g->gameplay.keysound[i]);
+					StopSound(&g->gameplay.keysound[i]);
 				}
 				break;
 			}
@@ -1593,12 +1593,12 @@ int ProcGame(game *g) {
 			SetTimeLapse(3, &g->timer1);
 			g->procPhase = 3;
 			for (int i = 0; i < SLOTS; i++) {
-				StopSound(&g->audio, &g->gameplay.keysound[i]);
+				StopSound(&g->gameplay.keysound[i]);
 			}
 			if (g->rec.recMode == 2) {
 				RecordFadeout(&g->audio, GetTimeWrap(), 10.0);
 			}
-			PlaySound(&g->audio, &g->audio.sysSound.stop, g->audio.chnBgm, -1);
+			PlaySound(&g->audio, &g->audio.sysSound.stop, g->audio.chnBgm);
 			break;
 		}
 	}
@@ -1705,7 +1705,7 @@ int ProcGame(game *g) {
 				}
 			}
 			if (g->gameplay.muon.load) {
-				StopSound(&g->audio, &g->gameplay.muon);
+				StopSound(&g->gameplay.muon);
 			}
 
 			return -1;
@@ -2279,8 +2279,8 @@ int ProcE_Play(game* g, sqlite3* sql) {
 		g->procSelecter = SCENE_SELECT;
 		if (g->is_recordmode == 0) {
 			for (int i = 0; i < SLOTS; i++) {
-				StopSound(&g->audio, &g->gameplay.keysound[i]);
-				ReleaseSound(&g->audio, &g->gameplay.keysound[i]);
+				StopSound(&g->gameplay.keysound[i]);
+				ReleaseSound(&g->gameplay.keysound[i]);
 			}
 			ErrorLogAdd("BMSの音を初期化しました\n");
 		}
@@ -2288,8 +2288,8 @@ int ProcE_Play(game* g, sqlite3* sql) {
 	else if (g->gameplay.player[PLAYER_1].note_current == 0 && g->gameplay.player[PLAYER_2].note_current == 0 && !g->config.play.m_isLunaris) {
 		g->procSelecter = SCENE_SELECT;
 		for (int i = 0; i < SLOTS; i++) {
-			StopSound(&g->audio, &g->gameplay.keysound[i]);
-			ReleaseSound(&g->audio, &g->gameplay.keysound[i]);
+			StopSound(&g->gameplay.keysound[i]);
+			ReleaseSound(&g->gameplay.keysound[i]);
 		}
 		ErrorLogAdd("BMSの音を初期化しました\n");
 	}
@@ -2299,8 +2299,8 @@ int ProcE_Play(game* g, sqlite3* sql) {
 	else if (!g->config.play.m_isLunaris && g->config.play.battle != OPTION_BATTLE_BATTLE) {
 		g->procSelecter = SCENE_SELECT;
 		for (int i = 0; i < SLOTS; i++) {
-			StopSound(&g->audio, &g->gameplay.keysound[i]);
-			ReleaseSound(&g->audio, &g->gameplay.keysound[i]);
+			StopSound(&g->gameplay.keysound[i]);
+			ReleaseSound(&g->gameplay.keysound[i]);
 		}
 		ErrorLogAdd("BMSの音を初期化しました\n");
 	}
@@ -2310,8 +2310,8 @@ int ProcE_Play(game* g, sqlite3* sql) {
 	else {
 		g->procSelecter = SCENE_SELECT;
 		for (int i = 0; i < SLOTS; i++) {
-			StopSound(&g->audio, &g->gameplay.keysound[i]);
-			ReleaseSound(&g->audio, &g->gameplay.keysound[i]);
+			StopSound(&g->gameplay.keysound[i]);
+			ReleaseSound(&g->gameplay.keysound[i]);
 		}
 		ErrorLogAdd("BMSの音を初期化しました\n");
 	}

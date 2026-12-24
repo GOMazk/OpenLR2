@@ -238,27 +238,25 @@ int InitFxParam(game *g, int fxNum){
 
 
 int StopSysSound(game *g){
-	AUDIO *aud;
 
-	aud = &g->audio;
-	StopSound(aud, &g->audio.sysSound.select);
-	StopSound(aud, &g->audio.sysSound.folder_open);
-	StopSound(aud, &g->audio.sysSound.folder_close);
-	StopSound(aud, &g->audio.sysSound.panel_open);
-	StopSound(aud, &g->audio.sysSound.screenshot);
-	StopSound(aud, &g->audio.sysSound.panel_close);
-	StopSound(aud, &g->audio.sysSound.option_change);
-	StopSound(aud, &g->audio.sysSound.decide);
-	StopSound(aud, &g->audio.sysSound.clear);
-	StopSound(aud, &g->audio.sysSound.fail);
-	StopSound(aud, &g->audio.sysSound.stop);
-	StopSound(aud, &g->audio.sysSound.mine);
-	StopSound(aud, &g->audio.sysSound.scratch);
-	StopSound(aud, &g->audio.sysSound.exselect);
-	StopSound(aud, &g->audio.sysSound.exdecide);
-	StopSound(aud, &g->audio.sysSound.courseclear);
-	StopSound(aud, &g->audio.sysSound.coursefail);
-	StopSound(aud, &g->audio.sysSound.difficulty);
+	StopSound(&g->audio.sysSound.select);
+	StopSound(&g->audio.sysSound.folder_open);
+	StopSound(&g->audio.sysSound.folder_close);
+	StopSound(&g->audio.sysSound.panel_open);
+	StopSound(&g->audio.sysSound.screenshot);
+	StopSound(&g->audio.sysSound.panel_close);
+	StopSound(&g->audio.sysSound.option_change);
+	StopSound(&g->audio.sysSound.decide);
+	StopSound(&g->audio.sysSound.clear);
+	StopSound(&g->audio.sysSound.fail);
+	StopSound(&g->audio.sysSound.stop);
+	StopSound(&g->audio.sysSound.mine);
+	StopSound(&g->audio.sysSound.scratch);
+	StopSound(&g->audio.sysSound.exselect);
+	StopSound(&g->audio.sysSound.exdecide);
+	StopSound(&g->audio.sysSound.courseclear);
+	StopSound(&g->audio.sysSound.coursefail);
+	StopSound(&g->audio.sysSound.difficulty);
 	return 1;
 }
 
@@ -266,28 +264,26 @@ int StopSysSound(game *g){
 
 
 int ReleaseSysSound(game *g){
-	AUDIO *aud;
 
 	StopSysSound(g);
-	aud = &g->audio;
-	ReleaseSound(aud, &g->audio.sysSound.select);
-	ReleaseSound(aud, &g->audio.sysSound.folder_open);
-	ReleaseSound(aud, &g->audio.sysSound.folder_close);
-	ReleaseSound(aud, &g->audio.sysSound.panel_open);
-	ReleaseSound(aud, &g->audio.sysSound.panel_close);
-	ReleaseSound(aud, &g->audio.sysSound.screenshot);
-	ReleaseSound(aud, &g->audio.sysSound.option_change);
-	ReleaseSound(aud, &g->audio.sysSound.decide);
-	ReleaseSound(aud, &g->audio.sysSound.clear);
-	ReleaseSound(aud, &g->audio.sysSound.fail);
-	ReleaseSound(aud, &g->audio.sysSound.stop);
-	ReleaseSound(aud, &g->audio.sysSound.mine);
-	ReleaseSound(aud, &g->audio.sysSound.scratch);
-	ReleaseSound(aud, &g->audio.sysSound.exselect);
-	ReleaseSound(aud, &g->audio.sysSound.exdecide);
-	ReleaseSound(aud, &g->audio.sysSound.difficulty);
-	ReleaseSound(aud, &g->audio.sysSound.courseclear);
-	ReleaseSound(aud, &g->audio.sysSound.coursefail);
+	ReleaseSound(&g->audio.sysSound.select);
+	ReleaseSound(&g->audio.sysSound.folder_open);
+	ReleaseSound(&g->audio.sysSound.folder_close);
+	ReleaseSound(&g->audio.sysSound.panel_open);
+	ReleaseSound(&g->audio.sysSound.panel_close);
+	ReleaseSound(&g->audio.sysSound.screenshot);
+	ReleaseSound(&g->audio.sysSound.option_change);
+	ReleaseSound(&g->audio.sysSound.decide);
+	ReleaseSound(&g->audio.sysSound.clear);
+	ReleaseSound(&g->audio.sysSound.fail);
+	ReleaseSound(&g->audio.sysSound.stop);
+	ReleaseSound(&g->audio.sysSound.mine);
+	ReleaseSound(&g->audio.sysSound.scratch);
+	ReleaseSound(&g->audio.sysSound.exselect);
+	ReleaseSound(&g->audio.sysSound.exdecide);
+	ReleaseSound(&g->audio.sysSound.difficulty);
+	ReleaseSound(&g->audio.sysSound.courseclear);
+	ReleaseSound(&g->audio.sysSound.coursefail);
 	return 1;
 }
 
@@ -328,7 +324,7 @@ int ReadLR2SoundSet(game *g, CSTR filepath, char reFlag) {
 	char load_coursefail = 0;
 
 	if (reFlag == 0) ReleaseSysSound(g);
-	if (!g->audio.disableFmod) FMOD_System_Update(g->audio.fmodSys);
+	FMOD_System_Update(g->audio.fmodSys);
 
 	CSTR path;
 	cstrSprintf(&path, fs::make_preferred("LR2files/SkinCustomize/%s.xml").data(), MD5str(filepath));

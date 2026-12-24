@@ -413,7 +413,6 @@ int main(int argc, char** argv) {
 	}
 	ErrorLogAdd("成功しました\n");
 	if (gs.is_starter) {
-		gs.config.sound.disableFmod = true;
 		gs.config.skin.fontname.assign("HG丸ｺﾞｼｯｸM-PRO");
 		gs.config.skin.disableImageFont = true;
 		gs.gameplay.loadResourcesSynchronously = true;
@@ -567,10 +566,6 @@ int main(int argc, char** argv) {
 	gs.is_clicked_screenModeChange = 0;
 	gs.flag_Screenshot = false;
 	ReadOptionstrFile(gs.txtStruct, fs::make_preferred("LR2files/Config/optionstr.csv").data());
-	gs.audio.disableFmod = gs.config.sound.disableFmod;
-	if (gs.config.sound.disableFmod) {
-		gs.config.select.isPreview = false;
-	}
 	SetManualTimerFlag(&gs.timer1, 0);
 	gs.timer1.movieFramerate = (double)gs.config.tools.movie_framerate;
 	gs.timer1.movieTimer = 0.0;
@@ -581,9 +576,7 @@ int main(int argc, char** argv) {
 		SetGraphMode(256, 256, 32, 60);
 	}
 	SetWindowSizeChangeEnableFlag(1, 1);
-	if (!gs.audio.disableFmod) {
-		SetNotSoundFlag(1);
-	}
+	SetNotSoundFlag(1);
 
 	if (gs.is_starter) {
 		if (MessageBoxA(NULL, "フルスクリーンモードで起動しますか？", "確認", 4) == 6) {
@@ -951,7 +944,7 @@ int main(int argc, char** argv) {
 		gs.gameplay.isPreviewLoad = 0;
 		gs.gameplay.flag_gameinput = 0;
 		for (int i = 0; i < SLOTS; i++) {
-			StopSound(&gs.audio, &gs.gameplay.keysound[i]);
+			StopSound(&gs.gameplay.keysound[i]);
 		}
 		gs.gameplay.previewStatus = 0;
 		gs.gameplay.isCourse = 0;
@@ -1775,7 +1768,7 @@ int main(int argc, char** argv) {
 				CSTR captureFilename;
 				cstrSprintf(&captureFilename, "screenshot/LR2 %04d-%02d-%02d %02d-%02d-%02d.png", date.Year, date.Mon, date.Day, date.Hour, date.Min, date.Sec);
 				SaveDrawScreenToPNG(0, 0, skinSizeX, skinSizeY, captureFilename, -1);
-				PlaySound(&gs.audio, &gs.audio.sysSound.screenshot, gs.audio.chnKey, -1);
+				PlaySound(&gs.audio, &gs.audio.sysSound.screenshot, gs.audio.chnKey);
 			}
 
 			if (gs.is_recordmode) {
@@ -1957,7 +1950,7 @@ int main(int argc, char** argv) {
 	gs.gameplay.isPreviewLoad = 0;
 	gs.gameplay.flag_gameinput = 0;
 	for (int i = 0; i < SLOTS; i++) {
-		StopSound(&gs.audio, &gs.gameplay.keysound[i]);
+		StopSound(&gs.gameplay.keysound[i]);
 	}
 	gs.procPhase = 3;
 	gs.procSelecter = 0;
@@ -2012,11 +2005,11 @@ int main(int argc, char** argv) {
 	}
 	CloseMIDI();
 	for (int i = 0; i < SLOTS; i++) {
-		StopSound(&gs.audio, &gs.gameplay.keysound[i]);
+		StopSound(&gs.gameplay.keysound[i]);
 	}
 	for (int i = 0; i < SLOTS; i++) {
-		StopSound(&gs.audio, &gs.gameplay.keysound[i]);
-		ReleaseSound(&gs.audio, &gs.gameplay.keysound[i]);
+		StopSound(&gs.gameplay.keysound[i]);
+		ReleaseSound(&gs.gameplay.keysound[i]);
 	}
 	StopSysSound(&gs);
 	ReleaseSysSound(&gs);

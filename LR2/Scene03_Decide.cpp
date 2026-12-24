@@ -44,9 +44,9 @@ int ProcB_Decide(game* g) {
 
 	StopSysSound(g);
 	if (g->config.play.m_isExtra && g->audio.sysSound.exdecide.load)
-		PlaySound(&g->audio, &g->audio.sysSound.exdecide, g->audio.chnBgm, -1);
+		PlaySound(&g->audio, &g->audio.sysSound.exdecide, g->audio.chnBgm);
 	else
-		PlaySound(&g->audio, &g->audio.sysSound.decide, g->audio.chnBgm, -1);
+		PlaySound(&g->audio, &g->audio.sysSound.decide, g->audio.chnBgm);
 
 	return 1;
 }

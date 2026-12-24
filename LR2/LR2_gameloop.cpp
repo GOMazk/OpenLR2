@@ -56,7 +56,7 @@ void ReactInput(game *g) {
 	GetTimeWrap();
 
 	GetTimeWrap();
-	if (!g->audio.disableFmod) FMOD_System_Update(g->audio.fmodSys);
+	FMOD_System_Update(g->audio.fmodSys);
 	SetVolumeByFade(&g->audio);
 	GetTimeWrap();
 

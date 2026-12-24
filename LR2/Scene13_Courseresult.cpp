@@ -179,9 +179,9 @@ int ProcB_CourseResult(game *g, sqlite3 *sql) {
 	}
 
 	if ((g->gameplay).player[PLAYER_1].clearType > 1) 
-		PlaySound(&g->audio, &g->audio.sysSound.courseclear, g->audio.chnBgm, -1); 
+		PlaySound(&g->audio, &g->audio.sysSound.courseclear, g->audio.chnBgm);
 	else 
-		PlaySound(&g->audio, &g->audio.sysSound.coursefail, g->audio.chnBgm, -1);
+		PlaySound(&g->audio, &g->audio.sysSound.coursefail, g->audio.chnBgm);
 	
 	return 1;
 }
