@@ -215,7 +215,7 @@ int WriteConfigXml(game *g, const char *filename){
 	WriteXML_Tab2Int(pFile, "disableskinpreview", (g->config).system.disableskinpreview);
 	WriteXML_Tab2Str(pFile, "newsongfolder", (g->config).jukebox.newsongfolder);
 	WriteXML_Tab2Int(pFile, "titleflash", (g->config).jukebox.titleflash);
-	WriteXML_Tab2Int(pFile, "hptimer", (g->config).system.hptimer);
+	WriteXML_Tab2Int(pFile, "hptimer", 1);
 	WriteXML_Tab2Int(pFile, "disablebmsthread", (g->config).system.isablebmsthread);
 	WriteXML_Tab2Int(pFile, "disablefolderthread", 0);
 	WriteXML_Tab2Int(pFile, "maindisplay", 0);
@@ -1008,7 +1008,6 @@ int ReadConfig(game* g, const char* filepath) {
 	ReadXml_Int("config", "system", "inputinterval", 16, &g->config.input.sys_inputinterval, hXml);
 	ReadXml_Int("config", "system", "disablesystemkey", 0, &g->config.system.disablesystemkey, hXml);
 	ReadXml_Int("config", "system", "disableskinpreview", 0, &g->config.system.disableskinpreview, hXml);
-	ReadXml_Int("config", "system", "hptimer", 0, &g->config.system.hptimer, hXml);
 	ReadXml_Int("config", "system", "disablebmsthread", 0, &g->config.system.isablebmsthread, hXml);
 	ReadXml_Int("config", "system", "eventmode", 0, &g->config.system.eventmode, hXml);
 	ReadXml_Int("config", "system", "language", 0, &g->config.system.language, hXml);

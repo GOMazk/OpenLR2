@@ -582,7 +582,6 @@ struct CONFIG_SYSTEM {
 	int eventmode{};
 	int thread{};
 	int disableskinpreview{};
-	int hptimer{};
 	int isablebmsthread{};
 	int language{};
 	int windowsize_x{};

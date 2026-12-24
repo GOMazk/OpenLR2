@@ -8,7 +8,6 @@ int SetManualTimer(Timer * T, double newTime);
 int MovieTimer(Timer * T);
 
 //config and init timer
-int SetHPtimerFlag(char val);
 int InitTimer(Timer * T);
 
 double GetTime(void);
