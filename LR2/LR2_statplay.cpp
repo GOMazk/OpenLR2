@@ -435,11 +435,13 @@ int CheckMission(game *g){
 				g->gameplay.playerstat.trial = level + 1;
 			}
 			break;
-		case 21:
-			if (gauge == 1 && g->gameplay.player[PLAYER_1].HP[gauge] < 4.0) {
+		case 21: {
+			const auto hp = g->gameplay.player[PLAYER_1].HP[OPTION_GAUGE_HARD];
+			if (gauge == OPTION_GAUGE_HARD && hp >= 2.0 && hp < 4.0) {
 				g->gameplay.playerstat.trial = level + 1;
 			}
 			break;
+		}
 		case 22:
 			if ((g->config.play.random[PLAYER_1] != g->config.play.random[PLAYER_2] && 9 < g->sSelect.bmsList[g->sSelect.cur_song].keymode) || gauge != 2) break;
 			if (g->config.play.random[PLAYER_1] == OPTION_RANDOM_SRANDOM) {
