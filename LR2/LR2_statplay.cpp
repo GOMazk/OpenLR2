@@ -561,10 +561,16 @@ int CheckMission(game *g){
 				g->gameplay.playerstat.trial = level + 1;
 			}
 			break;
-		case 40:
-			if (g->gameplay.player[PLAYER_1].totalnotes >= 1500 && g->gameplay.song_runtime < 150000.0 && g->config.play.random[PLAYER_1] == OPTION_RANDOM_CONVERGE && 0 < g->config.play.randFix[PLAYER_1]) {
+		case 40: {
+			const auto& play = g->config.play;
+			if (g->sSelect.bmsList[g->sSelect.cur_song].keymode >= 10 &&
+				(play.random[PLAYER_2] != OPTION_RANDOM_CONVERGE || play.randFix[PLAYER_2] <= 0)) break;
+			if (g->gameplay.player[PLAYER_1].totalnotes >= 1500 && g->gameplay.song_runtime < 150000.0 &&
+				gauge == OPTION_GAUGE_HARD && play.random[PLAYER_1] == OPTION_RANDOM_CONVERGE && play.randFix[PLAYER_1] > 0) {
 				g->gameplay.playerstat.trial = level + 1;
 			}
+			break;
+		}
 	}
 	SetObjectStrings_SongSelect(g);
 	g->gameplay.trialClear = level < g->gameplay.playerstat.trial;
