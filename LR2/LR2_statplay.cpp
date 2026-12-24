@@ -289,8 +289,6 @@ int CheckMission(game *g){
 
 	if (g->gameplay.player[PLAYER_1].gaugeType == OPTION_GAUGE_EASY)
 		return 0;
-	if (g->gameplay.player[PLAYER_2].gaugeType == OPTION_GAUGE_EASY)
-		return 0;
 
 	//converge 7 14 25 35 40
 	//constant 15 23 24 34 39
