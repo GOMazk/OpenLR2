@@ -376,13 +376,13 @@ int CheckMission(game *g){
 			break;
 		case 12:
 			if ((g->config.play.m_HIDSUD[PLAYER_1] == g->config.play.m_HIDSUD[PLAYER_2] || g->sSelect.bmsList[g->sSelect.cur_song].keymode < 10) 
-				&& 3 < g->gameplay.player[PLAYER_1].clearType && g->gameplay.player[PLAYER_1].totalnotes >= 500 && gauge == 1 && g->config.play.m_HIDSUD[PLAYER_1] == 1) {
+				&& g->gameplay.player[PLAYER_1].totalnotes >= 500 && gauge == OPTION_GAUGE_HARD && g->config.play.m_HIDSUD[PLAYER_1] == 1) {
 				g->gameplay.playerstat.trial = level + 1;
 			}
 			break;
 		case 13:
 			if ((g->config.play.m_HIDSUD[PLAYER_1] == g->config.play.m_HIDSUD[PLAYER_2] || g->sSelect.bmsList[g->sSelect.cur_song].keymode < 10)
-				&& 3 < g->gameplay.player[PLAYER_1].clearType && g->gameplay.player[PLAYER_1].totalnotes >= 500 && gauge == 1 && g->config.play.m_HIDSUD[PLAYER_1] == 2) {
+				&& g->gameplay.player[PLAYER_1].totalnotes >= 500 && gauge == OPTION_GAUGE_HARD && g->config.play.m_HIDSUD[PLAYER_1] == 2) {
 				g->gameplay.playerstat.trial = level + 1;
 			}
 			break;
