@@ -485,7 +485,6 @@ struct CONFIG_PLAY {
 	bool newRandomRestart{};
 	int gomiscore{};//unused
 	bool disableCurSpeedChange{};
-	bool disableLeftClickExit{};
 };
 
 struct CONFIG_PLAYER {
