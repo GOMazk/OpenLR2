@@ -357,11 +357,13 @@ int CheckMission(game *g){
 				g->gameplay.playerstat.trial = level + 1;
 			}
 			break;
-		case 9:
-			if (g->gameplay.player[PLAYER_1].exscore >= (g->gameplay.player[PLAYER_1].totalnotes * 2)* 8/9) {
+		case 9: {
+			const auto& player = g->gameplay.player[PLAYER_1];
+			if (player.totalnotes > 0 && player.exscore * 9LL >= player.totalnotes * 2LL * 8) {
 				g->gameplay.playerstat.trial = level + 1;
 			}
 			break;
+		}
 		case 10:
 			if (g->gameplay.playerstat.combo >= 2000) {
 				g->gameplay.playerstat.trial = level + 1;
