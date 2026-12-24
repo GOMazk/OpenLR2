@@ -575,7 +575,6 @@ struct CONFIG_SYSTEM {
 	// 2 = borderless fullscreen (virtual, composited by the DWM)
 	int screenmode{};
 	int vsync{};
-	int disablesystemkey{};
 	int eventmode{};
 	int disableskinpreview{};
 	int language{};

@@ -623,7 +623,6 @@ int main(int argc, char** argv) {
 	if constexpr (is_linux()) { SetMainWindowText(openlr2::versionName); }
 	ChangeFont("", 0);
 	SetLogFontSize(14); //DXLIBVER: change this for further dxlib version
-	SetSysCommandOffFlag(gs.config.system.disablesystemkey, 0);
 	SetDrawScreen(DX_SCREEN_BACK);
 	SetAlwaysRunFlag(1);
 	SetMouseDispFlag(0);
