@@ -4091,7 +4091,7 @@ int SetObjectValue_Button(game *g, skstruct *sk, Timer *T, char flag) {
 						g->net.customIR.SwitchToNextDisplayIr();
 					}
 					SongSelectReloadIrRankings(*g);
-					PlaySound(&g->audio, &g->audio.sysSound.option_change, g->audio.chnKey, -1);
+					PlaySound(&g->audio, &g->audio.sysSound.option_change, g->audio.chnKey);
 				}
 				break;
 			}
