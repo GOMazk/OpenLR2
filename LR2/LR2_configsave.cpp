@@ -196,16 +196,17 @@ int WriteConfigXml(game *g, const char *filename){
 	fputs("<?xml version=\"1.0\" encoding=\"shift_jis\"?>\n", pFile);
 	fputs("<config>\n", pFile);
 
+	// Legacy launchers require retired keys in config.xml. Write fixed values and ignore them on load.
 	fputs("\t<system>\n", pFile);
 	WriteXML_Tab2Int(pFile, "screenmode", (g->config).system.oldConfigScreenMode);
 	WriteXML_Tab2Int(pFile, "vsync", (g->config).system.vsync);
-	WriteXML_Tab2Int(pFile, "directdraw", (g->config).system.directdraw);
+	WriteXML_Tab2Int(pFile, "directdraw", 0);
 	WriteXML_Tab2Int(pFile, "highcolor", (g->config).system.highcolor);
 	WriteXML_Tab2Int(pFile, "autoreload", (g->config).jukebox.autoreload);
 	WriteXML_Tab2Int(pFile, "customfolder", (g->config).jukebox.customfolder);
-	WriteXML_Tab2Int(pFile, "mainsleep", (g->config).system.mainsleep);
-	WriteXML_Tab2Int(pFile, "bmssleep", (g->config).system.bmssleep);
-	WriteXML_Tab2Int(pFile, "screenexrate", (g->config).system.screenexrate);
+	WriteXML_Tab2Int(pFile, "mainsleep", 3);
+	WriteXML_Tab2Int(pFile, "bmssleep", 3);
+	WriteXML_Tab2Int(pFile, "screenexrate", 100);
 	WriteXML_Tab2Int(pFile, "inputinterval", (g->config).input.sys_inputinterval);
 	WriteXML_Tab2Int(pFile, "disablesystemkey", (g->config).system.disablesystemkey);
 	WriteXML_Tab2Int(pFile, "outputlog", (g->config).system.outputlog);
@@ -216,7 +217,7 @@ int WriteConfigXml(game *g, const char *filename){
 	WriteXML_Tab2Int(pFile, "titleflash", (g->config).jukebox.titleflash);
 	WriteXML_Tab2Int(pFile, "hptimer", (g->config).system.hptimer);
 	WriteXML_Tab2Int(pFile, "disablebmsthread", (g->config).system.isablebmsthread);
-	WriteXML_Tab2Int(pFile, "disablefolderthread", (g->config).system.disablefolderthread);
+	WriteXML_Tab2Int(pFile, "disablefolderthread", 0);
 	WriteXML_Tab2Int(pFile, "maindisplay", (g->config).system.maindisplay);
 	WriteXML_Tab2Int(pFile, "language", (g->config).system.language);
 	WriteXML_Tab2Int(pFile, "windowsize_x", (g->config).system.windowsize_x);
@@ -998,7 +999,6 @@ int ReadConfig(game* g, const char* filepath) {
 	if (g->config.system.oldConfigScreenMode < 0 || g->config.system.oldConfigScreenMode > 1)
 		g->config.system.oldConfigScreenMode = 0;
 	ReadXml_Int("config", "system", "vsync", 0, &g->config.system.vsync, hXml);
-	ReadXml_Int("config", "system", "directdraw", 0, &g->config.system.directdraw, hXml);
 	ReadXml_Int("config", "system", "maindisplay", 0, &g->config.system.maindisplay, hXml);
 	Read_JukeboxPath(&g->config.jukebox, hXml);
 	ReadXml_Str("config", "system", "newsongfolder", "NEW SONG/", &g->config.jukebox.newsongfolder, hXml);
@@ -1007,15 +1007,11 @@ int ReadConfig(game* g, const char* filepath) {
 	ReadXml_Int("config", "system", "softwarerendering", 0, &g->config.system.softwarerendering, hXml);
 	ReadXml_Int("config", "system", "autoreload", 2, &g->config.jukebox.autoreload, hXml);
 	ReadXml_Int("config", "system", "customfolder", 0, &g->config.jukebox.customfolder, hXml);
-	ReadXml_Int("config", "system", "mainsleep", 3, &g->config.system.mainsleep, hXml);
-	ReadXml_Int("config", "system", "bmssleep", 3, &g->config.system.bmssleep, hXml); //what?? but never used
-	ReadXml_Int("config", "system", "screenexrate", 100, &g->config.system.screenexrate, hXml);
 	ReadXml_Int("config", "system", "inputinterval", 16, &g->config.input.sys_inputinterval, hXml);
 	ReadXml_Int("config", "system", "highcolor", 0, &g->config.system.highcolor, hXml);
 	ReadXml_Int("config", "system", "disablesystemkey", 0, &g->config.system.disablesystemkey, hXml);
 	ReadXml_Int("config", "system", "disableskinpreview", 0, &g->config.system.disableskinpreview, hXml);
 	ReadXml_Int("config", "system", "hptimer", 0, &g->config.system.hptimer, hXml);
-	ReadXml_Int("config", "system", "disablefolderthread", 0, &g->config.system.disablefolderthread, hXml);
 	ReadXml_Int("config", "system", "disablebmsthread", 0, &g->config.system.isablebmsthread, hXml);
 	ReadXml_Int("config", "system", "outputlog", 0, &g->config.system.outputlog, hXml);
 	ReadXml_Int("config", "system", "eventmode", 0, &g->config.system.eventmode, hXml);
