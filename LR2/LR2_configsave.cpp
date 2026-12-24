@@ -463,8 +463,7 @@ int WriteConfigXml(game *g, const char *filename){
 	sprintf(buf, "\t\t<%s>%d</%s>\n", "folderlamp", (g->config).select.folderlamp, "folderlamp");
 	fputs(buf, pFile);
 
-	sprintf(buf, "\t\t<%s>%d</%s>\n", "difficultychangetype", (int)(g->config).select.difficultyChangeType, "difficultychangetype");
-	fputs(buf, pFile);
+	WriteXML_Tab2Int(pFile, "difficultychangetype", 0);
 
 	sprintf(buf, "\t\t<%s>%d</%s>\n", "ignorekeyall", (int)(g->config).select.ignoreKeyAll, "ignorekeyall");
 	fputs(buf, pFile);
@@ -496,8 +495,7 @@ int WriteConfigXml(game *g, const char *filename){
 	sprintf(buf, "\t\t<%s>%d</%s>\n", "levelbarflash_9", (g->config).select.levelbarflash_9, "levelbarflash_9");
 	fputs(buf, pFile);
 
-	sprintf(buf, "\t\t<%s>%d</%s>\n", "disabledifficultyfilter", (int)(g->config).select.disableDifficultyFilter, "disabledifficultyfilter");
-	fputs(buf, pFile);
+	WriteXML_Tab2Int(pFile, "disabledifficultyfilter", 0);
 
 	sprintf(buf, "\t\t<%s>%d</%s>\n", "preview", (int)(g->config).select.isPreview, "preview");
 	fputs(buf, pFile);
@@ -1041,9 +1039,7 @@ int ReadConfig(game* g, const char* filepath) {
 	ReadXml_Int("config", "select", "levelbarflash_9", 42, &g->config.select.levelbarflash_9, hXml);
 	ReadXml_PositiveIntAsBool("config", "select", "preview", true, &g->config.select.isPreview, hXml);
 	ReadXml_PositiveIntAsBool("config", "select", "disablesubtitle", false, &g->config.select.disableSubtitle, hXml);
-	ReadXml_PositiveIntAsBool("config", "select", "difficultychangetype", false, &g->config.select.difficultyChangeType, hXml);
 	ReadXml_Int("config", "select", "folderlamp", 0, &g->config.select.folderlamp, hXml);
-	ReadXml_PositiveIntAsBool("config", "select", "disabledifficultyfilter", false, &g->config.select.disableDifficultyFilter, hXml);
 	ReadXml_Int("config", "system", "thread", 0, &g->config.system.thread, hXml);
 	ReadXml_Int("config", "sound", "bufferlength", 384, &g->config.sound.bufferlength, hXml);
 	ReadXml_Int("config", "sound", "numbuffers", 4, &g->config.sound.numbuffers, hXml);

@@ -20,6 +20,23 @@
 #include "En_dxlibstub.h"
 #endif // _WIN32
 
+openlr2::DifficultySelection openlr2::nextDifficulty(const SONGDATA& song, const CONFIG_SELECT& selection) {
+	if (song.difficulty > 0 && song.difficulty <= 5
+		&& song.difficultyCount < song.difficultyExist[song.difficulty - 1] - 1) {
+		// Filter 26 selects another chart within the same difficulty.
+		return {26, song.difficultyCount + 1};
+	}
+
+	int first = 0;
+	for (int level = 1; level <= 5; ++level) {
+		if (song.difficultyExist[level - 1] <= 0) continue;
+		if (first == 0) first = level;
+		if (static_cast<unsigned int>(level) > song.difficulty) return {level, 0};
+	}
+	if (!selection.ignoreDifficultyAll && selection.difficulty != 0) return {0, 0};
+	return {first == 0 ? 1 : first, 0};
+}
+
 struct glb_dbgame {
 	struct sqlite3 * pSql;
 	struct game * pGame;
@@ -2483,126 +2500,18 @@ void SubProcI_Select(game *g, sqlite3 *sql) {
 					}
 				}
 			}
-			else if (!g->config.select.disableDifficultyFilter && g->sSelect.panel != 1
-				&& ((g->KeyInput.inputID[KEY_INPUT_RIGHT] == 1 || g->KeyInput.p1_buttonInput[13] == 1 || g->KeyInput.p2_buttonInput[13] == 1) && !g->config.select.control)
-				&& g->sSelect.bmsList[g->sSelect.cur_song].keymode >= 5) {
-
-				int flgA = 0, flgB = 0;
-				int diff = 0;
-				if (!g->config.select.difficultyChangeType) {
-					g->sSelect.unk5004_difficultycount = 0;
-					g->sSelect.isDifficultyFilterOn = 0;
-					if (0 < g->sSelect.bmsList[g->sSelect.cur_song].difficulty && g->sSelect.bmsList[g->sSelect.cur_song].difficulty < 6
-						&& g->sSelect.bmsList[g->sSelect.cur_song].difficultyCount < g->sSelect.bmsList[g->sSelect.cur_song].difficultyExist[g->sSelect.bmsList[g->sSelect.cur_song].difficulty - 1] - 1) {
-
-						flgA = 1;
-					}
-
-					if (g->sSelect.bmsList[g->sSelect.cur_song].difficulty > -1 && g->sSelect.bmsList[g->sSelect.cur_song].difficulty < 5) {
-						for (int i = g->sSelect.bmsList[g->sSelect.cur_song].difficulty + 1; i < 6; i++) {
-							if (g->sSelect.bmsList[g->sSelect.cur_song].difficultyExist[i - 1] > 0 && flgB == 0) {
-								flgB = 1;
-								diff = i; // 'diff = i + 1' may be more readable
-							}
-						}
-					}
-
-					// :94d7
-					//not the exact code. I modified it.
-					int minDifficulty = 1;
-					if (g->sSelect.bmsList[g->sSelect.cur_song].difficultyExist[0] > 0) minDifficulty = 1;
-					else if (g->sSelect.bmsList[g->sSelect.cur_song].difficultyExist[1] > 0) minDifficulty = 2;
-					else if (g->sSelect.bmsList[g->sSelect.cur_song].difficultyExist[2] > 0) minDifficulty = 3;
-					else if (g->sSelect.bmsList[g->sSelect.cur_song].difficultyExist[3] > 0) minDifficulty = 4;
-					else if (g->sSelect.bmsList[g->sSelect.cur_song].difficultyExist[4] > 0) minDifficulty = 5;
-
-					if (flgA) {
-						g->config.select.difficulty = 26;
-						g->sSelect.isDifficultyFilterOn = 1;
-						g->sSelect.unk5004_difficultycount = g->sSelect.bmsList[g->sSelect.cur_song].difficultyCount + 1;
-					}
-					else if (flgB) {
-						g->config.select.difficulty = diff;
-					}
-					else if (g->config.select.ignoreDifficultyAll) {
-						g->config.select.difficulty = minDifficulty;
-					}
-					else {
-						g->config.select.difficulty = (g->config.select.difficulty == 0) * minDifficulty;
-					}
-					g->sSelect.filter_clicked = 4;
-					g->sSelect.is_clicked_filter = 1;
-					SetBmsFilter(g, sql);
-				}
-				else {
-					SetBmsFilter(g, sql);
-					g->sSelect.is_clicked_filter = 1;
-					g->sSelect.filter_clicked = 0;
-					SetObjectStrings_SongSelect(g);
-				}
-			}
-			else if (g->config.select.disableDifficultyFilter && g->sSelect.panel != 1
-				&& ((g->KeyInput.inputID[KEY_INPUT_RIGHT] == 1 || g->KeyInput.p1_buttonInput[13] == 1 || g->KeyInput.p2_buttonInput[13] == 1) && !g->config.select.control)
-				&& g->sSelect.bmsList[g->sSelect.cur_song].keymode >= 5) {
-
-				g->sSelect.filter_clicked = 2;
-				SetBmsFilter(g, sql);
-				SetObjectStrings_SongSelect(g);
-				g->sSelect.is_clicked_filter = 1;
-			}
 			else if (g->sSelect.panel != 1
-				&& ((g->KeyInput.p1_buttonInput[2] == 1 || g->KeyInput.p1_buttonInput[8] == 1) && g->config.select.control)
+				&& (g->config.select.control
+					? (g->KeyInput.p1_buttonInput[2] == 1 || g->KeyInput.p1_buttonInput[8] == 1)
+					: (g->KeyInput.inputID[KEY_INPUT_RIGHT] == 1 || g->KeyInput.p1_buttonInput[13] == 1 || g->KeyInput.p2_buttonInput[13] == 1))
 				&& g->sSelect.bmsList[g->sSelect.cur_song].keymode >= 5) {
-
-				int flgA = 0, flgB = 0;
-				int diff = 0;
-				if (!g->config.select.difficultyChangeType) {
-					g->sSelect.unk5004_difficultycount = 0;
-					g->sSelect.isDifficultyFilterOn = 0;
-					if (g->sSelect.bmsList[g->sSelect.cur_song].difficulty > 0 && g->sSelect.bmsList[g->sSelect.cur_song].difficulty < 6
-						&& g->sSelect.bmsList[g->sSelect.cur_song].difficultyCount < g->sSelect.bmsList[g->sSelect.cur_song].difficultyExist[g->sSelect.bmsList[g->sSelect.cur_song].difficulty - 1] - 1) {
-						flgA = 1;
-					}
-
-					if (g->sSelect.bmsList[g->sSelect.cur_song].difficulty > -1 && g->sSelect.bmsList[g->sSelect.cur_song].difficulty < 5) {
-						for (int i = g->sSelect.bmsList[g->sSelect.cur_song].difficulty + 1; i < 6; i++) {
-							if (g->sSelect.bmsList[g->sSelect.cur_song].difficultyExist[i - 1] > 0 && flgB == 0) {
-								flgB = 1;
-								diff = i; // 'diff = i + 1' may be more readable
-							}
-						}
-					}
-					int minDifficulty = 1;
-					if (g->sSelect.bmsList[g->sSelect.cur_song].difficultyExist[0] > 0) minDifficulty = 1;
-					else if (g->sSelect.bmsList[g->sSelect.cur_song].difficultyExist[1] > 0) minDifficulty = 2;
-					else if (g->sSelect.bmsList[g->sSelect.cur_song].difficultyExist[2] > 0) minDifficulty = 3;
-					else if (g->sSelect.bmsList[g->sSelect.cur_song].difficultyExist[3] > 0) minDifficulty = 4;
-					else if (g->sSelect.bmsList[g->sSelect.cur_song].difficultyExist[4] > 0) minDifficulty = 5;
-
-					if (flgA) {
-						g->config.select.difficulty = 26;
-						g->sSelect.isDifficultyFilterOn = 1;
-						g->sSelect.unk5004_difficultycount = g->sSelect.bmsList[g->sSelect.cur_song].difficultyCount + 1;
-					}
-					else if (flgB) {
-						g->config.select.difficulty = diff;
-					}
-					else if (g->config.select.ignoreDifficultyAll) {
-						g->config.select.difficulty = minDifficulty;
-					}
-					else {
-						g->config.select.difficulty = (g->config.select.difficulty == 0) * minDifficulty;
-					}
-					g->sSelect.filter_clicked = 4;
-					g->sSelect.is_clicked_filter = 1;
-					SetBmsFilter(g, sql);
-				}
-				else {
-					SetBmsFilter(g, sql);
-					g->sSelect.is_clicked_filter = 1;
-					g->sSelect.filter_clicked = 0;
-					SetObjectStrings_SongSelect(g);
-				}
+				const auto next = openlr2::nextDifficulty(g->sSelect.bmsList[g->sSelect.cur_song], g->config.select);
+				g->config.select.difficulty = next.filter;
+				g->sSelect.unk5004_difficultycount = next.chartIndex;
+				g->sSelect.isDifficultyFilterOn = next.chartIndex > 0;
+				g->sSelect.filter_clicked = 4;
+				g->sSelect.is_clicked_filter = 1;
+				SetBmsFilter(g, sql);
 			}
 			else if (dstd = SetDSTdrawByTime(g->skstruct.dst_BAR_BODY_ON[g->sSelect.listSelectedBarFromScreenTop], GetTimeLapse(0, &g->timer1)), //this is all the condition. really????
 				((MouseOnDSTD(&dstd, &g->KeyInput.mouse_oldX, &g->KeyInput.mouse_oldY) == 0 || g->KeyInput.mouse_buttonL != 1) && g->KeyInput.inputID[KEY_INPUT_RIGHT] != 1)
@@ -2969,18 +2878,10 @@ int ProcI_Select(game *g, sqlite3 *sql) {
 					if (g->sSelect.bmsList[bar].keymode > 0) {
 						if (g->net.rankingData.showRanking == 1) 
 							AddDrawingBuffer_Numbers(&g->skstruct.drBuf, &g->skstruct.src_BAR_LEVEL[6], &g->skstruct.dst_BAR_LEVEL[6], &g->timer1, g->sSelect.bmsList[bar].level, dstd3.x, dstd3.y);
-						
-						else if (g->config.select.disableDifficultyFilter && g->net.rankingData.showRanking == 0) {
-							if (g->sSelect.bmsList[bar].exlevel > 0 && (g->config.jukebox.customfolder & 0x80) != 0) 
-								AddDrawingBuffer_Numbers(&g->skstruct.drBuf, &g->skstruct.src_BAR_LEVEL[5], &g->skstruct.dst_BAR_LEVEL[5], &g->timer1, g->sSelect.bmsList[bar].exlevel, dstd3.x, dstd3.y);
-							
-							else 
-								AddDrawingBuffer_Numbers(&g->skstruct.drBuf, &g->skstruct.src_BAR_LEVEL[0], &g->skstruct.dst_BAR_LEVEL[0], &g->timer1, g->sSelect.bmsList[bar].level, dstd3.x, dstd3.y);
-						}
 						else if (g->sSelect.isExLevel != 0 && g->net.rankingData.showRanking == 0) 
 							AddDrawingBuffer_Numbers(&g->skstruct.drBuf, &g->skstruct.src_BAR_LEVEL[5], &g->skstruct.dst_BAR_LEVEL[5], &g->timer1, g->sSelect.bmsList[bar].exlevel, dstd3.x, dstd3.y);
 
-						else if (g->sSelect.bmsList[bar].difficulty >= 0 && g->sSelect.bmsList[bar].folderType <= 5 && !g->config.select.disableDifficultyFilter) 
+						else if (g->sSelect.bmsList[bar].difficulty >= 0 && g->sSelect.bmsList[bar].folderType <= 5)
 							AddDrawingBuffer_Numbers(&g->skstruct.drBuf, &g->skstruct.src_BAR_LEVEL[g->sSelect.bmsList[bar].difficulty], &g->skstruct.dst_BAR_LEVEL[g->sSelect.bmsList[bar].difficulty], &g->timer1, g->sSelect.bmsList[bar].level, dstd3.x, dstd3.y);
 
 						else 
@@ -3358,10 +3259,6 @@ int InitSelectBySearchResult(game *g, sqlite3 *sql) {
 			}
 		}
 
-		if (g->config.select.disableDifficultyFilter) {
-			g->sSelect.filterDifficulty = 0;
-			g->config.select.difficulty = 0;
-		}
 		glb_dbgame glb {sql, g};
 		CheckNewSong(&glb);
 		SetTimeLapse(170, &g->timer1);
