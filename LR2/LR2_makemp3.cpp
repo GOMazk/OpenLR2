@@ -90,7 +90,7 @@ int Proc_Auto2avi(game *g, CSTR /*directory*/, CSTR filename) {
 	InitGameplay(&g->gameplay, &g->config.play);
 
 
-	g->config.system.isablebmsthread = 1;
+	g->gameplay.loadResourcesSynchronously = true;
 	ParseBmsFile(&g->gameplay, filename, &g->audio, &g->config, &g->sSelect.metaSelected, 0, 0);
 
 	if (g->gameplay.flag_longsound || g->gameplay.flag_0note) {

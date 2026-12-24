@@ -416,7 +416,7 @@ int main(int argc, char** argv) {
 		gs.config.sound.disableFmod = true;
 		gs.config.skin.fontname.assign("HG丸ｺﾞｼｯｸM-PRO");
 		gs.config.skin.disableImageFont = true;
-		gs.config.system.isablebmsthread = 1;
+		gs.gameplay.loadResourcesSynchronously = true;
 		gs.config.play.gaugeType[PLAYER_1] = OPTION_GAUGE_GROOVE;
 		gs.config.play.random[PLAYER_1] = OPTION_RANDOM_OFF;
 		gs.config.play.hsfix = OPTION_HSFIX_CONSTANT;
@@ -465,13 +465,13 @@ int main(int argc, char** argv) {
 				gs.cmd_nosave = 1;
 				gs.auto2avi = 1;
 				gs.cmd_auto = 1;
-				gs.config.system.isablebmsthread = 1;
+				gs.gameplay.loadResourcesSynchronously = true;
 				gs.audio.cmd_mediaOut = true;
 			}
 			else if (IsAviFile(tStr1)) {
 				gs.cmd_nosave = 1;
 				gs.cmd_auto = 1;
-				gs.config.system.isablebmsthread = 1;
+				gs.gameplay.loadResourcesSynchronously = true;
 				gs.gameplay.isPreviewLoad = 0;
 				gs.config.play.bga = 1;
 				gs.audio.cmd_mediaOut = true;
