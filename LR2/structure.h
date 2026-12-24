@@ -578,10 +578,6 @@ struct CONFIG_SYSTEM {
 	// 2 = borderless fullscreen (virtual, composited by the DWM)
 	int screenmode{};
 	int vsync{};
-	int directdraw{};
-	int mainsleep{};
-	int bmssleep{};
-	int screenexrate{};
 	int highcolor{};
 	int disablesystemkey{};
 	int outputlog{};
@@ -590,7 +586,6 @@ struct CONFIG_SYSTEM {
 	int disableskinpreview{};
 	int hptimer{};
 	int isablebmsthread{};
-	int disablefolderthread{};
 	int language{};
 	int windowsize_x{};
 	int windowsize_y{};

@@ -442,7 +442,6 @@ int main(int argc, char** argv) {
 			gs.directoryFilename.assign(&tStr1);
 			gs.config.system.vsync = 1;
 			gs.config.system.screenmode = 1;
-			gs.config.system.screenexrate = 100;
 			gs.config.play.autojudge = 0;
 			if (IsSndFile(tStr1)) {
 				gs.cmd_nosave = 1;
