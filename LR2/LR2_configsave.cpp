@@ -208,7 +208,7 @@ int WriteConfigXml(game *g, const char *filename){
 	WriteXML_Tab2Int(pFile, "bmssleep", 3);
 	WriteXML_Tab2Int(pFile, "screenexrate", 100);
 	WriteXML_Tab2Int(pFile, "inputinterval", (g->config).input.sys_inputinterval);
-	WriteXML_Tab2Int(pFile, "disablesystemkey", (g->config).system.disablesystemkey);
+	WriteXML_Tab2Int(pFile, "disablesystemkey", 0);
 	WriteXML_Tab2Int(pFile, "outputlog", 1);
 	WriteXML_Tab2Int(pFile, "thread", 0);
 	WriteXML_Tab2Int(pFile, "eventmode", (g->config).system.eventmode);
@@ -1003,7 +1003,6 @@ int ReadConfig(game* g, const char* filepath) {
 	ReadXml_Int("config", "system", "autoreload", 2, &g->config.jukebox.autoreload, hXml);
 	ReadXml_Int("config", "system", "customfolder", 0, &g->config.jukebox.customfolder, hXml);
 	ReadXml_Int("config", "system", "inputinterval", 16, &g->config.input.sys_inputinterval, hXml);
-	ReadXml_Int("config", "system", "disablesystemkey", 0, &g->config.system.disablesystemkey, hXml);
 	ReadXml_Int("config", "system", "disableskinpreview", 0, &g->config.system.disableskinpreview, hXml);
 	ReadXml_Int("config", "system", "eventmode", 0, &g->config.system.eventmode, hXml);
 	ReadXml_Int("config", "system", "language", 0, &g->config.system.language, hXml);

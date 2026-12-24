@@ -128,11 +128,6 @@ inline int SetUseDirect3DVersion(int Version) {
   return -1;
 }
 
-inline int SetSysCommandOffFlag(int Flag, const char *HookDllPath = nullptr) {
-  ErrorLogFmtAdd("STUB!!! SetSysCommandOffFlag(Flag=%d, HookDllPath=%s)", Flag, HookDllPath ? HookDllPath : "(null)");
-  return -1;
-}
-
 inline int GetIMEInputModeStr(char *GetBuffer) {
   ErrorLogFmtAdd("STUB!!! GetIMEInputModeStr(GetBuffer=%%p)");
   if (GetBuffer)
