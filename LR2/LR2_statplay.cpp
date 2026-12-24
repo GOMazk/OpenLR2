@@ -451,6 +451,7 @@ int CheckMission(game *g){
 			}
 			break;
 		case 23:
+			if (g->gameplay.isSpeedChanged) break;
 			if ((g->config.play.m_HIDSUD[PLAYER_1] != g->config.play.m_HIDSUD[PLAYER_2] && 9 < g->sSelect.bmsList[g->sSelect.cur_song].keymode)
 				|| g->config.play.m_HIDSUD[PLAYER_1] != 1 || g->config.play.hsfix != OPTION_HSFIX_CONSTANT || g->config.play.hiSpeed[PLAYER_1] != 150)
 				break;
@@ -459,6 +460,7 @@ int CheckMission(game *g){
 			}
 			break;
 		case 24:
+			if (g->gameplay.isSpeedChanged) break;
 			if ((g->config.play.m_HIDSUD[PLAYER_1] != g->config.play.m_HIDSUD[PLAYER_2] && 9 < g->sSelect.bmsList[g->sSelect.cur_song].keymode)
 				|| g->config.play.m_HIDSUD[PLAYER_1] != 2 || g->config.play.hsfix != OPTION_HSFIX_CONSTANT) break;
 			if (g->config.play.hiSpeed[PLAYER_1] == 250) {
