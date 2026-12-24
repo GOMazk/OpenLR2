@@ -8,7 +8,6 @@ extern "C" {
 
 #include <mutex>
 
-extern int EnabledInsane;
 inline std::mutex g_db_lock;
 
 int SQL_Run(CSTR queryStr, sqlite3 * sql);

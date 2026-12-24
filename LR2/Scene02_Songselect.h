@@ -12,6 +12,15 @@ int InitSelectBySearchResult(game * g, sqlite3 * sql);
 
 int CmdSearch(game * g, CSTR * cmd, sqlite3 * sql);
 
+namespace openlr2 {
+struct DifficultySelection {
+	int filter;
+	int chartIndex;
+};
+
+DifficultySelection nextDifficulty(const SONGDATA& song, const CONFIG_SELECT& selection);
+}
+
 int SetBmsFilter(game * g, sqlite3 * sql);
 int GetSongCursor(game * g);
 

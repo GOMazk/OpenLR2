@@ -20,7 +20,6 @@
 #include <shellapi.h>
 #endif // _WIN32
 
-int EnabledInsane;
 
 namespace {
 
@@ -2697,7 +2696,7 @@ int LoadFilteredBmsListFromDB(CSTR query, sqlite3 *sql, SONGSELECT *ss, int *dif
 				qsort(ss->prevList, ss->prevListCount, sizeof(SONGDATA), CMP_SongDataByDirectory);
 				break;
 			case 1:
-				if ((EnabledInsane == 0 || !ss->filter.disableDifficultyFilter) && ss->isExLevel == 0) {
+				if (ss->isExLevel == 0) {
 					qsort(ss->prevList, count, sizeof(SONGDATA), CMP_SongDataByDifficulty);
 				}
 				else {
@@ -2735,7 +2734,6 @@ int LoadLR2CustomFolder(sqlite3 *sql, CONFIG_JUKEBOX *jb, CSTR scoreDBpath, char
 	char query[1024], query2[256];
 
 	int folderAddCount = 0;
-	EnabledInsane = 0;
 	if (flag_starter) {
 		SQL_Run("CREATE TABLE player(id TEXT primary key,hash TEXT,name TEXT,irid TEXT,irhash TEXT,playcount INTEGER,clear INTEGER,fail INTEGER,perfect INTEGER,great INTEGER,good INTEGER,bad INTEGER,poor INTEGER,playtime INTEGER,combo INTEGER,maxcombo INTEGER,grade_7 INTEGER,grade_5 INTEGER,grade_14 INTEGER,grade_10 INTEGER,grade_9 INTEGER,trial INTEGER,option INTEGER,systemversion INTEGER,gradeversion INTEGER, trialversion INTEGER,scorehash TEXT)", sql);
 		SQL_Run("CREATE TABLE folder(title TEXT ,subtitle TEXT ,category TEXT,info_a TEXT,info_b TEXT,command TEXT,path TEXT primary key,type INTEGER,banner TEXT,parent TEXT,date INTEGER,max INTEGER,adddate INTEGER)", sql);
@@ -2789,7 +2787,6 @@ int LoadLR2CustomFolder(sqlite3 *sql, CONFIG_JUKEBOX *jb, CSTR scoreDBpath, char
 				jb->path[jb->numOfPath] = fs::make_preferred("LR2files/CustomFolder/INSANE02/").data();
 				jb->numOfPath++;
 				folderAddCount+=2;
-				EnabledInsane = 1;
 			}
 			jb->path[jb->numOfPath] = fs::make_preferred("LR2files/CustomFolder/course1.lr2folder").data();
 			jb->numOfPath++;

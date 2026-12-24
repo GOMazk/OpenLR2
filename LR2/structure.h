@@ -509,7 +509,6 @@ struct CONFIG_SELECT {
 	bool control{};//force 9key?
 	bool buttonselect{};
 	int folderlamp{};
-	bool difficultyChangeType{};
 	bool ignoreKeyAll{};
 	bool ignoreKeySingle{};
 	bool ignoreKeyDouble{};
@@ -521,7 +520,6 @@ struct CONFIG_SELECT {
 	int levelbarflash_7{};
 	int levelbarflash_5{};
 	int levelbarflash_9{};
-	bool disableDifficultyFilter{};
 	bool isPreview{};
 	bool disableSubtitle{};
 };

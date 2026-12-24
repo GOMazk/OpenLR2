@@ -1,6 +1,7 @@
 ﻿#include "structure.h"
 #include "Engine.h"
 #include "LR2.h"
+#include "Scene02_Songselect.h"
 #include "Scenes.h"
 #include "filesystem.h"
 #include "LR2_customir.h"
@@ -158,6 +159,23 @@ static void assert_true_impl(const bool res, const char* expr,
 
 static void run_tests_or_die()
 {
+	{
+		SONGDATA song{};
+		CONFIG_SELECT selection{};
+		song.difficultyExist[1] = 2;
+		song.difficultyExist[4] = 1;
+		song.difficulty = selection.difficulty = 2;
+		const auto second = openlr2::nextDifficulty(song, selection);
+		ASSERT_EQ(second.filter, 26);
+		ASSERT_EQ(second.chartIndex, 1);
+		song.difficultyCount = 1;
+		ASSERT_EQ(openlr2::nextDifficulty(song, selection).filter, 5);
+		song.difficulty = selection.difficulty = 5;
+		song.difficultyCount = 0;
+		ASSERT_EQ(openlr2::nextDifficulty(song, selection).filter, 0);
+		selection.ignoreDifficultyAll = true;
+		ASSERT_EQ(openlr2::nextDifficulty(song, selection).filter, 2);
+	}
 #ifdef _WIN32
 	ASSERT_EQ(ws2utf(utf2ws("/テスト/")), "/テスト/");
 #endif
@@ -534,7 +552,6 @@ int main(int argc, char** argv) {
 	gs.sSelect.titleflash = gs.config.jukebox.titleflash;
 	gs.config.select.titleflash = gs.config.jukebox.titleflash;
 	if (gs.config.play.bga == 3) gs.config.play.bga = 1;
-	if (gs.config.select.disableDifficultyFilter) gs.config.select.ignoreDifficultyAll = false;
 	gs.sSelect.filter = gs.config.select;
 	{
 		CSTR newPath;
@@ -1682,10 +1699,9 @@ int main(int argc, char** argv) {
 					}
 				}
 				else {
-					if (!gs.config.select.disableDifficultyFilter) printfDx("カーソルキー↑↓ 難度カテゴリの変更\nカーソルキー←→ レベルの変更\n");
-					else printfDx("カーソルキー←→ レベルの変更\n");
+					printfDx("カーソルキー↑↓ 難度カテゴリの変更\nカーソルキー←→ レベルの変更\n");
 
-					if (gs.KeyInput.inputID[KEY_INPUT_UP] == 1 && !gs.config.select.disableDifficultyFilter) {
+					if (gs.KeyInput.inputID[KEY_INPUT_UP] == 1) {
 						gs.sSelect.bmsList[gs.sSelect.cur_song].difficulty--;
 
 						if (gs.sSelect.bmsList[gs.sSelect.cur_song].difficulty >= 6)
@@ -1699,7 +1715,7 @@ int main(int argc, char** argv) {
 						if (gs.sSelect.bmsList[gs.sSelect.cur_song].difficulty != gs.config.select.difficulty && gs.config.select.difficulty)
 							gs.config.select.difficulty = gs.sSelect.bmsList[gs.sSelect.cur_song].difficulty;
 					}
-					else if (gs.KeyInput.inputID[KEY_INPUT_DOWN] == 1 && !gs.config.select.disableDifficultyFilter) {
+					else if (gs.KeyInput.inputID[KEY_INPUT_DOWN] == 1) {
 						gs.sSelect.bmsList[gs.sSelect.cur_song].difficulty++;
 
 						if (gs.sSelect.bmsList[gs.sSelect.cur_song].difficulty >= 6)
