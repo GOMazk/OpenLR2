@@ -1732,7 +1732,7 @@ void ProcGameThread(game *g) {
 		}
 	}
 
-	if (g->gameplay.flag_retry == 0 && g->config.system.isablebmsthread == 0) {
+	if (g->gameplay.flag_retry == 0 && !g->gameplay.loadResourcesSynchronously) {
 		g->gameplay.bmsResourceLoaded = 0;
 		g->gameplay.flag_closingPhase = 0;
 		LoadBmsResource(&g->gameplay, g->sSelect.metaSelected.filepath, &g->audio, &g->config, &g->sSelect.metaSelected, g->skstruct.flag_BGA, g->skstruct.flag_flip, 0, false);
@@ -2086,7 +2086,7 @@ int ProcS_Play(game *g, sqlite3* sql) {
 		if (g->gameplay.ghostBattle) g->config.play.battle = OPTION_BATTLE_BATTLE;
 		if (g->rec.recMode == 4) {
 			ErrorLogFmtAdd("bms2aviの準備\n");
-			g->config.system.isablebmsthread = 1;
+			g->gameplay.loadResourcesSynchronously = true;
 			g->config.play.bga = 1;
 			g->config.system.vsync = 1;
 			g->cmd_nosave = 1;

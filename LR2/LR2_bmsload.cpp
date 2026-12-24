@@ -4135,7 +4135,7 @@ int ParseBmsFile(gameplay *gp, CSTR filename, AUDIO *aud, ConfigStruct* cfg, BMS
 			}
 		}
 	}
-	if (cfg->system.isablebmsthread == 1 && gp->isPreviewLoad == 0) {
+	if (gp->loadResourcesSynchronously && gp->isPreviewLoad == 0) {
 		LoadBmsResource(gp, filename, aud, cfg, meta, bgaFlag, scratchSide, 0, true);
 	}
 	for (int i = 0; i < 5; i++) {

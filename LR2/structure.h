@@ -579,7 +579,6 @@ struct CONFIG_SYSTEM {
 	int disablesystemkey{};
 	int eventmode{};
 	int disableskinpreview{};
-	int isablebmsthread{};
 	int language{};
 	int windowsize_x{};
 	int windowsize_y{};
@@ -1561,6 +1560,7 @@ struct gameplay {
 	int fadeoutBGAstart[10];
 	int fadeoutBGAend[10];
 	int bgaMixer[10];
+	bool loadResourcesSynchronously{}; // Starter and offline media export only.
 	char isPreviewLoad;
 	int randomLayoutForDisplay[PLAYER_MAX]{};
 	int totalForDisplay[PLAYER_MAX]{};
