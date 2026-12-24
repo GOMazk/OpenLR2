@@ -271,7 +271,9 @@ void LoadIRDerivedRecord(sqlite3* sql, SONGDATA& sd) {
 			int rseed = sqlite3_column_int(stmt, 15);
 			int complete = sqlite3_column_int(stmt, 16);
 
-			int stat_score = (good + great * 2 + perfect * 4) * 50000ULL / totalnotes;
+			const int stat_score = totalnotes > 0
+				? (good + great * 2 + perfect * 4) * 50000ULL / totalnotes
+				: 0;
 			int stat_exscore = perfect * 2 + great;
 			if (!minbp) {
 				minbp = bad + poor;
