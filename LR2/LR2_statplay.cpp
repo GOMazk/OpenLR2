@@ -499,11 +499,13 @@ int CheckMission(game *g){
 				g->gameplay.playerstat.trial = level + 1;
 			}
 			break;
-		case 29:
-			if ((g->gameplay.player[PLAYER_1].exscore == g->gameplay.player[PLAYER_1].totalnotes *2 *8 / 9) && g->gameplay.player[PLAYER_1].totalnotes >= 1000) {
+		case 29: {
+			const auto& player = g->gameplay.player[PLAYER_1];
+			if (player.totalnotes >= 1000 && player.exscore == (player.totalnotes * 2LL * 8 + 8) / 9) {
 				g->gameplay.playerstat.trial = level + 1;
 			}
 			break;
+		}
 		case 30:
 			if (g->gameplay.player[PLAYER_1].totalnotes == 9 && g->gameplay.player[PLAYER_1].judgetime[5] == 8 && g->gameplay.player[PLAYER_1].judgecount[5] == 9) {
 				g->gameplay.playerstat.trial = level + 1;
