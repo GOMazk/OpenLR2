@@ -1825,13 +1825,6 @@ void ProcGameThread(game *g) {
 	}
 
 	g->gameplay.flag_gameinput = 1;
-	if (g->config.system.thread) {
-		g->gameplay.flag_threadDoingProcGame = 1;
-		do {
-			if (g->procPhase != 1) break;
-		} while(ProcGame(g) != -1);
-		g->gameplay.flag_threadDoingProcGame = 0;
-	}
 	g->gameplay.flag_threadExist = 0;
 }
 

@@ -210,7 +210,7 @@ int WriteConfigXml(game *g, const char *filename){
 	WriteXML_Tab2Int(pFile, "inputinterval", (g->config).input.sys_inputinterval);
 	WriteXML_Tab2Int(pFile, "disablesystemkey", (g->config).system.disablesystemkey);
 	WriteXML_Tab2Int(pFile, "outputlog", 1);
-	WriteXML_Tab2Int(pFile, "thread", (g->config).system.thread);
+	WriteXML_Tab2Int(pFile, "thread", 0);
 	WriteXML_Tab2Int(pFile, "eventmode", (g->config).system.eventmode);
 	WriteXML_Tab2Int(pFile, "disableskinpreview", (g->config).system.disableskinpreview);
 	WriteXML_Tab2Str(pFile, "newsongfolder", (g->config).jukebox.newsongfolder);
@@ -1040,7 +1040,6 @@ int ReadConfig(game* g, const char* filepath) {
 	ReadXml_PositiveIntAsBool("config", "select", "preview", true, &g->config.select.isPreview, hXml);
 	ReadXml_PositiveIntAsBool("config", "select", "disablesubtitle", false, &g->config.select.disableSubtitle, hXml);
 	ReadXml_Int("config", "select", "folderlamp", 0, &g->config.select.folderlamp, hXml);
-	ReadXml_Int("config", "system", "thread", 0, &g->config.system.thread, hXml);
 	ReadXml_Int("config", "sound", "bufferlength", 384, &g->config.sound.bufferlength, hXml);
 	ReadXml_Int("config", "sound", "numbuffers", 4, &g->config.sound.numbuffers, hXml);
 	ReadXml_Int("config", "sound", "output", 0, &g->config.sound.output, hXml);

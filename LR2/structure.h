@@ -578,7 +578,6 @@ struct CONFIG_SYSTEM {
 	int vsync{};
 	int disablesystemkey{};
 	int eventmode{};
-	int thread{};
 	int disableskinpreview{};
 	int isablebmsthread{};
 	int language{};
@@ -1533,7 +1532,6 @@ struct gameplay {
 	int scratchSide;
 	int timetick;
 	char flag_gameinput;
-	char flag_threadDoingProcGame;
 	char flag_longsound;
 	char flag_0note;
 	float nabeatsu_x;
