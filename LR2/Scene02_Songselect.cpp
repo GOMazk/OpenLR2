@@ -1035,7 +1035,7 @@ int SetObjectStrings_SongSelect(game *g) {
 	SetObjectString(74, g->txtStruct.option_str[10].str[g->config.play.hsfix], g->txtStruct.objectStr);
 	SetObjectString(76, g->txtStruct.option_str[9].str[g->config.play.bga], g->txtStruct.objectStr);
 	SetObjectString(75, g->txtStruct.option_str[8].str[g->config.play.bgasize], g->txtStruct.objectStr);
-	SetObjectString(77, g->txtStruct.option_str[13].str[g->config.system.highcolor], g->txtStruct.objectStr);
+	SetObjectString(77, g->txtStruct.option_str[13].str[0], g->txtStruct.objectStr);
 	SetObjectString(78, g->txtStruct.option_str[11].str[g->config.system.vsync], g->txtStruct.objectStr);
 	SetObjectString(79, g->txtStruct.option_str[12].str[g->config.system.screenmode], g->txtStruct.objectStr);
 	SetObjectString(80, g->txtStruct.option_str[17].str[g->config.play.autojudge], g->txtStruct.objectStr);

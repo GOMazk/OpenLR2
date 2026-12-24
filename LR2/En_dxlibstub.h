@@ -98,16 +98,6 @@ inline int ChangeWindowMode(int Flag) {
   return -1;
 }
 
-inline int GetDirectDrawDeviceNum(void) {
-  ErrorLogFmtAdd("STUB!!! GetDirectDrawDeviceNum()");
-  return -1;
-}
-
-inline int SetUseDirectDrawDeviceIndex(int Index) {
-  ErrorLogFmtAdd("STUB!!! SetUseDirectDrawDeviceIndex(Index=%d)", Index);
-  return -1;
-}
-
 inline int SetMultiThreadFlag(int Flag) {
   ErrorLogFmtAdd("STUB!!! SetMultiThreadFlag(Flag=%d)", Flag);
   return -1;

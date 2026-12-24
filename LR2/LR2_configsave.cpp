@@ -201,7 +201,7 @@ int WriteConfigXml(game *g, const char *filename){
 	WriteXML_Tab2Int(pFile, "screenmode", (g->config).system.oldConfigScreenMode);
 	WriteXML_Tab2Int(pFile, "vsync", (g->config).system.vsync);
 	WriteXML_Tab2Int(pFile, "directdraw", 0);
-	WriteXML_Tab2Int(pFile, "highcolor", (g->config).system.highcolor);
+	WriteXML_Tab2Int(pFile, "highcolor", 0);
 	WriteXML_Tab2Int(pFile, "autoreload", (g->config).jukebox.autoreload);
 	WriteXML_Tab2Int(pFile, "customfolder", (g->config).jukebox.customfolder);
 	WriteXML_Tab2Int(pFile, "mainsleep", 3);
@@ -218,11 +218,11 @@ int WriteConfigXml(game *g, const char *filename){
 	WriteXML_Tab2Int(pFile, "hptimer", (g->config).system.hptimer);
 	WriteXML_Tab2Int(pFile, "disablebmsthread", (g->config).system.isablebmsthread);
 	WriteXML_Tab2Int(pFile, "disablefolderthread", 0);
-	WriteXML_Tab2Int(pFile, "maindisplay", (g->config).system.maindisplay);
+	WriteXML_Tab2Int(pFile, "maindisplay", 0);
 	WriteXML_Tab2Int(pFile, "language", (g->config).system.language);
 	WriteXML_Tab2Int(pFile, "windowsize_x", (g->config).system.windowsize_x);
 	WriteXML_Tab2Int(pFile, "windowsize_y", (g->config).system.windowsize_y);
-	WriteXML_Tab2Int(pFile, "softwarerendering", (g->config).system.softwarerendering);
+	WriteXML_Tab2Int(pFile, "softwarerendering", 0);
 	fputs("\t</system>\n", pFile);
 
 	fputs("\t<jukebox>\n", pFile);
@@ -999,16 +999,13 @@ int ReadConfig(game* g, const char* filepath) {
 	if (g->config.system.oldConfigScreenMode < 0 || g->config.system.oldConfigScreenMode > 1)
 		g->config.system.oldConfigScreenMode = 0;
 	ReadXml_Int("config", "system", "vsync", 0, &g->config.system.vsync, hXml);
-	ReadXml_Int("config", "system", "maindisplay", 0, &g->config.system.maindisplay, hXml);
 	Read_JukeboxPath(&g->config.jukebox, hXml);
 	ReadXml_Str("config", "system", "newsongfolder", "NEW SONG/", &g->config.jukebox.newsongfolder, hXml);
 	adjust_input_filepath(g->config.jukebox.newsongfolder);
 	ReadXml_Int("config", "system", "titleflash", 24, &g->config.jukebox.titleflash, hXml);
-	ReadXml_Int("config", "system", "softwarerendering", 0, &g->config.system.softwarerendering, hXml);
 	ReadXml_Int("config", "system", "autoreload", 2, &g->config.jukebox.autoreload, hXml);
 	ReadXml_Int("config", "system", "customfolder", 0, &g->config.jukebox.customfolder, hXml);
 	ReadXml_Int("config", "system", "inputinterval", 16, &g->config.input.sys_inputinterval, hXml);
-	ReadXml_Int("config", "system", "highcolor", 0, &g->config.system.highcolor, hXml);
 	ReadXml_Int("config", "system", "disablesystemkey", 0, &g->config.system.disablesystemkey, hXml);
 	ReadXml_Int("config", "system", "disableskinpreview", 0, &g->config.system.disableskinpreview, hXml);
 	ReadXml_Int("config", "system", "hptimer", 0, &g->config.system.hptimer, hXml);

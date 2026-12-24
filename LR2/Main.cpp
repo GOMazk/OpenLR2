@@ -561,7 +561,7 @@ int main(int argc, char** argv) {
 	gs.timer1.movieTimer = 0.0;
 
 	auto [resX, resY] = ParseResolution(gs.config.system.resolution).value_or({640, 480});
-	SetGraphMode(resX, resY, (gs.config.system.highcolor == 0) ? 32 : 16, GetRefreshRate());
+	SetGraphMode(resX, resY, 32, GetRefreshRate());
 	if (gs.rec.recMode == 3) {
 		SetGraphMode(256, 256, 32, 60);
 	}
@@ -589,13 +589,6 @@ int main(int argc, char** argv) {
 		SetWaitVSyncFlag(0); //VSYNC
 	}
 
-	if ((gs.config.system.maindisplay < 1) || (GetDirectDrawDeviceNum() <= gs.config.system.maindisplay)) {
-		gs.config.system.maindisplay = 0;
-	}
-	else {
-		SetUseDirectDrawDeviceIndex(gs.config.system.maindisplay);
-	}
-
 	// DxLib-for-Linux can only set title of an already existing window
 	if constexpr (!is_linux()) { SetMainWindowText(openlr2::versionName); }
 	SetOutApplicationLogValidFlag(1);
@@ -615,11 +608,7 @@ int main(int argc, char** argv) {
 	SetUseTSFFlag(FALSE);
 	SetUseFPUPreserveFlag(1);
 	SetUseDirectInputFlag(1); //DXLIBVER: not in original, but we need it to make same reaction.
-	if (gs.config.system.softwarerendering == 1) {
-		SetUse3DFlag(0);
-	} else {
-		SetUseDirect3DVersion(use_dx);
-	}
+	SetUseDirect3DVersion(use_dx);
 	SetUseDisplayIndex(-1);
 	SetFullScreenScalingMode(gs.config.system.fullscreenfilter, gs.config.system.fullscreenfitstretch ? 1 : 0);
 	if (DxLib_Init() == -1) return 0;
@@ -1604,7 +1593,7 @@ int main(int argc, char** argv) {
 					for (int i = 0; i < 10; i++) {
 						gs.skstruct.ImageFonts[i].filepath[0] = 0;
 					}
-					SetGraphMode(resX, resY, (gs.config.system.highcolor == 0 ? 32 : 16), GetRefreshRate()); //redundant?
+					SetGraphMode(resX, resY, 32, GetRefreshRate()); //redundant?
 					SetWaitVSyncFlag(0); //VSYNC
 					ChangeWindowMode(gs.config.system.screenmode);
 					SetWaitVSyncFlag(0); //VSYNC
@@ -1655,7 +1644,7 @@ int main(int argc, char** argv) {
 					for (int i = 0; i < 10; i++) {
 						gs.skstruct.ImageFonts[i].filepath[0] = 0;
 					}
-					SetGraphMode(resX, resY, (gs.config.system.highcolor == 0 ? 32 : 16), GetRefreshRate()); //redundant?
+					SetGraphMode(resX, resY, 32, GetRefreshRate()); //redundant?
 					SetWaitVSyncFlag(0); //VSYNC
 					ChangeWindowMode(gs.config.system.screenmode);
 					SetWaitVSyncFlag(0); //VSYNC
@@ -1893,7 +1882,7 @@ int main(int argc, char** argv) {
 			for (int i = 0; i < 10; i++) {
 				gs.skstruct.ImageFonts[i].filepath[0] = 0;
 			}
-			SetGraphMode(resX, resY, (gs.config.system.highcolor == 0 ? 32 : 16), GetRefreshRate()); //redundant?
+			SetGraphMode(resX, resY, 32, GetRefreshRate()); //redundant?
 			SetWaitVSyncFlag(0); //VSYNC
 			ApplyScreenMode(gs.config.system.screenmode);
 			SetWaitVSyncFlag(0); //VSYNC
@@ -1923,7 +1912,7 @@ int main(int argc, char** argv) {
 			for (int i = 0; i < 10; i++) {
 				gs.skstruct.ImageFonts[i].filepath[0] = 0;
 			}
-			SetGraphMode(resX, resY, (gs.config.system.highcolor == 0 ? 32 : 16), GetRefreshRate()); //redundant?
+			SetGraphMode(resX, resY, 32, GetRefreshRate()); //redundant?
 			SetDrawScreen(DX_SCREEN_BACK);
 			LoadSceneG(&gs, &gs.skstruct, SKINTYPE_SELECT);
 			SetWaitVSyncFlag(0); //VSYNC
