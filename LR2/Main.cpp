@@ -1568,7 +1568,6 @@ int main(int argc, char** argv) {
 			printfDx( (gs.sSelect.bmsList[gs.sSelect.cur_song].folderType == 8) ?
 						"F2 マニアックオプション F3 コースのソート変更\nF4 ウインドウモード切り替え F5 IRに接続\nF6  スクリーンショット F7 FPS表示\nF8 フォルダのリロード\n" 
 						: "F2 マニアックオプション F3 レベルの変更\nF4 ウインドウモード切り替え F5 IRに接続\nF6 スク リーンショット F7 FPS表示\nF8 フォルダのリロード\n");
-			putsDx("F12 Switch to next Display IR\n");
 		}
 		if (gs.flag_showFPS) {
 			printfDx("FPS %d\n", (int)gs.timer1.FPS);
@@ -1753,10 +1752,6 @@ int main(int argc, char** argv) {
 					}
 				}
 				if (gs.sSelect.flag_maniacPanel) ClsDrawScreen();
-			} else if (gs.KeyInput.inputID[KEY_INPUT_F12] == 1) {
-				gs.net.customIR.SwitchToNextDisplayIr();
-				SongSelectReloadIrRankings(gs);
-				PlaySound(&gs.audio, &gs.audio.sysSound.option_change, gs.audio.chnKey, -1);
 			}
 		}
 		GetTimeWrap();
