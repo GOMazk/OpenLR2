@@ -578,7 +578,6 @@ struct CONFIG_SYSTEM {
 	// 2 = borderless fullscreen (virtual, composited by the DWM)
 	int screenmode{};
 	int vsync{};
-	int highcolor{};
 	int disablesystemkey{};
 	int eventmode{};
 	int thread{};
@@ -588,8 +587,6 @@ struct CONFIG_SYSTEM {
 	int language{};
 	int windowsize_x{};
 	int windowsize_y{};
-	int maindisplay{};
-	int softwarerendering{};
 	int resolution{};   // 0=SD 640x480, 1=HD 1280x720, 2=FHD 1920x1080
 	unsigned int coreCount = 0;
 	bool fullscreenfitstretch{};
