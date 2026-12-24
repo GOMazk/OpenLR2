@@ -580,7 +580,6 @@ struct CONFIG_SYSTEM {
 	int vsync{};
 	int highcolor{};
 	int disablesystemkey{};
-	int outputlog{};
 	int eventmode{};
 	int thread{};
 	int disableskinpreview{};
