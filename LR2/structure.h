@@ -1,6 +1,7 @@
 #pragma once
 
 #include "arena_session.h"
+#include "LR2_notifications.h"
 
 #include <array>
 #include <atomic>
@@ -1681,13 +1682,14 @@ struct NETWORK {
 
 	int LR2IR_GetTargetInfo(int mode, CSTR songmd5, CSTR * oStr1, CSTR * oStr2, int * oDigit1, int * oDigit2, int * oDigit3, int * oDigit4, int * oUnk, int * oExscore);
 	bool GetTargetInfo(int mode, CSTR songmd5, CSTR * oStr1, CSTR * oStr2, int * oDigit1, int * oDigit2, int * oDigit3, int * oDigit4, int * oUnk, int * oExscore);
-	NETWORK();
+	explicit NETWORK(openlr2::Notifications& notifications);
 	int WS_clean();
 	int LR2IR_Login(int isDirectPlay);
 	int MakeIRsendScoreThread(std::string ghostString);
 };
 
 struct game {
+	openlr2::Notifications notifications;
 	std::jthread playThread;
 	std::unique_ptr<openlr2::arena::Session> arena;
 	struct ConfigStruct config;
@@ -1701,7 +1703,7 @@ struct game {
 	struct RECORDING rec;
 	struct TextStruct txtStruct;
 	struct AUDIO audio;
-	struct NETWORK net;
+	struct NETWORK net{notifications};
 	std::vector<std::future<std::pair<std::pair<std::string, std::string>, int>>> hThreadBanner;
 	int po4procSelecter;
 	int po4nextProc;

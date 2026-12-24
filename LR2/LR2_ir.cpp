@@ -887,7 +887,7 @@ int NETWORK::LR2IR_GetTargetInfo(int mode, CSTR songmd5, CSTR *oData, CSTR *oNam
 	return 0;
 }
 
-NETWORK::NETWORK() {
+NETWORK::NETWORK(openlr2::Notifications& notifications) : customIR(notifications) {
 	this->rankingData.target_ID = 0;
 	this->rankingData.Init();
 }

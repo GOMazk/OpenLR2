@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <functional>
 #include <future>
 #include <optional>
 #include <ranges>
@@ -62,8 +63,10 @@ static void* GetProcAddress(HMODULE h, const char* name) { return dlsym(h, name)
 static void FreeLibrary(HMODULE h) { dlclose(h);}
 #endif // _WIN32
 
-// TODO
-#define OverlayNotification ErrorLogFmtAdd
+static void OverlayNotification(openlr2::Notifications& notifications, std::string message) {
+	ErrorLogFmtAdd("%s\n", message.c_str());
+	notifications.Post(std::move(message));
+}
 
 class CustomIR {
 public:
@@ -358,13 +361,13 @@ static void cleanUpOldFutures(std::vector<T>& futures) {
 	}
 }
 
-static void SendScoreWithBlockingRetry(CustomIR& ir, const IRScoreV1& scoreV1) {
+static void SendScoreWithBlockingRetry(openlr2::Notifications& notifications, CustomIR& ir, const IRScoreV1& scoreV1) {
 	constexpr int tryMax = 6;
 	int tryCount = 1;
 	while (tryCount <= tryMax) {
 		switch (ir.SendScore(scoreV1)) {
 		case SendScoreStatus::Fail:
-			OverlayNotification("'%s' failed to submit score\n", ir.Name().c_str());
+			OverlayNotification(notifications, std::format("'{}' failed to submit score", ir.Name()));
 			return;
 		case SendScoreStatus::Ok:
 			return;
@@ -374,15 +377,22 @@ static void SendScoreWithBlockingRetry(CustomIR& ir, const IRScoreV1& scoreV1) {
 			break;
 		}
 	}
-	OverlayNotification("'%s' failed to submit score after %d attempts\n", ir.Name().c_str(), tryCount);
+	OverlayNotification(notifications, std::format("'{}' failed to submit score after {} attempts", ir.Name(), tryMax));
 }
-static void SendScoreMultiplexed(std::vector<std::future<void>>& mSendThreads, const IRScoreV1& scoreV1, const std::vector<std::shared_ptr<CustomIR>>& irs) {
+static void SendScoreMultiplexed(
+	openlr2::Notifications& notifications,
+	std::vector<std::future<void>>& mSendThreads,
+	const IRScoreV1& scoreV1,
+	const std::vector<std::shared_ptr<CustomIR>>& irs
+) {
 	cleanUpOldFutures(mSendThreads);
 	mSendThreads.reserve(mSendThreads.size() + irs.size());
 	for (const auto& ir : irs) {
 		mSendThreads.push_back(std::async(
 					std::launch::async,
-					[](std::shared_ptr<CustomIR> ir, IRScoreV1 score){ SendScoreWithBlockingRetry(*ir, score); },
+					[&notifications](std::shared_ptr<CustomIR> ir, IRScoreV1 score) {
+						SendScoreWithBlockingRetry(notifications, *ir, score);
+					},
 					ir,
 					scoreV1));
 	}
@@ -458,12 +468,12 @@ CUSTOMIR_MANAGER::RivalSyncBatch CUSTOMIR_MANAGER::SyncRivals() {
 		case openlr2::GetStatus::Ok:
 			break;
 		case openlr2::GetStatus::Retry:
-			OverlayNotification("'%s' GetRivals retry ignored\n", ir->Name().c_str());
+			OverlayNotification(notifications, std::format("'{}' GetRivals retry ignored", ir->Name()));
 			continue;
 		case openlr2::GetStatus::Fail:
 		default:
 			if (ir->Name() == mDisplayIr) {
-				OverlayNotification("'%s' GetRivals failed - falling back to legacy rival\n", ir->Name().c_str());
+				OverlayNotification(notifications, std::format("'{}' GetRivals failed - falling back to legacy rival", ir->Name()));
 			}
 			continue;
 		}
@@ -587,10 +597,10 @@ std::optional<openlr2::IRGhostResult> CUSTOMIR_MANAGER::TryGetTargetInfo(const c
 		}
 		return result;
 	case openlr2::GetStatus::Retry:
-		OverlayNotification("'%s' failed to get ghost data - ignoring retry\n", (*irIt)->Name().c_str());
+		OverlayNotification(notifications, std::format("'{}' failed to get ghost data - ignoring retry", (*irIt)->Name()));
 		return std::nullopt;
 	case openlr2::GetStatus::Fail:
-		OverlayNotification("'%s' failed to get ghost data\n", (*irIt)->Name().c_str());
+		OverlayNotification(notifications, std::format("'{}' failed to get ghost data", (*irIt)->Name()));
 		return std::nullopt;
 	}
 	ErrorLogAdd("CustomIR BUG: invalid GetGhost return value\n");
@@ -955,27 +965,27 @@ std::optional<openlr2::IRRankResult> CUSTOMIR_MANAGER::RestoreCachedRank(const c
 	switch(ir->RestoreCachedRank(songmd5, out)) {
 	case openlr2::GetStatus::Ok: return out;
 	case openlr2::GetStatus::Retry:
-		OverlayNotification("'%s' failed to get result rank - ignoring retry\n", ir->Name().c_str());
+		OverlayNotification(notifications, std::format("'{}' failed to get result rank - ignoring retry", ir->Name()));
 		return std::nullopt;
 	case openlr2::GetStatus::Fail:
-		OverlayNotification("'%s' failed to get result rank\n", ir->Name().c_str());
+		OverlayNotification(notifications, std::format("'{}' failed to get result rank", ir->Name()));
 		return std::nullopt;
 	}
 	ErrorLogAdd("CustomIR BUG: invalid RestoreCachedRank return value\n");
 	return std::nullopt;
 }
 
-static std::optional<CUSTOMIR_MANAGER::IRRankResult> ResultIrAsync(std::shared_ptr<CustomIR> ir, IRScoreV1 score) {
-	SendScoreWithBlockingRetry(*ir, score);
+static std::optional<CUSTOMIR_MANAGER::IRRankResult> ResultIrAsync(openlr2::Notifications& notifications, std::shared_ptr<CustomIR> ir, IRScoreV1 score) {
+	SendScoreWithBlockingRetry(notifications, *ir, score);
 
 	std::optional<CUSTOMIR_MANAGER::IRRankResult> out{{openlr2::IRRankResult{}, score.song.hash}};
 	switch (ir->GetResultRank(score.song.hash.c_str(), out->result)) {
 	case openlr2::GetStatus::Ok: return out;
 	case openlr2::GetStatus::Retry:
-		OverlayNotification("'%s' failed to get result rank - ignoring retry\n", ir->Name().c_str());
+		OverlayNotification(notifications, std::format("'{}' failed to get result rank - ignoring retry", ir->Name()));
 		return std::nullopt;
 	case openlr2::GetStatus::Fail:
-		OverlayNotification("'%s' failed to get result rank\n", ir->Name().c_str());
+		OverlayNotification(notifications, std::format("'{}' failed to get result rank", ir->Name()));
 		return std::nullopt;
 	}
 	ErrorLogAdd("CustomIR BUG: invalid GetResultRank return value\n");
@@ -993,7 +1003,7 @@ void CUSTOMIR_MANAGER::BeginResultIr(game& game, sqlite3* sql, int player, std::
 	game.gameplay.actualPlayConfigCopyForResultIr.reset();
 
 	SendScoreMultiplexed(
-			mSendThreads, scoreV1,
+			notifications, mSendThreads, scoreV1,
 			mModules | std::views::filter([&](const std::shared_ptr<CustomIR> &module) {
 				return module->Name() != mDisplayIr;
 				}) | std::ranges::to<std::vector>());
@@ -1006,7 +1016,7 @@ void CUSTOMIR_MANAGER::BeginResultIr(game& game, sqlite3* sql, int player, std::
 		mDiscardedResultIrFutures.push_back(std::move(mResultIrFuture));
 	}
 	cleanUpOldFutures(mDiscardedResultIrFutures);
-	mResultIrFuture = std::async(std::launch::async, &ResultIrAsync, *irIt, scoreV1);
+	mResultIrFuture = std::async(std::launch::async, &ResultIrAsync, std::ref(notifications), *irIt, scoreV1);
 }
 
 static void fill_ranking_player_from_customir(RANKINGPLAYER& dest, const openlr2::IRRankPlayer& src, int ranking) {

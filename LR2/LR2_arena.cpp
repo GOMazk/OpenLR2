@@ -18,12 +18,19 @@
 
 namespace openlr2::arena {
 
-Session::Session() : client(std::make_unique<arena_lan::LanClient>()) {}
+Session::Session(Notifications& queue) : client(std::make_unique<arena_lan::LanClient>()), notifications(queue) {}
 Session::~Session() = default;
 
 namespace {
 
 constexpr int kLeaveGraceAfterJoinMs = 5000;
+
+void Notify(Session& session, std::string_view message) {
+	if (message.empty()) return;
+	std::string text(message);
+	ErrorLogFmtAdd("Arena: %s\n", text.c_str());
+	session.notifications.Post(std::move(text));
+}
 
 void ArmLeaveGrace(Session& session) {
 	session.leaveBlockedUntilMs = static_cast<int>(GetNowCount()) + kLeaveGraceAfterJoinMs;
@@ -80,7 +87,7 @@ void MaybeCheckMissingChart(game& g) {
 	g.arena->lastMissingCheckSeed = g.arena->cached.randomSeed;
 	if (HaveLocalChart(g, g.arena->cached.chartHash)) return;
 	g.arena->client->SendMissingChart();
-	Toast(*g.arena, ToastKind::Error, "You do not have this chart!");
+	Notify(*g.arena, "You do not have this chart!");
 }
 
 bool IsSelfHost(const Session& session) {
@@ -146,17 +153,6 @@ void MaybeGuestHashSearch(game& g) {
 	g.arena->pendingGuestSearchHash.clear();
 }
 
-void DrawToast(Session& session) {
-	if (session.toast.text.empty()) return;
-	const int now = static_cast<int>(GetNowCount());
-	if (now >= session.toast.expireMs) {
-		session.toast = {};
-		return;
-	}
-	DrawBox(8, 8, 8 + 640, 8 + 28, GetColor(0, 0, 0), TRUE);
-	DrawString(16, 14, session.toast.text.c_str(), GetColor(255, 255, 255));
-}
-
 bool EdgeKey(int key, int& prev) {
 	const int down = CheckHitKey(key) ? 1 : 0;
 	const bool edge = down && !prev;
@@ -205,7 +201,7 @@ std::string FormatChartDisplayTitle(game& g) {
 }
 
 void Init(game& g, sqlite3* db) {
-	g.arena = std::make_unique<Session>();
+	g.arena = std::make_unique<Session>(g.notifications);
 	g.arena->songDb = db;
 	g.arena->lanUserInput[0] = '\0';
 	if (g.config.network.arenaUsername.body && g.config.network.arenaUsername.body[0] != '\0') {
@@ -241,7 +237,7 @@ void TickUi(game& g) {
 
 	const bool connectedNow = IsConnected(*g.arena);
 	if (g.arena->wasConnected && !connectedNow) {
-		Toast(*g.arena, ToastKind::Info, "Disconnected from the server");
+		Notify(*g.arena, "Disconnected from the server");
 		g.arena->hasForcedSeed = false;
 		g.arena->forcedSeed = 0;
 		g.arena->matchInProgress = false;
@@ -271,33 +267,27 @@ void TickUi(game& g) {
 			g.gameplay.targetScore.exscore = BestOpponentEx(g);
 		}
 	}
-
-	if (g.arena->waitingReady.load()) {
-		DrawString(16, 14, "Waiting for all players...", GetColor(255, 255, 255));
-	} else {
-		DrawToast(*g.arena);
-	}
 }
 
 bool Connect(Session& session, std::string_view host, int port) {
 	std::string_view username = session.lanUserInput;
 	if (username.empty()) {
-		Toast(session, ToastKind::Error, "Username required (arena_username in openlr2-config.xml)");
+		Notify(session, "Username required (arena_username in openlr2-config.xml)");
 		return false;
 	}
 	if (host.empty()) {
-		Toast(session, ToastKind::Error, "Set arena_host in openlr2-config.xml (LR2ArenaEx host)");
+		Notify(session, "Set arena_host in openlr2-config.xml (LR2ArenaEx host)");
 		return false;
 	}
 	// MVP: always default lobby (no room code).
 	if (!session.client->Connect(host, static_cast<unsigned short>(port > 0 && port <= 65535 ? port : 2222), username, nullptr)) {
-		Toast(session, ToastKind::Error, "Arena connect failed");
+		Notify(session, "Arena connect failed");
 		return false;
 	}
 	RefreshState(session);
 	if (session.cached.connected) {
 		ArmLeaveGrace(session);
-		Toast(session, ToastKind::Success, "Connected to arena (Insert = leave)");
+		Notify(session, "Connected to arena (Insert = leave)");
 	}
 	return session.cached.connected;
 }
@@ -305,7 +295,7 @@ bool Connect(Session& session, std::string_view host, int port) {
 void Leave(Session& session) {
 	const int now = static_cast<int>(GetNowCount());
 	if (now < session.leaveBlockedUntilMs) {
-		Toast(session, ToastKind::Info, "Leave ignored (just joined)");
+		Notify(session, "Leave ignored (just joined)");
 		return;
 	}
 	session.client->Disconnect();
@@ -323,7 +313,7 @@ void Leave(Session& session) {
 	session.pendingGuestSearchHash.clear();
 	session.cachedChartMaxEx = 0;
 	session.leaveBlockedUntilMs = 0;
-	Toast(session, ToastKind::Info, "Left arena");
+	Notify(session, "Left arena");
 }
 
 bool IsConnected(const Session& session) {
@@ -398,7 +388,7 @@ bool ConsumeMatchAbort(Session& session) {
 	if (!reason) return false;
 	if (IsConnected(session) && session.matchInProgress) session.client->SendCancelled();
 	session.matchInProgress = false;
-	Toast(session, ToastKind::Error, reason);
+	Notify(session, reason);
 	return true;
 }
 
@@ -407,7 +397,6 @@ bool OnLoadingCompleteWaitReady(Session& session, std::stop_token stop) {
 	using Clock = std::chrono::steady_clock;
 	if (!session.roundSelected) return true;
 	const auto deadline = Clock::now() + std::chrono::seconds(60);
-	session.waitingReady = true;
 	bool sent = false;
 	while (!stop.stop_requested()) {
 		const auto state = session.client->CheckReady();
@@ -423,7 +412,6 @@ bool OnLoadingCompleteWaitReady(Session& session, std::stop_token stop) {
 			session.client->SendReady();
 			sent = true;
 		} else if (state == ReadyState::Ready) {
-			session.waitingReady = false;
 			return true;
 		}
 		if (Clock::now() >= deadline) {
@@ -432,20 +420,12 @@ bool OnLoadingCompleteWaitReady(Session& session, std::stop_token stop) {
 		}
 		std::this_thread::sleep_for(std::chrono::milliseconds(50));
 	}
-	session.waitingReady = false;
 	return false;
 }
 
 void OnScoreSnapshot(game& g, bool /*finalScore*/) {
 	if (!IsConnected(*g.arena)) return;
 	g.arena->client->SendScore(SnapshotScore(g));
-}
-
-void Toast(Session& session, ToastKind /*kind*/, std::string_view message) {
-	if (message.empty()) return;
-	session.toast.text = message;
-	session.toast.expireMs = static_cast<int>(GetNowCount()) + 3500;
-	ErrorLogFmtAdd("Arena: %s\n", session.toast.text.c_str());
 }
 
 void OnReturnToMenu(game& g) {

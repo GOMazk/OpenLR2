@@ -130,8 +130,42 @@ static void assert_true_impl(const bool res, const char* expr,
 #define ASSERT_EQ(lhs, rhs) assert_eq_impl((lhs), (rhs), #lhs, #rhs)
 #define ASSERT_TRUE(expr) assert_true_impl((expr), #expr)
 
+static void DrawNotifications(game& g) {
+	const bool hidden = g.procSelecter == SCENE_PLAY;
+	const auto messages = g.notifications.Update(hidden);
+
+	int y = 8;
+	for (const auto& message : messages) {
+		DrawBox(8, y, 648, y + 28, GetColor(0, 0, 0), TRUE);
+		DrawString(16, y + 6, message.text.c_str(), GetColor(255, 255, 255));
+		y += 32;
+	}
+}
+
 static void run_tests_or_die()
 {
+	{
+		using namespace std::chrono_literals;
+		openlr2::Notifications queue;
+		const auto t = std::chrono::steady_clock::now();
+		queue.Post("first");
+		ASSERT_EQ(queue.Update(false, t).size(), 1u);
+		ASSERT_TRUE(queue.Update(true, t + 1s).empty());
+		std::jthread([&queue] { queue.Post("second"); }).join();
+		ASSERT_TRUE(queue.Update(true, t + 30s).empty());
+		ASSERT_EQ(queue.Update(false, t + 60s).size(), 2u);
+		const auto& remaining = queue.Update(false, t + 62500ms);
+		ASSERT_EQ(remaining.size(), 1u);
+		ASSERT_EQ(remaining.front().text, std::string_view("second"));
+		ASSERT_TRUE(queue.Update(false, t + 63500ms).empty());
+
+		for (int i = 0; i < 5; ++i) queue.Post(std::to_string(i));
+		ASSERT_EQ(queue.Update(false, t + 64s).size(), 4u);
+		const auto next = queue.Update(false, t + 68s);
+		ASSERT_EQ(next.size(), 1u);
+		ASSERT_EQ(next.front().text, std::string_view("4"));
+	}
+
 #ifdef _WIN32
 	ASSERT_EQ(ws2utf(utf2ws("/テスト/")), "/テスト/");
 #endif
@@ -477,8 +511,6 @@ int main(int argc, char** argv) {
 		for (int i = 0; i < 2; ++i) {
 			openlr2::arena::Init(gs);
 			ASSERT_TRUE(gs.arena != nullptr);
-			openlr2::arena::Toast(*gs.arena, openlr2::arena::ToastKind::Info, std::string_view("test suffix", 4));
-			ASSERT_EQ(gs.arena->toast.text, std::string_view("test"));
 			ASSERT_TRUE(!openlr2::arena::IsConnected(*gs.arena));
 			ASSERT_TRUE(!openlr2::arena::HasMatchAbort(*gs.arena));
 			ASSERT_TRUE(openlr2::arena::OnLoadingCompleteWaitReady(*gs.arena, {}));
@@ -486,7 +518,6 @@ int main(int argc, char** argv) {
 			cancelled.request_stop();
 			gs.arena->roundSelected = true;
 			ASSERT_TRUE(!openlr2::arena::OnLoadingCompleteWaitReady(*gs.arena, cancelled.get_token()));
-			ASSERT_TRUE(!gs.arena->waitingReady.load());
 			ASSERT_TRUE(!openlr2::arena::ConsumeMatchAbort(*gs.arena));
 			gs.playThread = std::jthread([](std::stop_token stop) {
 				while (!stop.stop_requested()) std::this_thread::yield();
@@ -1833,6 +1864,7 @@ int main(int argc, char** argv) {
 			if (GetWaitVSyncFlag()) SetWaitVSyncFlag(0); //TEST
 
 			openlr2::arena::TickUi(gs);
+			DrawNotifications(gs);
 			ScreenFlip(); //DXlib Vsync works on here
 			GetTimeWrap();
 
