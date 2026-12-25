@@ -209,10 +209,10 @@ bool GetOptionFlag_dst(game *gs, int option) {
 			break;
 
 		case 60:
-			if (CheckScoreSaveConditon(gs) == 0) return ret;
+			if (!CheckCourseScoreSaveCondition(*gs)) return ret;
 			break;
 		case 61:
-			if (CheckScoreSaveConditon(gs) == 1) return ret;
+			if (CheckCourseScoreSaveCondition(*gs)) return ret;
 			break;
 		case 62:
 			if (CheckClearLampChallenge(gs) == 0) return ret;

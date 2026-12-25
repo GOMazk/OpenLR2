@@ -4,20 +4,22 @@
 #include "LR2.h"
 #include "Scene02_Songselect.h" //objstr in CheckMission()
 
-bool CheckScoreSaveConditon(game *g){ //TOFIX : p2_assist == 1 but no battle, doesn't match with actual condition
-	if (g->config.play.battle != OPTION_BATTLE_OFF && g->config.play.battle != OPTION_BATTLE_GBATTLE)	return false;
-	if (g->config.play.m_isExtra)									return false;
-	if (g->config.play.m_addlong != 0)								return false;
-	if (g->config.play.m_loudness > 0)								return false;
-	if (g->config.play.m_isLunaris)									return false;
-	if (g->config.play.hsfix == OPTION_HSFIX_CONSTANT)				return false;
-	if (g->config.play.m_addmine != 0)								return false;
-	if (g->config.play.m_addnote != 0)								return false;
-	if (g->config.play.autokey)										return false;
-	if (g->config.play.assist[PLAYER_1] != 0)						return false;
-	if (g->config.play.assist[PLAYER_2] != 0 && g->sSelect.metaSelected.keymode >= 10)	return false;
-	if (g->config.play.random[PLAYER_1] >= OPTION_RANDOM_SCATTER)	return false;
-	if (g->config.play.random[PLAYER_2] >= OPTION_RANDOM_SCATTER)	return false;
+bool CheckCourseScoreSaveCondition(const game& g) { //TOFIX : p2_assist == 1 but no battle, doesn't match with actual condition
+	if (g.config.play.battle != OPTION_BATTLE_OFF && g.config.play.battle != OPTION_BATTLE_GBATTLE)	return false;
+	if (g.config.play.m_isExtra)									return false;
+	if (g.config.play.m_addlong != 0)								return false;
+	if (g.config.play.m_loudness > 0)								return false;
+	if (g.config.play.m_isLunaris)									return false;
+	if (g.config.play.hsfix == OPTION_HSFIX_CONSTANT)				return false;
+	if (g.config.play.m_addmine != 0)								return false;
+	if (g.config.play.m_addnote != 0)								return false;
+	if (g.config.play.autokey)										return false;
+	if (g.config.play.assist[PLAYER_1] != 0)						return false;
+	if (g.config.play.assist[PLAYER_2] != 0 && g.sSelect.metaSelected.keymode >= 10)	return false;
+	if (g.config.play.random[PLAYER_1] >= OPTION_RANDOM_SCATTER)	return false;
+	if (g.config.play.random[PLAYER_2] >= OPTION_RANDOM_SCATTER)	return false;
+	if (g.gameplay.freqSpeedMultiplier < 1.0)						return false;
+	if (g.gameplay.replay.status == 2)								return false;
 
 	return true;
 }
@@ -595,7 +597,7 @@ int SaveResult(game *g, sqlite3* sql) {
 	CheckClear(&g->gameplay.player[PLAYER_1], g->gameplay.player[PLAYER_1].gaugeType, g->gameplay.isCourse);
 	if (g->gameplay.courseType == 0 || g->gameplay.courseType == 2) {
 		ErrorLogFmtAdd("エキスパ用のスコア保存処理を行います\n");
-		if (CheckScoreSaveConditon(g) == 0) return -1;
+		if (!CheckCourseScoreSaveCondition(*g)) return -1;
 		SONGDATA bms;
 
 		GetSongData(g->sSelect.bmsList[g->sSelect.cur_song].courseHash[g->gameplay.courseStageNow], &bms, sql, &g->sSelect);
