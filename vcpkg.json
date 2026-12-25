@@ -1,11 +1,16 @@
 {
   "dependencies": [
+    {
+      "name": "ixwebsocket",
+      "features": ["ssl"]
+    },
     "libjpeg-turbo",
     "libogg",
     "libpng",
     "libtheora",
     "libtheora",
     "libvorbis",
+    "msgpack",
     "opus",
     "opusfile",
     "tiff",

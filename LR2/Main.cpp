@@ -4,6 +4,7 @@
 #include "Scenes.h"
 #include "filesystem.h"
 #include "LR2_customir.h"
+#include "LR2_arena.h"
 #include "LR2_version.h"
 #include "En_dxlibstub.h"
 
@@ -156,8 +157,42 @@ static void assert_true_impl(const bool res, const char* expr,
 #define ASSERT_EQ(lhs, rhs) assert_eq_impl((lhs), (rhs), #lhs, #rhs)
 #define ASSERT_TRUE(expr) assert_true_impl((expr), #expr)
 
+static void DrawNotifications(game& g) {
+	const bool hidden = g.procSelecter == SCENE_PLAY;
+	const auto messages = g.notifications.Update(hidden);
+
+	int y = 8;
+	for (const auto& message : messages) {
+		DrawBox(8, y, 648, y + 28, GetColor(0, 0, 0), TRUE);
+		DrawString(16, y + 6, message.text.c_str(), GetColor(255, 255, 255));
+		y += 32;
+	}
+}
+
 static void run_tests_or_die()
 {
+	{
+		using namespace std::chrono_literals;
+		openlr2::Notifications queue;
+		const auto t = std::chrono::steady_clock::now();
+		queue.Post("first");
+		ASSERT_EQ(queue.Update(false, t).size(), 1u);
+		ASSERT_TRUE(queue.Update(true, t + 1s).empty());
+		std::jthread([&queue] { queue.Post("second"); }).join();
+		ASSERT_TRUE(queue.Update(true, t + 30s).empty());
+		ASSERT_EQ(queue.Update(false, t + 60s).size(), 2u);
+		const auto& remaining = queue.Update(false, t + 62500ms);
+		ASSERT_EQ(remaining.size(), 1u);
+		ASSERT_EQ(remaining.front().text, std::string_view("second"));
+		ASSERT_TRUE(queue.Update(false, t + 63500ms).empty());
+
+		for (int i = 0; i < 5; ++i) queue.Post(std::to_string(i));
+		ASSERT_EQ(queue.Update(false, t + 64s).size(), 4u);
+		const auto next = queue.Update(false, t + 68s);
+		ASSERT_EQ(next.size(), 1u);
+		ASSERT_EQ(next.front().text, std::string_view("4"));
+	}
+
 #ifdef _WIN32
 	ASSERT_EQ(ws2utf(utf2ws("/テスト/")), "/テスト/");
 #endif
@@ -504,6 +539,25 @@ int main(int argc, char** argv) {
 	gs.config.system.thread = 0;
 	if (test_mode) {
 		run_tests_or_die();
+		for (int i = 0; i < 2; ++i) {
+			openlr2::arena::Init(gs);
+			ASSERT_TRUE(gs.arena != nullptr);
+			ASSERT_TRUE(!openlr2::arena::IsConnected(*gs.arena));
+			ASSERT_TRUE(!openlr2::arena::HasMatchAbort(*gs.arena));
+			ASSERT_TRUE(openlr2::arena::OnLoadingCompleteWaitReady(*gs.arena, {}));
+			std::stop_source cancelled;
+			cancelled.request_stop();
+			gs.arena->roundSelected = true;
+			ASSERT_TRUE(!openlr2::arena::OnLoadingCompleteWaitReady(*gs.arena, cancelled.get_token()));
+			ASSERT_TRUE(!openlr2::arena::ConsumeMatchAbort(*gs.arena));
+			gs.playThread = std::jthread([](std::stop_token stop) {
+				while (!stop.stop_requested()) std::this_thread::yield();
+			});
+			StopPlayThread(&gs);
+			ASSERT_TRUE(!gs.playThread.joinable());
+			openlr2::arena::Shutdown(gs);
+			ASSERT_TRUE(gs.arena == nullptr);
+		}
 		ErrorLogAdd("tests passed\n");
 		return 0;
 	}
@@ -645,6 +699,7 @@ int main(int argc, char** argv) {
 		std::filesystem::path path(fs::make_preferred("LR2files/CustomIRs").data());
 		std::filesystem::create_directories(path, ec);
 		gs.net.customIR.Initialize(path, gs.config.network.displayIr.body ? gs.config.network.displayIr.body : "");
+		openlr2::arena::Init(gs, nullptr);
 	}
 	auto ellipsis = [](size_t i, size_t count, size_t slow_down_factor) { return std::string((i / slow_down_factor % count) + 1, '.'); };
 	auto getLoginResultMessage = [](bool good) { return good ? "Logged in" : "Failed to log in"; };
@@ -741,6 +796,7 @@ int main(int argc, char** argv) {
 			SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_URI,
 			nullptr);
 	LoadLR2CustomFolder(sql3, &gs.config.jukebox, pathScoreDB, gs.is_starter, gs.cmd_directplay, gs.net.customIR);
+	openlr2::arena::SetSongDb(*gs.arena, sql3);
 	if (gs.cmd_directplay == false) {
 		if (loadingGrHandle > 0) {
 			DrawExtendGraph(0, 0, resX, resY, loadingGrHandle, 0);
@@ -835,6 +891,7 @@ int main(int argc, char** argv) {
 	gs.skstruct.skinMD5.fillzero();
 	gs.skstruct.skinMD5.resize2(34);
 	if(AllocDrawingBuffer(&gs.skstruct.drBuf) == -1){
+		openlr2::arena::Shutdown(gs);
 		DxLib_End();
 		MessageBoxA(NULL, "スキン描画用のメモリ取得に失敗しました。", "エラー", 0);
 		return -1;
@@ -864,7 +921,6 @@ int main(int argc, char** argv) {
 	gs.gameplay.courseType = -1;
 	gs.gameplay.courseStageNow = 0;
 	gs.gameplay.timetick = GetTimeWrap();
-	gs.gameplay.flag_threadDoingProcGame = 0;
 	InitSkin(&gs.skstruct, 0, 0);
 	gs.skstruct.fontname.assign(&gs.config.skin.fontname);
 	for (int i = 0; i < SLOTS; i++) gs.gameplay.keysound->load = 0;
@@ -884,6 +940,7 @@ int main(int argc, char** argv) {
 	gs.skstruct2.skinMD5.fillzero();
 	gs.skstruct2.skinMD5.resize2(34);
 	if (AllocDrawingBuffer(&gs.skstruct2.drBuf) == -1) {
+		openlr2::arena::Shutdown(gs);
 		DxLib_End();
 		MessageBoxA(NULL, "スキン描画用のメモリ取得に失敗しました。", "エラー", 0);
 		return -1;
@@ -1114,6 +1171,7 @@ int main(int argc, char** argv) {
 
 			InitFade(&gs.audio);
 			gs.gameplay.flag_closingPhase = 1;
+			StopPlayThread(&gs);
 			gs.gameplay.isPreviewLoad = 0;
 			gs.gameplay.flag_gameinput = 0;
 			gs.gameplay.previewStatus = 0;
@@ -1134,6 +1192,7 @@ int main(int argc, char** argv) {
 			//Begin
 			switch (gs.procSelecter) {
 				case SCENE_SELECT:
+					openlr2::arena::OnReturnToMenu(gs);
 					ProcB_Select(&gs, sql3);
 					ProcS_Select(&gs);
 					break;
@@ -1837,6 +1896,8 @@ int main(int argc, char** argv) {
 
 			if (GetWaitVSyncFlag()) SetWaitVSyncFlag(0); //TEST
 
+			openlr2::arena::TickUi(gs);
+			DrawNotifications(gs);
 			ScreenFlip(); //DXlib Vsync works on here
 			GetTimeWrap();
 
@@ -1953,6 +2014,7 @@ int main(int argc, char** argv) {
 	gs.net.WaitForRankingHandle();
 	gs.net.rankingData.Init();
 	gs.gameplay.flag_closingPhase = 1;
+	StopPlayThread(&gs);
 	gs.gameplay.isPreviewLoad = 0;
 	gs.gameplay.flag_gameinput = 0;
 	for (int i = 0; i < SLOTS; i++) {
@@ -1962,12 +2024,7 @@ int main(int argc, char** argv) {
 	gs.procSelecter = 0;
 	gs.gameplay.previewStatus = 0;
 	gs.net.WS_clean();
-	gs.gameplay.flag_closingPhase = 1;
-	double threadExitTimer = GetTimeWrap();
-	while (gs.gameplay.flag_threadExist) {
-		std::this_thread::sleep_for(std::chrono::milliseconds(10));
-		if (GetTimeWrap() - threadExitTimer > 5000.0) break;
-	}
+	openlr2::arena::Shutdown(gs);
 	DxLib_End();
 	SQL_Run("COMMIT", sql3);
 	SQL_Run("DETACH rivaldb", sql3);

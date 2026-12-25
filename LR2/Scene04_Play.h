@@ -23,7 +23,7 @@ int ProcNoteOnTiming(game *g, int lane, int keypress, int timing, int player);
 int ProcI_Play(game * g);
 
 int ProcGame(game * g);
-void ProcGameThread(game * g);
+void StopPlayThread(game* g);
 int ProcB_Play(game* g, sqlite3* sql);
 int ProcS_Play(game * g, sqlite3 * sql);
 int ProcE_Play(game* g, sqlite3* sql);

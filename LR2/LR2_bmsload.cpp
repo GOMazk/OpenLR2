@@ -622,7 +622,6 @@ int InitGameplay(gameplay *gp, CONFIG_PLAY *cfg) {
 	gp->lanecoverDisplayP1 = 1;
 	gp->lanecoverDisplayP2 = 1;
 	gp->isForceEasy = 0;
-	gp->flag_threadDoingProcGame = 0;
 	gp->flag_gameinput = 0;
 	gp->flag_longsound = 0;
 	gp->flag_0note = 0;
@@ -866,7 +865,6 @@ int InitGameplay_retry(gameplay *gp, AUDIO *snd, game *g) {
 
 	gp->lanecoverDisplayP1 = true;
 	gp->lanecoverDisplayP2 = true;
-	gp->flag_threadDoingProcGame = false;
 	gp->lanecoverDoubleclickTimeP1 = 0;
 	gp->lanecoverDoubleclickTimeP2 = 0;
 	gp->trialClear = 0;
