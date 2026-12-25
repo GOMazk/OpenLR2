@@ -1,5 +1,6 @@
 {
   "dependencies": [
+    "ffmpeg",
     "libjpeg-turbo",
     "libogg",
     "libpng",
@@ -8,6 +9,7 @@
     "libvorbis",
     "opus",
     "opusfile",
+    "pkgconf",
     "tiff",
     "zlib"
   ]
