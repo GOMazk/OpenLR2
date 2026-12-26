@@ -1336,8 +1336,10 @@ struct EXTENDEDPLAYERSTATS {
 	unsigned int lgd = 0;
 	unsigned int ebd = 0;
 	unsigned int lbd = 0;
-	unsigned int epr = 0;
-	unsigned int lpr = 0;
+	unsigned int epr = 0;//mash
+	unsigned int lpr = 0;//miss
+	unsigned int emn = 0;//press mine
+	unsigned int lmn = 0;//hold mine
 	unsigned int cb = 0;
 	unsigned int fast = 0;
 	unsigned int slow = 0;
@@ -1348,14 +1350,14 @@ struct EXTENDEDPLAYERSTATS {
 
 struct PLAYERSTATUS {
 	int flag_active = 0;
-	int judgecount[6] = {}; /* 0unknown 1poor 2bad 3good 4great 5pgreat */
+	int judgecount[6] = {}; /* 0mashpoor_mine 1poor 2bad 3good 4great 5pgreat */
 	int max_combo = 0;
 	int now_combo = 0;
 	int combo_song_draw = 0;
 	int max_combo_course = 0;
 	int now_combo_course = 0;
 	int combo_draw = 0;
-	int judgecount2[6] = {}; /* 0unknown 1poor 2bad 3good 4great 5pgreat */
+	int judgecount_course[6] = {}; /* 0mashpoor_mine 1poor 2bad 3good 4great 5pgreat */
 	int total_note = 0; /* running sum across loaded course stages */
 	int note_current2 = 0;
 	std::array<double, 6> HP = {};

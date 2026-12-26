@@ -153,14 +153,8 @@ int ApplyJudgeNote(int judge, game *g, int _player, int lane, Timer *T, char isR
 		g->gameplay.misslayerTime[_player]= GetTimeWrap();
 	}
 
-	if (judge == 0) {
-		player.judgecount[1]++;
-		player.judgecount2[1]++;
-	}
-	else {
-		player.judgecount[judge]++;
-		player.judgecount2[judge]++;
-	}
+	player.judgecount[judge]++;
+	player.judgecount_course[judge]++;
 
 	int oldHp = ((int)player.HP[player.gaugeType] / 2) * 2;
 	for (int gauge = 0; gauge < 6; gauge++) {
@@ -263,10 +257,9 @@ int ApplyJudgeMine(int judge, game *g, int _player, int lane, int damage) {
 
 	auto& player = g->gameplay.player[_player];
 	if (judge >= 0) {
-		if (judge == 0) player.judgecount[1]++;
-		else player.judgecount[judge]++;
+		player.judgecount[judge]++;
+		player.judgecount_course[judge]++;
 	}
-	player.judgecount[judge]++;
 
 	for (int gauge = 0; gauge < 6; gauge++) {
 		player.HP[gauge] -= damage;
@@ -757,6 +750,14 @@ int ProcSinglenote(game *g, int lane, int keypress, int timing, int player) {
 		if (keypress == 1 && note.realTiming - (double)timing < (double)g->gameplay.player[player].judgetime[4]) {
 			ApplyJudgeMine(0, g, player, lane, note.mine);
 
+			auto increment_extended = [](EXTENDEDPLAYERSTATS& stats) {
+				stats.emn++;
+			};
+			increment_extended(extendedStats);
+			increment_extended(extendedColumnStats);
+			increment_extended(extendedStatsCourse);
+			increment_extended(extendedColumnStatsCourse);
+
 			if (g->gameplay.keysound[0].load)
 				PlaySound(&g->audio, &g->gameplay.keysound[0], g->audio.chnKey);
 			else
@@ -766,6 +767,14 @@ int ProcSinglenote(game *g, int lane, int keypress, int timing, int player) {
 			return 0;
 		else if (keypress == 1 || keypress == 2) {
 			ApplyJudgeMine(0, g, player, lane, note.mine);
+
+			auto increment_extended = [](EXTENDEDPLAYERSTATS& stats) {
+				stats.lmn++;
+			};
+			increment_extended(extendedStats);
+			increment_extended(extendedColumnStats);
+			increment_extended(extendedStatsCourse);
+			increment_extended(extendedColumnStatsCourse);
 
 			if (g->gameplay.keysound[0].load)
 				PlaySound(&g->audio, &g->gameplay.keysound[0], g->audio.chnKey);
@@ -1686,8 +1695,6 @@ int ProcGame(game *g) {
 					if(g->gameplay.player[PLAYER_1].totalnotes == g->gameplay.player[PLAYER_1].max_combo)
 						g->gameplay.player[PLAYER_1].clearType = 5;
 					else if (g->gameplay.player[PLAYER_1].note_current == g->gameplay.player[PLAYER_1].totalnotes && g->gameplay.player[PLAYER_1].HP[gaugeType[PLAYER_1]] >= 80.0) {
-						//if(g->gameplay.player[PLAYER_1].judgecount[2] + g->gameplay.player[PLAYER_1].judgecount[1] < 10) //TOFIX: BP under 10 is considered as hard clear, but not working. now, do we want it? // it's starter mode or plugout4 code, don't mind it
-						//	g->gameplay.player[PLAYER_1].clearType = 4;
 						g->gameplay.player[PLAYER_1].clearType = 3;
 					}
 				}

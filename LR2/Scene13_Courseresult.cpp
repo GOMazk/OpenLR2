@@ -45,7 +45,7 @@ int ProcS_subCourseResult(game *g, sqlite3 *sql) {
 		g->sSelect.bmsList[g->sSelect.cur_song].mybest.stat_great = g->gameplay.player[PLAYER_1].judgecount[4];
 		g->sSelect.bmsList[g->sSelect.cur_song].mybest.stat_good = g->gameplay.player[PLAYER_1].judgecount[3];
 		g->sSelect.bmsList[g->sSelect.cur_song].mybest.stat_bad = g->gameplay.player[PLAYER_1].judgecount[2];
-		g->sSelect.bmsList[g->sSelect.cur_song].mybest.stat_poor = g->gameplay.player[PLAYER_1].judgecount[1];
+		g->sSelect.bmsList[g->sSelect.cur_song].mybest.stat_poor = g->gameplay.player[PLAYER_1].judgecount[1] + g->gameplay.player[PLAYER_1].judgecount[0];
 		g->sSelect.bmsList[g->sSelect.cur_song].mybest.stat_score = g->gameplay.player[PLAYER_1].score;
 		g->sSelect.bmsList[g->sSelect.cur_song].mybest.stat_exscore = g->gameplay.player[PLAYER_1].exscore;
 		g->sSelect.bmsList[g->sSelect.cur_song].mybest.rate = (g->gameplay.player[PLAYER_1].exscore * 100) / (g->gameplay.player[PLAYER_1].totalnotes * 2);
@@ -71,13 +71,13 @@ int ProcS_subCourseResult(game *g, sqlite3 *sql) {
 		g->sSelect.bmsList[g->sSelect.cur_song].mybest.stat_maxcombo = g->gameplay.player[PLAYER_1].max_combo;
 
 	if (g->sSelect.bmsList[g->sSelect.cur_song].mybest.total_notes == g->gameplay.player[PLAYER_1].note_current) {
-		if (g->sSelect.bmsList[g->sSelect.cur_song].mybest.minbp == -1 || g->gameplay.player[PLAYER_1].judgecount[2] + g->gameplay.player[PLAYER_1].judgecount[1] < g->sSelect.bmsList[g->sSelect.cur_song].mybest.minbp) {
-			g->sSelect.bmsList[g->sSelect.cur_song].mybest.minbp = g->gameplay.player[PLAYER_1].judgecount[2] + g->gameplay.player[PLAYER_1].judgecount[1];
+		if (g->sSelect.bmsList[g->sSelect.cur_song].mybest.minbp == -1 || g->gameplay.player[PLAYER_1].judgecount[2] + g->gameplay.player[PLAYER_1].judgecount[1] + g->gameplay.player[PLAYER_1].judgecount[0] < g->sSelect.bmsList[g->sSelect.cur_song].mybest.minbp) {
+			g->sSelect.bmsList[g->sSelect.cur_song].mybest.minbp = g->gameplay.player[PLAYER_1].judgecount[2] + g->gameplay.player[PLAYER_1].judgecount[1] + g->gameplay.player[PLAYER_1].judgecount[0];
 		}
 	}
 	else {
-		if (g->sSelect.bmsList[g->sSelect.cur_song].mybest.minbp == -1 || g->gameplay.player[PLAYER_1].judgecount[2] + g->gameplay.player[PLAYER_1].judgecount[1] + (g->sSelect.bmsList[g->sSelect.cur_song].mybest.total_notes - g->gameplay.player[PLAYER_1].note_current) < g->sSelect.bmsList[g->sSelect.cur_song].mybest.minbp) {
-			g->sSelect.bmsList[g->sSelect.cur_song].mybest.minbp = g->gameplay.player[PLAYER_1].judgecount[2] + g->gameplay.player[PLAYER_1].judgecount[1] + (g->sSelect.bmsList[g->sSelect.cur_song].mybest.total_notes - g->gameplay.player[PLAYER_1].note_current);
+		if (g->sSelect.bmsList[g->sSelect.cur_song].mybest.minbp == -1 || g->gameplay.player[PLAYER_1].judgecount[2] + g->gameplay.player[PLAYER_1].judgecount[1] + g->gameplay.player[PLAYER_1].judgecount[0] + (g->sSelect.bmsList[g->sSelect.cur_song].mybest.total_notes - g->gameplay.player[PLAYER_1].note_current) < g->sSelect.bmsList[g->sSelect.cur_song].mybest.minbp) {
+			g->sSelect.bmsList[g->sSelect.cur_song].mybest.minbp = g->gameplay.player[PLAYER_1].judgecount[2] + g->gameplay.player[PLAYER_1].judgecount[1] + g->gameplay.player[PLAYER_1].judgecount[0] + (g->sSelect.bmsList[g->sSelect.cur_song].mybest.total_notes - g->gameplay.player[PLAYER_1].note_current);
 		}
 	}
 

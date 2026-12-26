@@ -536,7 +536,7 @@ int InitGameplay(gameplay *gp, CONFIG_PLAY *cfg) {
 	
 	for (int p : { PLAYER_1, PLAYER_2 }) {
 		int prevJudge[6];
-		memcpy(prevJudge,gp->player[p].judgecount2,6*sizeof(int));
+		memcpy(prevJudge,gp->player[p].judgecount_course,6*sizeof(int));
 		int prevNowcombo = gp->player[p].now_combo_course;
 		int prevMaxcombo = gp->player[p].max_combo_course;
 		int prevCombodraw = gp->player[p].combo_draw;
@@ -563,7 +563,7 @@ int InitGameplay(gameplay *gp, CONFIG_PLAY *cfg) {
 			gp->player[p].now_combo_course = prevNowcombo;
 			gp->player[p].max_combo_course = prevMaxcombo;
 			gp->player[p].combo_draw = prevCombodraw;
-			memcpy(gp->player[p].judgecount2, prevJudge, 6 * sizeof(int));
+			memcpy(gp->player[p].judgecount_course, prevJudge, 6 * sizeof(int));
 			gp->player[p].total_note = prevTotalnote;
 			gp->player[p].note_current2 = prevNotecurrent;
 			gp->player[p].extendedStatsCourse = extendedStatsCourse;

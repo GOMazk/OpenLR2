@@ -1143,9 +1143,9 @@ bool GetOptionFlag_dst(game *gs, int option) {
 			break;
 		case 332:
 			if (gs->skstruct.flag_flip == 0) {
-				if (gs->gameplay.player[PLAYER_1].totalnotes - gs->gameplay.player[PLAYER_1].note_current + gs->gameplay.player[PLAYER_1].judgecount[2] + gs->gameplay.player[PLAYER_1].judgecount[1] < gs->sSelect.old.minbp) return ret;
+				if (gs->gameplay.player[PLAYER_1].totalnotes - gs->gameplay.player[PLAYER_1].note_current + gs->gameplay.player[PLAYER_1].judgecount[2] + gs->gameplay.player[PLAYER_1].judgecount[1] + gs->gameplay.player[PLAYER_1].judgecount[0] < gs->sSelect.old.minbp) return ret;
 			}
-			else if (gs->gameplay.player[PLAYER_2].totalnotes - gs->gameplay.player[PLAYER_2].note_current + gs->gameplay.player[PLAYER_2].judgecount[2] + gs->gameplay.player[PLAYER_2].judgecount[1] < gs->sSelect.old.minbp) return ret;
+			else if (gs->gameplay.player[PLAYER_2].totalnotes - gs->gameplay.player[PLAYER_2].note_current + gs->gameplay.player[PLAYER_2].judgecount[2] + gs->gameplay.player[PLAYER_2].judgecount[1] + gs->gameplay.player[PLAYER_2].judgecount[0] < gs->sSelect.old.minbp) return ret;
 			break;
 		case 333:
 			if (gs->gameplay.trialClear) return ret;
@@ -2016,16 +2016,16 @@ uint SetObjectValue_Num(game *g, int op) {
 			return g->sSelect.old.minbp;
 		case 177:
 			if (g->skstruct.flag_flip == 0) 
-				return g->gameplay.player[PLAYER_1].totalnotes - g->gameplay.player[PLAYER_1].note_current + g->gameplay.player[PLAYER_1].judgecount[2] + g->gameplay.player[PLAYER_1].judgecount[1];
+				return g->gameplay.player[PLAYER_1].totalnotes - g->gameplay.player[PLAYER_1].note_current + g->gameplay.player[PLAYER_1].judgecount[2] + g->gameplay.player[PLAYER_1].judgecount[1] + g->gameplay.player[PLAYER_1].judgecount[0];
 			else
-				return g->gameplay.player[PLAYER_2].totalnotes - g->gameplay.player[PLAYER_2].note_current + g->gameplay.player[PLAYER_2].judgecount[2] + g->gameplay.player[PLAYER_2].judgecount[1];
+				return g->gameplay.player[PLAYER_2].totalnotes - g->gameplay.player[PLAYER_2].note_current + g->gameplay.player[PLAYER_2].judgecount[2] + g->gameplay.player[PLAYER_2].judgecount[1] + g->gameplay.player[PLAYER_2].judgecount[0];
 		case 178:{
 			int oldbp = g->sSelect.old.minbp;
 			if (oldbp < 0) oldbp = 0;
 			if (g->skstruct.flag_flip == 0)
-				return g->gameplay.player[PLAYER_1].totalnotes - g->gameplay.player[PLAYER_1].note_current + g->gameplay.player[PLAYER_1].judgecount[2] + g->gameplay.player[PLAYER_1].judgecount[1] - oldbp;
+				return g->gameplay.player[PLAYER_1].totalnotes - g->gameplay.player[PLAYER_1].note_current + g->gameplay.player[PLAYER_1].judgecount[2] + g->gameplay.player[PLAYER_1].judgecount[1] + g->gameplay.player[PLAYER_1].judgecount[0] - oldbp;
 			else
-				return g->gameplay.player[PLAYER_2].totalnotes - g->gameplay.player[PLAYER_2].note_current + g->gameplay.player[PLAYER_2].judgecount[2] + g->gameplay.player[PLAYER_2].judgecount[1] - oldbp;
+				return g->gameplay.player[PLAYER_2].totalnotes - g->gameplay.player[PLAYER_2].note_current + g->gameplay.player[PLAYER_2].judgecount[2] + g->gameplay.player[PLAYER_2].judgecount[1] + g->gameplay.player[PLAYER_2].judgecount[0] - oldbp;
 		}
 		case 179:
 			return g->net.rankingData.myRanking;
@@ -2358,7 +2358,7 @@ int SetObjectValue_Bargraph(game *g) {
 
 				case 24:
 					max = g->gameplay.player[PLAYER_1].totalnotes;
-					val = g->gameplay.player[PLAYER_1].judgecount[1];
+					val = g->gameplay.player[PLAYER_1].judgecount[1] + g->gameplay.player[PLAYER_1].judgecount[0];
 					break;
 
 				case 25:
@@ -2404,7 +2404,7 @@ int SetObjectValue_Bargraph(game *g) {
 
 				case 34:
 					max = g->gameplay.player[PLAYER_2].totalnotes;
-					val = g->gameplay.player[PLAYER_2].judgecount[1];
+					val = g->gameplay.player[PLAYER_2].judgecount[1] + g->gameplay.player[PLAYER_2].judgecount[0];
 					break;
 
 				case 35:
