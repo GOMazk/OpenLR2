@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <future>
 #include <mutex>
 #include <optional>
@@ -1155,11 +1156,11 @@ struct AUDIO_PARAM {
 	double stagePitch[5]{};
 	double stageBgmVolume[5]{};
 	double stageKeyVolume[5]{};
-	int time_fadeout_start{};
-	int time_fadeout_end{};
+	int time_fadeout_start{}; // FIXME: Y2K38
+	int time_fadeout_end{}; // FIXME: Y2K38
 	float fadeout_volume{};
-	int time_fadePreview_start{};
-	int time_fadePreview_end{};
+	int time_fadePreview_start{}; // FIXME: Y2K38
+	int time_fadePreview_end{}; // FIXME: Y2K38
 	float fadePreviewCurrentVolume{};
 	float fadePreviewStartVolume{};
 	float fadePreviewTargetVolume{};
@@ -1198,6 +1199,26 @@ struct NoteStruct {
 	int mine{}; /* soundchannel/mine */
 	int stage{};
 };
+
+struct IrUpdateStateTimeToStartCounting
+{
+	bool haveRankings;
+};
+struct IrUpdateStateWaiting
+{
+	double start;
+	double waitTime;
+	bool haveRankings;
+};
+struct IrUpdateStateUpdating
+{
+	bool haveRankings;
+	bool inhertiedFromResult;
+};
+// HACK: haveRankings: don't show time to update countdown/loading throbber to keep the leaderboard interactable.
+// TODO: whether or not the leaderboard can be opened should be independent of IR fetching status.
+using IrUpdateState =
+	std::variant<std::monostate, IrUpdateStateTimeToStartCounting, IrUpdateStateWaiting, IrUpdateStateUpdating>;
 
 struct SONGSELECT {
 	int bmsListCount; /* //start of struct */
@@ -1285,6 +1306,7 @@ struct SONGSELECT {
 	int rivalID;
 	struct COURSESELECT course;
 	int isExLevel;
+	IrUpdateState irUpdateState;
 };
 
 struct ReplayData {
@@ -1362,8 +1384,8 @@ struct PLAYERSTATUS {
 	double HP_unk = 0.;
 	double HP_print = 0.;
 	double HP_old = 0.;
-	uint time_oldHP = 0;
-	uint time_newHP = 0;
+	uint time_oldHP = 0; // FIXME: 32 bit time value -> Y2K38
+	uint time_newHP = 0; // FIXME: 32 bit time value -> Y2K38
 	int recent_judge = 0;
 	int judge_draw = 0;
 	int gaugeType = OPTION_GAUGE_GROOVE;

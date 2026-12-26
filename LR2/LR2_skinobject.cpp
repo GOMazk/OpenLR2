@@ -2,6 +2,7 @@
 
 #include <DxLib.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 
@@ -2178,6 +2179,12 @@ uint SetObjectValue_Num(game *g, int op) {
 
 		case 220:
 			if (g->net.IRstatus != 3) return  -1;
+			if (std::holds_alternative<IrUpdateStateWaiting>(g->sSelect.irUpdateState))
+			{
+				const auto& v = std::get<IrUpdateStateWaiting>(g->sSelect.irUpdateState);
+				static constexpr double start_from_ms = 1000.; // nicer for the user
+				return (start_from_ms + std::max(v.waitTime - (GetTimeWrap() - v.start), 0.)) / 1000.0;
+			}
 			return (g->net.waitTime - GetTimeLapse(177, &g->timer1)) / 1000.0;
 
 		case 241: // Extension: beatoraja

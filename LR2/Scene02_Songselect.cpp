@@ -4,7 +4,9 @@
 #include "LR2_songmanage.h"
 #include "filesystem.h"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <functional>
@@ -2055,6 +2057,12 @@ int ProcB_Select(game* g, sqlite3* sql) {
 	else
 		PlaySound(&g->audio, &g->audio.sysSound.select, g->audio.chnBgm);
 
+	// Adopt leaderboard loading task from result.
+	if(g->net.customIR.GetResult().valid())
+		g->sSelect.irUpdateState = IrUpdateStateUpdating{};
+	else // HACK(keep updating): avoid potentially keeping stale IrUpdateStateUpdating
+		g->sSelect.irUpdateState = {};
+
 	return 1;
 }
 
@@ -2084,25 +2092,51 @@ void SongSelectReloadIrRankings(game& g)
 			if(g.sSelect.stack_query[g.sSelect.cur].findStrPos("__RIVAL__")
 			   == -1 /*not LR2IR rival, matches ThreadProc_RankingAutoUpdate*/)
 			{
+				auto startUpdate = [] [[nodiscard]] (IrUpdateState old, bool haveValidRankings) {
+					// HACK(keep updating):
+					// 1) don't lose the 'updating' state, so that we don't see empty or stale leaderboard if we scroll
+					// to a different song and go back.
+					// 2) let the 'updating' state adopted from result finish, otherwise it's destroyed here as this
+					// is unconditionally called on scene entrance
+					// We can fix this by being storing several updates at once in an associative container. That's a
+					// bigger change for another day.
+					return std::holds_alternative<IrUpdateStateUpdating>(old)
+							   ? IrUpdateState{IrUpdateStateUpdating{.haveRankings = haveValidRankings}}
+							   : IrUpdateState{IrUpdateStateTimeToStartCounting{.haveRankings = haveValidRankings}};
+				};
 				if(auto result = g.net.customIR.RestoreCachedRank(cur.hash); result)
 				{
 					openlr2::fill_ranking_from_customir(*result, g.net.rankingData);
 					openlr2::fill_status_from_ranking(g.net.rankingData, false,
 													  g.sSelect.bmsList[g.sSelect.cur_song].mybest);
-					// Force 'IR READY' so that we can open the leader boards.
-					// TODO: re-write ThreadProc_RankingAutoUpdate with CustomIR in mind so that we can
-					// request fresh leaderboards.
+					static constexpr auto IR_CACHE_PERIOD =
+						std::chrono::duration_cast<std::chrono::seconds>(std::chrono::hours(24 * 7)).count();
+					g.sSelect.irUpdateState =
+						g.net.customIR.IsDisplayIrOnline() && GetNowUnixtime() - result->lastupdate > IR_CACHE_PERIOD
+							? startUpdate(g.sSelect.irUpdateState, true)
+							: std::monostate{};
 					g.net.IRstatus = 2;
 					SetObjectStrings_SongSelect(&g);
 					return;
 				}
+				if(g.net.customIR.IsDisplayIrOnline())
+				{
+					g.net.rankingData.Init();
+					openlr2::fill_status_from_ranking(g.net.rankingData, false,
+													  g.sSelect.bmsList[g.sSelect.cur_song].mybest);
+					g.sSelect.irUpdateState = startUpdate(g.sSelect.irUpdateState, false);
+					SetObjectStrings_SongSelect(&g);
+					return; // 2026-12-26 LR2IR fallback is now officially disabled
+				}
 			}
+			g.sSelect.irUpdateState = {};
 			g.net.IRstatus = 1;
 			g.net.hHandle = std::jthread(ThreadProc_RankingAutoUpdate, &g);
 			SetObjectStrings_SongSelect(&g);
 			return;
 		}
 	}
+	g.sSelect.irUpdateState = {};
 	g.net.IRstatus = 0;
 	SetObjectStrings_SongSelect(&g);
 }
@@ -2745,21 +2779,64 @@ int ProcI_Select(game *g, sqlite3 *sql) {
 
 	int l66c = g->sSelect.listSelectedBarFromScreenTop;
 
-	if(auto& resultFuture = g->net.customIR.GetResult();
-	   resultFuture.valid() && resultFuture.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready)
-	{
-		if(g->net.rankingData.showRanking == 0)
-			if(std::optional<CUSTOMIR_MANAGER::IRRankResult> result = resultFuture.get();
-			   result && result->ir == g->net.customIR.GetDisplayIrName()
-			   && result->songmd5 == g->sSelect.bmsList[g->sSelect.cur_song].hash.body)
-			{
-				g->net.WaitForRankingHandle();
-				openlr2::fill_ranking_from_customir(result->result, g->net.rankingData);
-				openlr2::fill_status_from_ranking(g->net.rankingData, false,
-												  g->sSelect.bmsList[g->sSelect.cur_song].mybest);
-				g->net.IRstatus = 2;
-			}
-	}
+	std::visit(overloaded{
+				   [](std::monostate /*v*/) {}, // nothing to do
+				   [&g](IrUpdateStateTimeToStartCounting v) {
+					   SetTimeLapse(177, &g->timer1);
+					   // HACK: see header file.
+					   g->net.IRstatus = v.haveRankings ? 2 : 3;
+					   g->sSelect.irUpdateState = IrUpdateStateWaiting{
+						   .start = GetTimeWrap(),
+						   .waitTime = 5000,
+						   .haveRankings = v.haveRankings,
+					   };
+				   },
+				   [&g](IrUpdateStateWaiting v) {
+					   if(GetTimeWrap() - v.start < v.waitTime)
+						   return;
+					   g->net.customIR.BeginGetRanking(g->sSelect.bmsList[g->sSelect.cur_song].hash.body);
+					   g->sSelect.irUpdateState = IrUpdateStateUpdating{.haveRankings = v.haveRankings};
+				   },
+				   [&g](IrUpdateStateUpdating v) {
+					   ResetTimeLapse(177, &g->timer1);
+					   // HACK: see header file.
+					   g->net.IRstatus = v.haveRankings ? 2 : 4;
+					   auto& resultFuture = g->net.customIR.GetResult();
+					   if(!resultFuture.valid())
+					   {
+						   ErrorLogAdd("BeginGetRanking failed\n");
+						   g->net.IRstatus = -3;
+						   g->sSelect.irUpdateState = std::monostate{};
+						   return;
+					   }
+					   if(resultFuture.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready)
+						   return;
+					   std::optional<CUSTOMIR_MANAGER::IRRankResult> result = resultFuture.get();
+					   if(!result)
+					   {
+						   ErrorLogAdd("IR failed\n");
+						   g->net.IRstatus = -3;
+						   g->sSelect.irUpdateState = std::monostate{};
+						   return;
+					   }
+
+					   if(result->ir != g->net.customIR.GetDisplayIrName()
+						  || result->songmd5 != g->sSelect.bmsList[g->sSelect.cur_song].hash.body)
+					   {
+						   ErrorLogAdd("Stale result, restarting IR ranking request\n");
+						   g->sSelect.irUpdateState = IrUpdateStateTimeToStartCounting{.haveRankings = v.haveRankings};
+						   return;
+					   }
+
+					   ResetShowRanking(*g);
+					   openlr2::fill_ranking_from_customir(result->result, g->net.rankingData);
+					   openlr2::fill_status_from_ranking(g->net.rankingData, false,
+														 g->sSelect.bmsList[g->sSelect.cur_song].mybest);
+					   g->net.IRstatus = 2;
+					   g->sSelect.irUpdateState = std::monostate{};
+				   },
+			   },
+			   g->sSelect.irUpdateState);
 
 	SubProcI_Select(g, sql);
 	g->sSelect.buttonObjClicked = 0;
@@ -3174,6 +3251,9 @@ int ProcE_Select(game* g, sqlite3* sql) {
 	}
 	g->gameplay.flag_retry = 0;
 	SetObjectString(30, g->sSelect.stack_searchTitle[g->sSelect.cur], g->txtStruct.objectStr);
+
+	// Whatever rankings we have requested, we don't need them anymore.
+	g->net.customIR.DiscardRankResult();
 
 	return 1;
 }

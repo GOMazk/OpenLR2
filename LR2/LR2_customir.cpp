@@ -997,11 +997,15 @@ std::optional<openlr2::IRRankResult> CUSTOMIR_MANAGER::RestoreCachedRank(const c
 	return std::nullopt;
 }
 
-static std::optional<CUSTOMIR_MANAGER::IRRankResult> ResultIrAsync(std::shared_ptr<CustomIR> ir, IRScoreV1 score) {
-	SendScoreWithBlockingRetry(*ir, score);
-
-	std::optional<CUSTOMIR_MANAGER::IRRankResult> out{{openlr2::IRRankResult{}, ir->Name(), score.song.hash}};
-	switch (ir->GetResultRank(score.song.hash.c_str(), out->result)) {
+void CUSTOMIR_MANAGER::DiscardRankResult() {
+	if (mResultIrFuture.valid()) {
+		mDiscardedResultIrFutures.push_back(std::move(mResultIrFuture));
+	}
+	cleanUpOldFutures(mDiscardedResultIrFutures);
+}
+static std::optional<CUSTOMIR_MANAGER::IRRankResult> GetResultRankAsync(std::shared_ptr<CustomIR> ir, std::string hash) {
+	std::optional<CUSTOMIR_MANAGER::IRRankResult> out{{openlr2::IRRankResult{}, ir->Name(), hash}};
+	switch (ir->GetResultRank(hash.c_str(), out->result)) {
 	case openlr2::GetStatus::Ok: return out;
 	case openlr2::GetStatus::Retry:
 		OverlayNotification("'%s' failed to get result rank - ignoring retry\n", ir->Name().c_str());
@@ -1012,6 +1016,19 @@ static std::optional<CUSTOMIR_MANAGER::IRRankResult> ResultIrAsync(std::shared_p
 	}
 	ErrorLogAdd("CustomIR BUG: invalid GetResultRank return value\n");
 	return std::nullopt;
+}
+static std::optional<CUSTOMIR_MANAGER::IRRankResult> ResultIrAsync(std::shared_ptr<CustomIR> ir, IRScoreV1 score) {
+	SendScoreWithBlockingRetry(*ir, score);
+	return GetResultRankAsync(std::move(ir), std::move(score.song.hash));
+}
+void CUSTOMIR_MANAGER::BeginGetRanking(std::string songHash)
+{
+	const auto irIt = std::ranges::find(mModules, mDisplayIr, &CustomIR::Name);
+	if (irIt == mModules.end()) {
+		return;
+	}
+	DiscardRankResult();
+	mResultIrFuture = std::async(std::launch::async, &GetResultRankAsync, *irIt, std::move(songHash));
 }
 void CUSTOMIR_MANAGER::BeginResultIr(game& game, sqlite3* sql, int player, std::string ghost) {
 	if (mModules.empty()) {
@@ -1034,10 +1051,7 @@ void CUSTOMIR_MANAGER::BeginResultIr(game& game, sqlite3* sql, int player, std::
 	if (irIt == mModules.end()) {
 		return;
 	}
-	if (mResultIrFuture.valid()) {
-		mDiscardedResultIrFutures.push_back(std::move(mResultIrFuture));
-	}
-	cleanUpOldFutures(mDiscardedResultIrFutures);
+	DiscardRankResult();
 	mResultIrFuture = std::async(std::launch::async, &ResultIrAsync, *irIt, scoreV1);
 }
 

@@ -8,6 +8,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -39,7 +40,11 @@ public:
 	// \retval nullopt - Fail
 	[[nodiscard]] std::future<std::optional<IRRankResult>>& GetResult() { return mResultIrFuture; };
 	// Get the result with \ref GetResult
+	void BeginGetRanking(std::string songHash);
+	// Get the result with \ref GetResult
 	void BeginResultIr(game& game, sqlite3* sql, int player, std::string ghost);
+	// Safely discards ranking result without having to await on it's future
+	void DiscardRankResult();
 	void Initialize(const std::filesystem::path& directory, std::string activeProvider);
 	// Call Login() on each CustomIR in parallel.
 	// You must wait until all std::future are resolved.
