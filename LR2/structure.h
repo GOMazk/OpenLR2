@@ -1200,25 +1200,29 @@ struct NoteStruct {
 	int stage{};
 };
 
+struct IrUpdateStateUseLr2Ir
+{
+};
 struct IrUpdateStateTimeToStartCounting
 {
-	bool haveRankings;
 };
 struct IrUpdateStateWaiting
 {
 	double start;
 	double waitTime;
-	bool haveRankings;
 };
 struct IrUpdateStateUpdating
 {
-	bool haveRankings;
 	bool inhertiedFromResult;
 };
-// HACK: haveRankings: don't show time to update countdown/loading throbber to keep the leaderboard interactable.
-// TODO: whether or not the leaderboard can be opened should be independent of IR fetching status.
-using IrUpdateState =
-	std::variant<std::monostate, IrUpdateStateTimeToStartCounting, IrUpdateStateWaiting, IrUpdateStateUpdating>;
+struct IrUpdateStateError
+{
+};
+struct IrUpdateStateReady
+{
+};
+using IrUpdateState = std::variant<IrUpdateStateUseLr2Ir, IrUpdateStateTimeToStartCounting, IrUpdateStateWaiting,
+								   IrUpdateStateUpdating, IrUpdateStateError, IrUpdateStateReady>;
 
 struct SONGSELECT {
 	int bmsListCount; /* //start of struct */

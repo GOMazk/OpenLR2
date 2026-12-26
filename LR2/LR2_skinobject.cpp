@@ -1369,31 +1369,35 @@ bool GetOptionFlag_dst(game *gs, int option) {
 			break;
 
 		case 600:
-			if (gs->net.IRstatus == 0) return ret;
+			if (std::holds_alternative<IrUpdateStateUseLr2Ir>(gs->sSelect.irUpdateState) && gs->net.IRstatus == 0) return ret;
 			break;
 		case 601:
-			if (gs->net.IRstatus == 1) return ret;
+			if (std::holds_alternative<IrUpdateStateUseLr2Ir>(gs->sSelect.irUpdateState) && gs->net.IRstatus == 1) return ret;
 			break;
 		case 602:
-			if (gs->net.IRstatus == 2) return ret;
+			if (std::holds_alternative<IrUpdateStateReady>(gs->sSelect.irUpdateState)) return ret;
+			if (std::holds_alternative<IrUpdateStateUseLr2Ir>(gs->sSelect.irUpdateState) && gs->net.IRstatus == 2) return ret;
 			break;
 		case 603:
-			if (gs->net.IRstatus == -1) return ret;
+			if (std::holds_alternative<IrUpdateStateUseLr2Ir>(gs->sSelect.irUpdateState) && gs->net.IRstatus == -1) return ret;
 			break;
 		case 604:
-			if (gs->net.IRstatus == -3) return ret;
+			if (std::holds_alternative<IrUpdateStateError>(gs->sSelect.irUpdateState)) return ret;
+			if (std::holds_alternative<IrUpdateStateUseLr2Ir>(gs->sSelect.irUpdateState) && gs->net.IRstatus == -3) return ret;
 			break;
 		case 605:
-			if (gs->net.IRstatus == -2) return ret;
+			if (std::holds_alternative<IrUpdateStateUseLr2Ir>(gs->sSelect.irUpdateState) && gs->net.IRstatus == -2) return ret;
 			break;
 		case 606:
-			if (gs->net.IRstatus == 3) return ret;
+			if (std::holds_alternative<IrUpdateStateWaiting>(gs->sSelect.irUpdateState)) return ret;
+			if (std::holds_alternative<IrUpdateStateUseLr2Ir>(gs->sSelect.irUpdateState) && gs->net.IRstatus == 3) return ret;
 			break;
 		case 607:
-			if (gs->net.IRstatus == 4) return ret;
+			if (std::holds_alternative<IrUpdateStateUpdating>(gs->sSelect.irUpdateState)) return ret;
+			if (std::holds_alternative<IrUpdateStateUseLr2Ir>(gs->sSelect.irUpdateState) && gs->net.IRstatus == 4) return ret;
 			break;
 		case 608:
-			if (gs->net.IRstatus == 5) return ret;
+			if (std::holds_alternative<IrUpdateStateUseLr2Ir>(gs->sSelect.irUpdateState) && gs->net.IRstatus == 5) return ret;
 			break;
 
 		case 610: //TOFIX : seems like meaningless...
@@ -2178,13 +2182,14 @@ uint SetObjectValue_Num(game *g, int op) {
 			break;
 
 		case 220:
-			if (g->net.IRstatus != 3) return  -1;
 			if (std::holds_alternative<IrUpdateStateWaiting>(g->sSelect.irUpdateState))
 			{
 				const auto& v = std::get<IrUpdateStateWaiting>(g->sSelect.irUpdateState);
 				static constexpr double start_from_ms = 1000.; // nicer for the user
 				return (start_from_ms + std::max(v.waitTime - (GetTimeWrap() - v.start), 0.)) / 1000.0;
 			}
+			if (!std::holds_alternative<IrUpdateStateUseLr2Ir>(g->sSelect.irUpdateState)) return -1;
+			if (g->net.IRstatus != 3) return  -1;
 			return (g->net.waitTime - GetTimeLapse(177, &g->timer1)) / 1000.0;
 
 		case 241: // Extension: beatoraja

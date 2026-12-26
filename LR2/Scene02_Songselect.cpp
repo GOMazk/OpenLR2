@@ -2080,19 +2080,24 @@ static void ResetShowRanking(game& g) {
 	g.net.rankingData.showRanking = 0;
 }
 
+static bool CanHaveLeaderboards(const SONGDATA& song)
+{
+	return song.keymode >= 5 && (song.courseStageCount < 1 || song.courseIR);
+}
+
 void SongSelectReloadIrRankings(game& g)
 {
 	auto& cur = g.sSelect.bmsList[g.sSelect.cur_song];
 	if(g.procSelecter == SCENE_SELECT)
 	{
-		if(cur.keymode >= 5 && (cur.courseStageCount < 1 || cur.courseIR))
+		if(CanHaveLeaderboards(cur))
 		{
 			g.net.WaitForRankingHandle();
 			ResetShowRanking(g);
 			if(g.sSelect.stack_query[g.sSelect.cur].findStrPos("__RIVAL__")
 			   == -1 /*not LR2IR rival, matches ThreadProc_RankingAutoUpdate*/)
 			{
-				auto startUpdate = [] [[nodiscard]] (IrUpdateState old, bool haveValidRankings) {
+				auto startUpdate = [] [[nodiscard]] (IrUpdateState old) {
 					// HACK(keep updating):
 					// 1) don't lose the 'updating' state, so that we don't see empty or stale leaderboard if we scroll
 					// to a different song and go back.
@@ -2101,8 +2106,8 @@ void SongSelectReloadIrRankings(game& g)
 					// We can fix this by being storing several updates at once in an associative container. That's a
 					// bigger change for another day.
 					return std::holds_alternative<IrUpdateStateUpdating>(old)
-							   ? IrUpdateState{IrUpdateStateUpdating{.haveRankings = haveValidRankings}}
-							   : IrUpdateState{IrUpdateStateTimeToStartCounting{.haveRankings = haveValidRankings}};
+							   ? IrUpdateState{IrUpdateStateUpdating{}}
+							   : IrUpdateState{IrUpdateStateTimeToStartCounting{}};
 				};
 				if(auto result = g.net.customIR.RestoreCachedRank(cur.hash); result)
 				{
@@ -2113,9 +2118,8 @@ void SongSelectReloadIrRankings(game& g)
 						std::chrono::duration_cast<std::chrono::seconds>(std::chrono::hours(24 * 7)).count();
 					g.sSelect.irUpdateState =
 						g.net.customIR.IsDisplayIrOnline() && GetNowUnixtime() - result->lastupdate > IR_CACHE_PERIOD
-							? startUpdate(g.sSelect.irUpdateState, true)
-							: std::monostate{};
-					g.net.IRstatus = 2;
+							? startUpdate(g.sSelect.irUpdateState)
+							: IrUpdateStateReady{};
 					SetObjectStrings_SongSelect(&g);
 					return;
 				}
@@ -2124,7 +2128,7 @@ void SongSelectReloadIrRankings(game& g)
 					g.net.rankingData.Init();
 					openlr2::fill_status_from_ranking(g.net.rankingData, false,
 													  g.sSelect.bmsList[g.sSelect.cur_song].mybest);
-					g.sSelect.irUpdateState = startUpdate(g.sSelect.irUpdateState, false);
+					g.sSelect.irUpdateState = startUpdate(g.sSelect.irUpdateState);
 					SetObjectStrings_SongSelect(&g);
 					return; // 2026-12-26 LR2IR fallback is now officially disabled
 				}
@@ -2246,8 +2250,11 @@ void SubProcI_Select(game *g, sqlite3 *sql) {
 		&& g->sSelect.flag_maniacPanel == 0
 		&& g->KeyInput.inputID[KEY_INPUT_F3] != 2) {
 
+		const bool leaderboardReady =
+			g->net.rankingData.rankingCount > 0 && CanHaveLeaderboards(g->sSelect.bmsList[g->sSelect.cur_song]);
+
 		if (GetTimeLapse(10, &g->timer1) == -1.0) {
-			if (g->net.rankingData.showRanking == 0 && g->net.IRstatus == 2) {
+			if (g->net.rankingData.showRanking == 0 && leaderboardReady) {
 				if ((g->KeyInput.p1_buttonInput[4] == 2 || g->KeyInput.p2_buttonInput[4] == 2) && GetTimeLapse(175, &g->timer1) == -1.0 && g->KeyInput.p1_buttonInput[11] == 0 && g->KeyInput.p1_buttonInput[10] == 0 && g->KeyInput.inputID[KEY_INPUT_UP] == 0 && g->KeyInput.inputID[KEY_INPUT_DOWN] == 0 && g->sSelect.panel != 1) {
 					SetTimeLapse(175, &g->timer1);
 					return;
@@ -2297,7 +2304,7 @@ void SubProcI_Select(game *g, sqlite3 *sql) {
 					return;
 				}
 			}
-			else if (g->net.rankingData.showRanking == 1 && g->net.IRstatus == 2) {
+			else if (g->net.rankingData.showRanking == 1 && leaderboardReady) {
 				if (g->KeyInput.p1_buttonInput[4] == 0 && g->KeyInput.p2_buttonInput[4] == 0 && GetTimeLapse(175, &g->timer1) == -1.0 && g->sSelect.panel != 1) {
 					SetTimeLapse(175, &g->timer1);
 					return;
@@ -2780,33 +2787,24 @@ int ProcI_Select(game *g, sqlite3 *sql) {
 	int l66c = g->sSelect.listSelectedBarFromScreenTop;
 
 	std::visit(overloaded{
-				   [](std::monostate /*v*/) {}, // nothing to do
-				   [&g](IrUpdateStateTimeToStartCounting v) {
+				   [](IrUpdateStateUseLr2Ir /*v*/) {}, // nothing to do
+				   [&g](IrUpdateStateTimeToStartCounting /*v*/) {
 					   SetTimeLapse(177, &g->timer1);
-					   // HACK: see header file.
-					   g->net.IRstatus = v.haveRankings ? 2 : 3;
-					   g->sSelect.irUpdateState = IrUpdateStateWaiting{
-						   .start = GetTimeWrap(),
-						   .waitTime = 5000,
-						   .haveRankings = v.haveRankings,
-					   };
+					   g->sSelect.irUpdateState = IrUpdateStateWaiting{.start = GetTimeWrap(), .waitTime = 5000};
 				   },
 				   [&g](IrUpdateStateWaiting v) {
 					   if(GetTimeWrap() - v.start < v.waitTime)
 						   return;
 					   g->net.customIR.BeginGetRanking(g->sSelect.bmsList[g->sSelect.cur_song].hash.body);
-					   g->sSelect.irUpdateState = IrUpdateStateUpdating{.haveRankings = v.haveRankings};
+					   g->sSelect.irUpdateState = IrUpdateStateUpdating{};
 				   },
-				   [&g](IrUpdateStateUpdating v) {
+				   [&g](IrUpdateStateUpdating /*v*/) {
 					   ResetTimeLapse(177, &g->timer1);
-					   // HACK: see header file.
-					   g->net.IRstatus = v.haveRankings ? 2 : 4;
 					   auto& resultFuture = g->net.customIR.GetResult();
 					   if(!resultFuture.valid())
 					   {
 						   ErrorLogAdd("BeginGetRanking failed\n");
-						   g->net.IRstatus = -3;
-						   g->sSelect.irUpdateState = std::monostate{};
+						   g->sSelect.irUpdateState = IrUpdateStateError{};
 						   return;
 					   }
 					   if(resultFuture.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready)
@@ -2815,8 +2813,7 @@ int ProcI_Select(game *g, sqlite3 *sql) {
 					   if(!result)
 					   {
 						   ErrorLogAdd("IR failed\n");
-						   g->net.IRstatus = -3;
-						   g->sSelect.irUpdateState = std::monostate{};
+						   g->sSelect.irUpdateState = IrUpdateStateError{};
 						   return;
 					   }
 
@@ -2824,7 +2821,7 @@ int ProcI_Select(game *g, sqlite3 *sql) {
 						  || result->songmd5 != g->sSelect.bmsList[g->sSelect.cur_song].hash.body)
 					   {
 						   ErrorLogAdd("Stale result, restarting IR ranking request\n");
-						   g->sSelect.irUpdateState = IrUpdateStateTimeToStartCounting{.haveRankings = v.haveRankings};
+						   g->sSelect.irUpdateState = IrUpdateStateTimeToStartCounting{};
 						   return;
 					   }
 
@@ -2832,9 +2829,10 @@ int ProcI_Select(game *g, sqlite3 *sql) {
 					   openlr2::fill_ranking_from_customir(result->result, g->net.rankingData);
 					   openlr2::fill_status_from_ranking(g->net.rankingData, false,
 														 g->sSelect.bmsList[g->sSelect.cur_song].mybest);
-					   g->net.IRstatus = 2;
-					   g->sSelect.irUpdateState = std::monostate{};
+					   g->sSelect.irUpdateState = IrUpdateStateReady{};
 				   },
+				   [](IrUpdateStateError /*v*/) {}, // nothing to do
+				   [](IrUpdateStateReady /*v*/) {}, // nothing to do
 			   },
 			   g->sSelect.irUpdateState);
 
