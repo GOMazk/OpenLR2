@@ -750,6 +750,14 @@ int ProcSinglenote(game *g, int lane, int keypress, int timing, int player) {
 		if (keypress == 1 && note.realTiming - (double)timing < (double)g->gameplay.player[player].judgetime[4]) {
 			ApplyJudgeMine(0, g, player, lane, note.mine);
 
+			auto increment_extended = [](EXTENDEDPLAYERSTATS& stats) {
+				stats.emn++;
+			};
+			increment_extended(extendedStats);
+			increment_extended(extendedColumnStats);
+			increment_extended(extendedStatsCourse);
+			increment_extended(extendedColumnStatsCourse);
+
 			if (g->gameplay.keysound[0].load)
 				PlaySound(&g->audio, &g->gameplay.keysound[0], g->audio.chnKey, -1);
 			else
@@ -759,6 +767,14 @@ int ProcSinglenote(game *g, int lane, int keypress, int timing, int player) {
 			return 0;
 		else if (keypress == 1 || keypress == 2) {
 			ApplyJudgeMine(0, g, player, lane, note.mine);
+
+			auto increment_extended = [](EXTENDEDPLAYERSTATS& stats) {
+				stats.lmn++;
+			};
+			increment_extended(extendedStats);
+			increment_extended(extendedColumnStats);
+			increment_extended(extendedStatsCourse);
+			increment_extended(extendedColumnStatsCourse);
 
 			if (g->gameplay.keysound[0].load)
 				PlaySound(&g->audio, &g->gameplay.keysound[0], g->audio.chnKey, -1);

@@ -1357,8 +1357,10 @@ struct EXTENDEDPLAYERSTATS {
 	unsigned int lgd = 0;
 	unsigned int ebd = 0;
 	unsigned int lbd = 0;
-	unsigned int epr = 0;
-	unsigned int lpr = 0;
+	unsigned int epr = 0;//mash
+	unsigned int lpr = 0;//miss
+	unsigned int emn = 0;//press mine
+	unsigned int lmn = 0;//hold mine
 	unsigned int cb = 0;
 	unsigned int fast = 0;
 	unsigned int slow = 0;
