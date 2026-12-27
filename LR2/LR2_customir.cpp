@@ -835,10 +835,8 @@ IRScoreInternal::IRScoreInternal(game& game, sqlite3* sql, int _player, std::str
 	const SONGDATA& curSong = game.sSelect.bmsList[game.sSelect.cur_song];
 	bool courseSong = (game.gameplay.courseType == 0 || game.gameplay.courseType == 2) && game.procSelecter != SCENE_COURSERESULT;
 	bool courseScore = game.procSelecter == SCENE_COURSERESULT;
-	if (courseSong) {
-		song.hash = curSong.courseHash[game.gameplay.courseStageNow].body;
-		SONGDATA songData;
-		GetSongData(song.hash.c_str(), &songData, sql, &game.sSelect);
+	auto imbueSongData = [this](const SONGDATA& songData) {
+		song.hash = songData.hash.body;
 		song.title = songData.title.body;
 		song.subtitle = songData.subtitle.body;
 		song.genre = songData.genre.body;
@@ -850,22 +848,16 @@ IRScoreInternal::IRScoreInternal(game& game, sqlite3* sql, int _player, std::str
 		song.random = songData.random;
 		song.judge = songData.judge;
 		songPlayLevel = songData.level;
+	};
+	if (courseSong) {
+		SONGDATA songData;
+		GetSongData(curSong.courseHash[game.gameplay.courseStageNow].body, &songData, sql, &game.sSelect);
+		imbueSongData(songData);
 	}
 	else {
-		song.hash = curSong.hash.body;
-		song.title = curSong.title.body;
-		song.subtitle = curSong.subtitle.body;
-		song.genre = curSong.genre.body;
-		song.artist = curSong.artist.body;
-		song.subartist = curSong.subartist.body;
-		song.maxBPM = curSong.maxBPM;
-		song.minBPM = curSong.minBPM;
-		song.longnote = curSong.longnote;
-		song.random = curSong.random;
-		song.judge = curSong.judge;
 		song.courseStageCount = curSong.courseStageCount;
 		song.courseType = curSong.courseType;
-		songPlayLevel = curSong.level;
+		imbueSongData(curSong);
 	}
 	gameplay& gameplay = game.gameplay;
 	const CONFIG_PLAY& cfg = gameplay.actualPlayConfigCopyForResultIr ? *gameplay.actualPlayConfigCopyForResultIr : game.config.play;
