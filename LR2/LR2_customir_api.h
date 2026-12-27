@@ -116,12 +116,12 @@ struct IRScoreV1 {
 	std::array<JUDGEMENTS, 20> judgements_column{};
 	unsigned int max_combo{};
 	std::array<double, 6> HP{};
-	int gaugeType{};
+	int gaugeType{}; // NOT \ref openlr2::Gauge
 	int moneyscore{};
 	int exscore{};
 	double rate{};
-	int clearType{};
-	int inputType{};
+	int clearType{}; // \ref openlr2::Lamp
+	int inputType{}; // NOT \ref openlr2::InputType
 	struct GRAPHDATA {
 		std::array<std::array<int, 1000>, 6> hp{};
 		std::array<int, 1000> combo{};
@@ -134,6 +134,62 @@ struct IRScoreV1 {
 	int songPlayLevel{};
 	int pbClear{}; // \ref openlr2::Lamp
 	size_t structSize{sizeof(IRScoreV1)};
+	// Intentionally skipped 'mybest' fields:
+	// IR.* -> these don't even belong to 'mybest'
+	// playcount -> use clearcount + failcount
+	// rank -> use (pgreat * 2 + great) * 9 / (notes_total * 2)
+	// complete -> why? (whether or not all notes were played)
+	// rate -> use (pgreat * 2 + great) / (notes_played * 2) * 100 (and you get better precision too)
+	// stat_exscore -> use pgreat * 2 + great
+	// stat_score -> why? (moneyscore)
+	int pbClearDb{}; // Double-battle \ref openlr2::Lamp
+	int pbClearEx{}; // Extra \ref openlr2::Lamp
+	int pbClearSd{}; // SP-to-DP and 9-to-7 \ref openlr2::Lamp
+	int pbClearCount{};
+	int pbFailCount{};
+	int pbMinBp{};
+	int pbRseed{};
+	int pbStatPgreat{};
+	int pbStatGreat{};
+	int pbStatGood{};
+	int pbStatBad{};
+	int pbStatPoor{};
+	int pbTotalNotes{};
+	int pbStatMaxcombo{};
+	int pbGauge{};	   // op_best extracted into \ref Gauge
+	int pbRandom1{};   // op_best extracted into \ref Random
+	int pbRandom2{-1}; // -1 if not DP, op_best extracted into \ref Random
+	int pbDpFlip{-1};  // -1 if not DP, 0 or 1 otherwise // op_best extracted
+	// Packed set of bits
+	//
+	// Clear options
+	//   Groove          0x00000001U
+	//   Survival        0x00000002U
+	//   Sudden Death    0x00000004U
+	//   Easy            0x00000008U
+	//   Perfect Attack  0x00000010U
+	//   Good Attack     0x00000020U
+	//
+	// Modifiers
+	//   Normal          0x00000100U
+	//   Mirror          0x00000200U
+	//   Random          0x00000400U
+	//   S-Random        0x00000800U
+	//   Scatter         0x00001000U
+	//   Converge        0x00002000U
+	//
+	// Effects
+	//   No Effect       0x00010000U
+	//   Hidden          0x00020000U
+	//   Sudden          0x00040000U
+	//   Hidden + Sudden 0x00080000U
+	//
+	// Modes
+	//   Auto Scratch    0x01000000U
+	//   Extra Mode      0x02000000U
+	//   Double Battle   0x04000000U
+	//   SP to DP        0x08000000U
+	uint32_t pbOptionHistory{};
 };
 
 enum class SendScoreStatus: int {
