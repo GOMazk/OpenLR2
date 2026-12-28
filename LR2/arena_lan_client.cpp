@@ -160,16 +160,13 @@ bool LanClient::Connect(
 	}
 	const bool hasRoom = roomId != nullptr && roomId[0] != '\0';
 	std::string url;
-	{
-		const std::string h(host);
-		const bool isUrl = h.rfind("ws://", 0) == 0 || h.rfind("wss://", 0) == 0;
-		if (isUrl) {
-			url = h;
-			if (url.find('?') != std::string::npos) url.erase(url.find('?'));
-			if (url.back() != '/') url.push_back('/');
-		} else {
-			url = "ws://" + h + ":" + std::to_string(port) + "/";
-		}
+	if (host.starts_with("ws://") || host.starts_with("wss://")) {
+		url = host.substr(0, host.find('?'));
+		if (url.back() != '/') url.push_back('/');
+	} else {
+		url = "ws://";
+		url += host;
+		url += ":" + std::to_string(port) + "/";
 	}
 	{
 		std::lock_guard lock(mu_);
@@ -181,7 +178,7 @@ bool LanClient::Connect(
 	if (hasRoom) {
 		url += "?room=" + UrlEncode(roomId);
 	}
-	if (url.rfind("wss://", 0) == 0) {
+	if (url.starts_with("wss://")) {
 		ix::SocketTLSOptions tls;
 		tls.caFile = "SYSTEM";
 		ws_.setTLSOptions(tls);
