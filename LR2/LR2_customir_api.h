@@ -13,6 +13,27 @@
 #define OLR2_IR_EXPORT
 #endif // _WIN32
 
+// #consumed
+// You will push instances of such structs into OpenLR2-provided vectors.
+// This implies that your and OpenLR2's memory allocators are compatible.
+
+// #no-instantiate
+// You may not instantiate instances of this struct.
+// We may add new fields over time.
+// Before accessing variables placed after the 'structSize' member, check that their offset + size lies within
+// 'structSize'.
+// Example:
+// ```cpp
+// static SendScoreStatus OLR2_IR_API SendScoreV1(const IRScoreV1& score)
+// {
+//   // replace songPlayLevel with whatever last member variable of the struct you are using
+//   if(score.structSize < offsetof(IRScoreV1, songPlayLevel) + sizeof(decltype(IRScoreV1::songPlayLevel)))
+//     return SendScoreStatus::Fail; // game version too old
+//   // ...
+// }
+// ```
+
+// #no-instantiate
 struct IRScoreV1 {
 	struct SONG {
 		std::string hash;
@@ -95,12 +116,12 @@ struct IRScoreV1 {
 	std::array<JUDGEMENTS, 20> judgements_column{};
 	unsigned int max_combo{};
 	std::array<double, 6> HP{};
-	int gaugeType{};
+	int gaugeType{}; // NOT \ref openlr2::Gauge
 	int moneyscore{};
 	int exscore{};
 	double rate{};
-	int clearType{};
-	int inputType{};
+	int clearType{}; // \ref openlr2::Lamp
+	int inputType{}; // NOT \ref openlr2::InputType
 	struct GRAPHDATA {
 		std::array<std::array<int, 1000>, 6> hp{};
 		std::array<int, 1000> combo{};
@@ -111,10 +132,68 @@ struct IRScoreV1 {
 	std::string ghostData;
 	// Chart level at play time (SONGDATA::level). 0 if unknown or not applicable.
 	int songPlayLevel{};
-	uint64_t reserved1{};
-	uint64_t reserved2{};
-	uint64_t reserved3{};
-	uint64_t reserved4{};
+	int pbClear{}; // \ref openlr2::Lamp
+	size_t structSize{sizeof(IRScoreV1)};
+	// Intentionally skipped 'mybest' fields:
+	// IR.* -> these don't even belong to 'mybest'
+	// playcount -> use clearcount + failcount
+	// rank -> use (pgreat * 2 + great) * 9 / (notes_total * 2)
+	// complete -> why? (whether or not all notes were played)
+	// rate -> use (pgreat * 2 + great) / (notes_played * 2) * 100 (and you get better precision too)
+	// stat_exscore -> use pgreat * 2 + great
+	// stat_score -> why? (moneyscore)
+	int pbClearDb{}; // Double-battle \ref openlr2::Lamp
+	int pbClearEx{}; // Extra \ref openlr2::Lamp
+	int pbClearSd{}; // SP-to-DP and 9-to-7 \ref openlr2::Lamp
+	int pbClearCount{};
+	int pbFailCount{};
+	int pbMinBp{};
+	int pbRseed{};
+	int pbStatPgreat{};
+	int pbStatGreat{};
+	int pbStatGood{};
+	int pbStatBad{};
+	int pbStatPoor{};
+	int pbTotalNotes{};
+	int pbStatMaxcombo{};
+	int pbGauge{};	   // op_best extracted into \ref Gauge
+	int pbRandom1{};   // op_best extracted into \ref Random
+	int pbRandom2{-1}; // -1 if not DP, op_best extracted into \ref Random
+	int pbDpFlip{-1};  // -1 if not DP, 0 or 1 otherwise // op_best extracted
+	// Packed set of bits
+	//
+	// Clear options
+	//   Groove          0x00000001U
+	//   Survival        0x00000002U
+	//   Sudden Death    0x00000004U
+	//   Easy            0x00000008U
+	//   Perfect Attack  0x00000010U
+	//   Good Attack     0x00000020U
+	//
+	// Modifiers
+	//   Normal          0x00000100U
+	//   Mirror          0x00000200U
+	//   Random          0x00000400U
+	//   S-Random        0x00000800U
+	//   Scatter         0x00001000U
+	//   Converge        0x00002000U
+	//
+	// Effects
+	//   No Effect       0x00010000U
+	//   Hidden          0x00020000U
+	//   Sudden          0x00040000U
+	//   Hidden + Sudden 0x00080000U
+	//
+	// Modes
+	//   Auto Scratch    0x01000000U
+	//   Extra Mode      0x02000000U
+	//   Double Battle   0x04000000U
+	//   SP to DP        0x08000000U
+	uint32_t pbOptionHistory{};
+	bool isNosend{}; // Explicitly an offline score
+	bool _reserved1{};
+	bool _reserved2{};
+	bool _reserved3{};
 };
 
 enum class SendScoreStatus: int {
@@ -167,6 +246,7 @@ enum class Random : int {
 	Converge, // AKA All-Scratch
 };
 
+// #no-instantiate
 struct IRGhostResult {
 	std::string displayName;
 	std::string ghostData; // \ref IRScoreV1::ghostData
@@ -184,8 +264,10 @@ struct IRGhostResult {
 	bool reserved2{};
 	bool reserved3{};
 	int averageExscore{}; // Only used if \ref GhostMode == \ref GhostMode::Average.
+	size_t structSize{sizeof(IRGhostResult)};
 };
 
+// #consumed
 struct IRRankPlayer {
 	std::string name; // Display name of the user
 	std::string comment; // User-defined comment of the score
@@ -221,6 +303,7 @@ struct IRRankPlayer {
 	uint64_t reserved7{};
 };
 
+// #no-instantiate
 struct IRRankResult {
 	// The leaderboard. Top X players, usually 999.
 	// Must be sorted by exscore in descending order.
@@ -234,6 +317,7 @@ struct IRRankResult {
 	int reserved{};
 	int totalPlayer{};
 	int totalPlaycount{};
+	size_t structSize{sizeof(IRRankResult)};
 };
 
 enum class GetStatus: int {
@@ -242,11 +326,20 @@ enum class GetStatus: int {
 	Fail,
 };
 
+// #consumed
 struct IRRivalInfo {
 	int id{};
 	std::string name;
 };
 
+// #no-instantiate
+struct IRRivalListResult {
+	std::vector<IRRivalInfo> rivals;
+	uint64_t fetched_at{};
+	size_t structSize{sizeof(IRRivalListResult)};
+};
+
+// #consumed
 // One rival score row. Field names match legacy LR2IR XML / Stellaverse JSON.
 struct IRRivalScore {
 	std::string hash;
@@ -263,13 +356,9 @@ struct IRRivalScore {
 	uint64_t lastupdate{};
 };
 
-struct IRRivalListResult {
-	std::vector<IRRivalInfo> rivals;
-	uint64_t fetched_at{};
-};
-
 } // namespace openlr2
 
+// #no-instantiate
 struct MethodTable {
 	// Mandatory method. Module name must be unique among loaded modules.
 	const char*(OLR2_IR_API* GetName)() = nullptr;
@@ -299,9 +388,6 @@ struct MethodTable {
 	// This is called synchronously when F5 or the IR button is pressed in song-select.
 	// \retval "" - error or inapplicable.
 	std::string(OLR2_IR_API* GetWebRankingUrl)(char const* songHash) = nullptr;
-	// XXX: just some food for thought: should we introduce a `size_t MethodTableSize` here?
-	// '_trailing_field_to_increase_struct_size' is not cool, it's never too late to make things better.
-	//
 	// Called synchronously during startup rival sync (same window as legacy LR2IR_GetRivalInfo).
 	// nullptr = module does not support CustomIR rivals.
 	openlr2::GetStatus(OLR2_IR_API* GetRivals)(openlr2::IRRivalListResult& out) = nullptr;
@@ -310,8 +396,5 @@ struct MethodTable {
 	// The module may use it only to skip HTTP / read its private cache.
 	// On Ok: out is a complete snapshot of that rival's scores. OpenLR2 writes .db and .lr2folder.
 	openlr2::GetStatus(OLR2_IR_API* SyncRivalScores)(int rivalId, uint64_t lastUpdateHint, std::vector<openlr2::IRRivalScore>& out) = nullptr;
-	// Forward compatibility.
-	// This field will always be moved to the end of the struct when new fields are added.
-	// Thanks to this CustomIR module designed for newer game version won't write out-of-bounds memory when assigning fields of older MethodTable.
-	void* _trailing_field_to_increase_struct_size[6]{};
+	size_t structSize{sizeof(MethodTable)};
 };

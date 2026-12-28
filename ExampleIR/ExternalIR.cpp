@@ -31,6 +31,8 @@ static bool OLR2_IR_API Login() {
 static SendScoreStatus OLR2_IR_API SendScore(const IRScoreV1& score) {
     std::println(std::cout, "SendScore({{.song.hash={}}})", score.song.hash);
     constexpr const char* lamps[6] = { "NO PLAY", "FAIL", "EASY", "NORMAL", "HARD", "FULL COMBO" };
+    if (score.state.isNosave) return SendScoreStatus::Fail;
+    if (score.isNosend) return SendScoreStatus::Fail;
     if (score.settings.assist[score.state.player]) return SendScoreStatus::Fail;
     std::string filename = std::format("score{}.txt", State::scoresSaved);
     State::scoresSaved++;
@@ -156,7 +158,7 @@ extern "C" OLR2_IR_EXPORT void OLR2_IR_API GetMethodTable(MethodTable& table) {
 #ifdef _WIN32
 BOOL APIENTRY DllMain( HMODULE hModule,
                        DWORD  ul_reason_for_call,
-                       LPVOID lpReserved
+                       LPVOID /*lpReserved*/
                      )
 {
     wchar_t modulePath[MAX_PATH]{};

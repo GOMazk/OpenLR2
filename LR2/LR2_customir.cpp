@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstring>
 #include <expected>
 #include <filesystem>
@@ -725,6 +726,27 @@ struct IRScoreInternal {
 		std::array<int, 1000> exscore{};
 		std::array<int, 1000> rate{};
 	} graphs{};
+	int pbClear{};
+	int pbClearDb{};
+	int pbClearEx{};
+	int pbClearSd{};
+	int pbClearCount{};
+	int pbFailCount{};
+	int pbMinBp{};
+	int pbRseed{};
+	int pbStatGreat{};
+	int pbStatPgreat{};
+	int pbStatGood{};
+	int pbStatBad{};
+	int pbStatPoor{};
+	int pbStatMaxcombo{};
+	int pbTotalNotes{};
+	int pbGauge{};
+	int pbRandom1{};
+	int pbRandom2{-1};
+	int pbDpFlip{-1};
+	unsigned int pbOptionHistory{};
+	bool isNosend{};
 
 	IRScoreInternal(game& game, sqlite3* sql, int player, std::string ghost);
 	void MakeScoreV1(IRScoreV1& scoreOut) const;
@@ -744,6 +766,29 @@ void IRScoreInternal::MakeScoreV1(IRScoreV1& scoreOut) const {
 	scoreOut.song.judge = song.judge;
 	scoreOut.song.courseStageCount = song.courseStageCount;
 	scoreOut.song.courseType = song.courseType;
+
+	scoreOut.pbClear = pbClear;
+	scoreOut.pbClearDb = pbClearDb;
+	scoreOut.pbClearEx = pbClearEx;
+	scoreOut.pbClearSd = pbClearSd;
+	scoreOut.pbClearCount = pbClearCount;
+	scoreOut.pbFailCount = pbFailCount;
+	scoreOut.pbMinBp = pbMinBp;
+	scoreOut.pbRseed = pbRseed;
+	scoreOut.pbStatPgreat = pbStatPgreat;
+	scoreOut.pbStatGreat = pbStatGreat;
+	scoreOut.pbStatGood = pbStatGood;
+	scoreOut.pbStatBad = pbStatBad;
+	scoreOut.pbStatPoor = pbStatPoor;
+	scoreOut.pbTotalNotes = pbTotalNotes;
+	scoreOut.pbStatMaxcombo = pbStatMaxcombo;
+	scoreOut.pbGauge = pbGauge;
+	scoreOut.pbRandom1 = pbRandom1;
+	scoreOut.pbRandom2 = pbRandom2;
+	scoreOut.pbDpFlip = pbDpFlip;
+	scoreOut.pbOptionHistory = pbOptionHistory;
+
+	scoreOut.isNosend = isNosend;
 
 	scoreOut.settings.gaugeOption = settings.gaugeType;
 	for (int p : { PLAYER_1, PLAYER_2})
@@ -830,14 +875,41 @@ void IRScoreInternal::MakeScoreV1(IRScoreV1& scoreOut) const {
 	scoreOut.songPlayLevel = songPlayLevel;
 }
 
-IRScoreInternal::IRScoreInternal(game& game, sqlite3* sql, int _player, std::string ghost) {
+static std::optional<openlr2::Gauge> convertOpBestGauge(int d)
+{
+	switch(d)
+	{
+	case OPTION_GAUGE_GROOVE: return openlr2::Gauge::Groove;
+	case OPTION_GAUGE_HARD: return openlr2::Gauge::Survival;
+	case OPTION_GAUGE_DEATH: return openlr2::Gauge::Death;
+	case OPTION_GAUGE_EASY: return openlr2::Gauge::Easy;
+	case OPTION_GAUGE_PATTACK: return openlr2::Gauge::PAttack;
+	case OPTION_GAUGE_GATTACK: return openlr2::Gauge::GAttack;
+	default: return std::nullopt;
+	}
+}
+
+static std::optional<openlr2::Random> convertOpBestRandom(int d)
+{
+	switch(d)
+	{
+	case OPTION_RANDOM_OFF: return openlr2::Random::No;
+	case OPTION_RANDOM_MIRROR: return openlr2::Random::Mirror;
+	case OPTION_RANDOM_RANDOM: return openlr2::Random::Random;
+	case OPTION_RANDOM_SRANDOM: return openlr2::Random::SRandom;
+	case OPTION_RANDOM_SCATTER: return openlr2::Random::Scatter;
+	case OPTION_RANDOM_CONVERGE: return openlr2::Random::Converge;
+	default: return std::nullopt;
+	}
+}
+
+IRScoreInternal::IRScoreInternal(game& game, sqlite3* sql, int _player, std::string ghost)
+{
 	const SONGDATA& curSong = game.sSelect.bmsList[game.sSelect.cur_song];
 	bool courseSong = (game.gameplay.courseType == 0 || game.gameplay.courseType == 2) && game.procSelecter != SCENE_COURSERESULT;
 	bool courseScore = game.procSelecter == SCENE_COURSERESULT;
-	if (courseSong) {
-		song.hash = curSong.courseHash[game.gameplay.courseStageNow].body;
-		SONGDATA songData;
-		GetSongData(song.hash.c_str(), &songData, sql, &game.sSelect);
+	auto imbueSongData = [this, courseScore](const SONGDATA& songData) {
+		song.hash = songData.hash.body;
 		song.title = songData.title.body;
 		song.subtitle = songData.subtitle.body;
 		song.genre = songData.genre.body;
@@ -849,22 +921,58 @@ IRScoreInternal::IRScoreInternal(game& game, sqlite3* sql, int _player, std::str
 		song.random = songData.random;
 		song.judge = songData.judge;
 		songPlayLevel = songData.level;
+
+		pbClear = songData.mybest.clear;
+		pbClearDb = songData.mybest.clear_db;
+		pbClearEx = songData.mybest.clear_ex;
+		pbClearSd = songData.mybest.clear_sd;
+		pbClearCount = songData.mybest.clearcount;
+		pbFailCount = songData.mybest.failcount;
+		pbMinBp = songData.mybest.minbp;
+		pbRseed = songData.mybest.rseed;
+		pbStatBad = songData.mybest.stat_bad;
+		pbStatGood = songData.mybest.stat_good;
+		pbStatGreat = songData.mybest.stat_great;
+		pbStatMaxcombo = songData.mybest.stat_maxcombo;
+		pbStatPgreat = songData.mybest.stat_pgreat;
+		pbStatPoor = songData.mybest.stat_poor;
+		pbTotalNotes = songData.mybest.total_notes;
+		pbGauge = static_cast<int>(convertOpBestGauge(songData.mybest.op_best % 10)
+									   .or_else([&]() -> std::optional<openlr2::Gauge> {
+										   ErrorLogFmtAdd("BUG: bad gauge in op_best %d", songData.mybest.op_best);
+										   return std::nullopt;
+									   })
+									   .value_or(openlr2::Gauge::Unknown));
+		pbRandom1 = static_cast<int>(convertOpBestRandom((songData.mybest.op_best / 10) % 10)
+										 .or_else([&]() -> std::optional<openlr2::Random> {
+											 ErrorLogFmtAdd("BUG: bad random 1 in op_best %d", songData.mybest.op_best);
+											 return std::nullopt;
+										 })
+										 .value_or(openlr2::Random::No));
+		if(songData.keymode >= 10)
+		{
+			pbRandom2 =
+				static_cast<int>(convertOpBestRandom((songData.mybest.op_best / 100) % 10)
+									 .or_else([&]() -> std::optional<openlr2::Random> {
+										 ErrorLogFmtAdd("BUG: bad random 2 in op_best %d", songData.mybest.op_best);
+										 return std::nullopt;
+									 })
+									 .value_or(openlr2::Random::No));
+			pbDpFlip = (songData.mybest.op_best / 1000) % 10;
+		}
+		pbOptionHistory = songData.mybest.op_history;
+
+		isNosend |= courseScore && songData.courseIR == 0;
+	};
+	if (courseSong) {
+		SONGDATA songData;
+		GetSongData(curSong.courseHash[game.gameplay.courseStageNow].body, &songData, sql, &game.sSelect);
+		imbueSongData(songData);
 	}
 	else {
-		song.hash = curSong.hash.body;
-		song.title = curSong.title.body;
-		song.subtitle = curSong.subtitle.body;
-		song.genre = curSong.genre.body;
-		song.artist = curSong.artist.body;
-		song.subartist = curSong.subartist.body;
-		song.maxBPM = curSong.maxBPM;
-		song.minBPM = curSong.minBPM;
-		song.longnote = curSong.longnote;
-		song.random = curSong.random;
-		song.judge = curSong.judge;
 		song.courseStageCount = curSong.courseStageCount;
 		song.courseType = curSong.courseType;
-		songPlayLevel = curSong.level;
+		imbueSongData(curSong);
 	}
 	gameplay& gameplay = game.gameplay;
 	const CONFIG_PLAY& cfg = gameplay.actualPlayConfigCopyForResultIr ? *gameplay.actualPlayConfigCopyForResultIr : game.config.play;
