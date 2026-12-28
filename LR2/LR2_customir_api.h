@@ -190,6 +190,10 @@ struct IRScoreV1 {
 	//   Double Battle   0x04000000U
 	//   SP to DP        0x08000000U
 	uint32_t pbOptionHistory{};
+	bool isNosend{}; // Explicitly an offline score
+	bool _reserved1{};
+	bool _reserved2{};
+	bool _reserved3{};
 };
 
 enum class SendScoreStatus: int {

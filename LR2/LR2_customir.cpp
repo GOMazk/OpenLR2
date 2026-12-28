@@ -746,6 +746,7 @@ struct IRScoreInternal {
 	int pbRandom2{-1};
 	int pbDpFlip{-1};
 	unsigned int pbOptionHistory{};
+	bool isNosend{};
 
 	IRScoreInternal(game& game, sqlite3* sql, int player, std::string ghost);
 	void MakeScoreV1(IRScoreV1& scoreOut) const;
@@ -786,6 +787,8 @@ void IRScoreInternal::MakeScoreV1(IRScoreV1& scoreOut) const {
 	scoreOut.pbRandom2 = pbRandom2;
 	scoreOut.pbDpFlip = pbDpFlip;
 	scoreOut.pbOptionHistory = pbOptionHistory;
+
+	scoreOut.isNosend = isNosend;
 
 	scoreOut.settings.gaugeOption = settings.gaugeType;
 	for (int p : { PLAYER_1, PLAYER_2})
@@ -905,7 +908,7 @@ IRScoreInternal::IRScoreInternal(game& game, sqlite3* sql, int _player, std::str
 	const SONGDATA& curSong = game.sSelect.bmsList[game.sSelect.cur_song];
 	bool courseSong = (game.gameplay.courseType == 0 || game.gameplay.courseType == 2) && game.procSelecter != SCENE_COURSERESULT;
 	bool courseScore = game.procSelecter == SCENE_COURSERESULT;
-	auto imbueSongData = [this](const SONGDATA& songData) {
+	auto imbueSongData = [this, courseScore](const SONGDATA& songData) {
 		song.hash = songData.hash.body;
 		song.title = songData.title.body;
 		song.subtitle = songData.subtitle.body;
@@ -958,6 +961,8 @@ IRScoreInternal::IRScoreInternal(game& game, sqlite3* sql, int _player, std::str
 			pbDpFlip = (songData.mybest.op_best / 1000) % 10;
 		}
 		pbOptionHistory = songData.mybest.op_history;
+
+		isNosend |= courseScore && songData.courseIR == 0;
 	};
 	if (courseSong) {
 		SONGDATA songData;
