@@ -1663,7 +1663,7 @@ struct NETWORK {
 
 	int LR2IR_GetTargetInfo(int mode, CSTR songmd5, CSTR * oStr1, CSTR * oStr2, int * oDigit1, int * oDigit2, int * oDigit3, int * oDigit4, int * oUnk, int * oExscore);
 	bool GetTargetInfo(int mode, CSTR songmd5, CSTR * oStr1, CSTR * oStr2, int * oDigit1, int * oDigit2, int * oDigit3, int * oDigit4, int * oUnk, int * oExscore);
-	explicit NETWORK(openlr2::Notifications& notifications);
+	NETWORK();
 	int WS_clean();
 	int LR2IR_Login(int isDirectPlay);
 	int MakeIRsendScoreThread(std::string ghostString);
@@ -1684,7 +1684,7 @@ struct game {
 	struct RECORDING rec;
 	struct TextStruct txtStruct;
 	struct AUDIO audio;
-	struct NETWORK net{notifications};
+	struct NETWORK net;
 	std::vector<std::future<std::pair<std::pair<std::string, std::string>, int>>> hThreadBanner;
 	int po4procSelecter;
 	int po4nextProc;

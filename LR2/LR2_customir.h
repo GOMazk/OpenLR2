@@ -16,12 +16,11 @@ struct STATUS;
 struct game;
 struct sqlite3;
 
-namespace openlr2 { class Notifications; }
 class CustomIR;
 
 class CUSTOMIR_MANAGER {
 public:
-	explicit CUSTOMIR_MANAGER(openlr2::Notifications& notifications) : notifications(notifications) {}
+	CUSTOMIR_MANAGER() = default;
 	CUSTOMIR_MANAGER(const CUSTOMIR_MANAGER&) = delete;
 	CUSTOMIR_MANAGER& operator=(const CUSTOMIR_MANAGER&) = delete;
 	CUSTOMIR_MANAGER(CUSTOMIR_MANAGER&&) = delete;
@@ -90,7 +89,6 @@ public:
 	[[nodiscard]] std::span<const std::pair<int, std::filesystem::path>> RivalEntries() const;
 
 private:
-	openlr2::Notifications& notifications;
 	std::vector<std::pair<int, std::filesystem::path>> mRivalPaths;
 	bool mDisplayRivalActive{};
 	std::vector<std::shared_ptr<CustomIR>> mModules;
