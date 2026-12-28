@@ -125,12 +125,11 @@ void LanClient::OnMessage(const ix::WebSocketMessagePtr& msg) {
 	}
 }
 
-std::string LanClient::UrlEncode(const char* s) {
+std::string LanClient::UrlEncode(std::string_view s) {
 	static const char* kHex = "0123456789ABCDEF";
 	std::string out;
-	if (s == nullptr) return out;
-	for (const char* p = s; *p != '\0'; ++p) {
-		const unsigned char c = static_cast<unsigned char>(*p);
+	for (const char byte : s) {
+		const unsigned char c = static_cast<unsigned char>(byte);
 		if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
 			|| c == '-' || c == '_' || c == '.' || c == '~') {
 			out.push_back(static_cast<char>(c));
@@ -147,7 +146,7 @@ bool LanClient::Connect(
 	std::string_view host,
 	unsigned short port,
 	std::string_view username,
-	const char* roomId
+	std::string_view roomId
 ) {
 	Disconnect();
 	if (host.empty() || username.empty()) {
@@ -158,7 +157,6 @@ bool LanClient::Connect(
 		ix::initNetSystem();
 		netInited_ = true;
 	}
-	const bool hasRoom = roomId != nullptr && roomId[0] != '\0';
 	std::string url;
 	if (host.starts_with("ws://") || host.starts_with("wss://")) {
 		url = host.substr(0, host.find('?'));
@@ -171,11 +169,11 @@ bool LanClient::Connect(
 	{
 		std::lock_guard lock(mu_);
 		hostUrl_ = url;
-		room_ = hasRoom ? roomId : "";
+		room_ = roomId;
 		username_ = username;
 		DestroyLocked();
 	}
-	if (hasRoom) {
+	if (!roomId.empty()) {
 		url += "?room=" + UrlEncode(roomId);
 	}
 	if (url.starts_with("wss://")) {

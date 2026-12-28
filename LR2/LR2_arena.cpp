@@ -280,7 +280,7 @@ bool Connect(Session& session, std::string_view host, int port) {
 		return false;
 	}
 	// MVP: always default lobby (no room code).
-	if (!session.client->Connect(host, static_cast<unsigned short>(port > 0 && port <= 65535 ? port : 2222), username, nullptr)) {
+	if (!session.client->Connect(host, static_cast<unsigned short>(port > 0 && port <= 65535 ? port : 2222), username)) {
 		Notify(session, "Arena connect failed");
 		return false;
 	}

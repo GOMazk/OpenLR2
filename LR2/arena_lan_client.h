@@ -30,13 +30,13 @@ public:
 
 	/**
 	 * Connect to ws://host:port/ (+ ?room=... when non-empty).
-	 * port 0 => 2222. roomId nullable.
+	 * Port 0 defaults to 2222. An empty roomId selects the default lobby.
 	 */
 	bool Connect(
 		std::string_view host,
 		unsigned short port,
 		std::string_view username,
-		const char* roomId
+		std::string_view roomId = {}
 	);
 	void Disconnect();
 	[[nodiscard]] bool IsConnected();
@@ -66,7 +66,7 @@ private:
 	void DestroyLocked();
 	void ParsePacket(std::vector<char> data);
 	void OnMessage(const ix::WebSocketMessagePtr& msg);
-	static std::string UrlEncode(const char* s);
+	static std::string UrlEncode(std::string_view s);
 
 	ix::WebSocket ws_;
 	mutable std::mutex mu_;
