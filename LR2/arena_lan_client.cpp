@@ -29,19 +29,19 @@ void LanClient::DestroyLocked() {
 
 void LanClient::ParsePacket(std::vector<char> data) {
 	if (data.empty()) return;
-	const auto id = static_cast<ServerToClient>(static_cast<unsigned char>(data.front()));
+	const auto id = static_cast<unsigned char>(data.front());
 	data.erase(data.begin());
 
 	std::lock_guard lock(mu_);
 	switch (id) {
-	case ServerToClient::STC_PLAYERS_SCORE: {
+	case static_cast<unsigned char>(ServerToClient::STC_PLAYERS_SCORE): {
 		auto msg = Unpack<ScoreMessage>(data);
 		auto it = peers_.find(msg.player);
 		if (it != peers_.end()) it->second.score = msg.score;
 		break;
 	}
-	case ServerToClient::STC_PLAYERS_READY_UPDATE:
-	case ServerToClient::STC_USERLIST: {
+	case static_cast<unsigned char>(ServerToClient::STC_PLAYERS_READY_UPDATE):
+	case static_cast<unsigned char>(ServerToClient::STC_USERLIST): {
 		auto pl = Unpack<PeerList>(data);
 		for (const auto& [addr, previous] : peers_) {
 			const auto it = pl.list.find(addr);
@@ -56,7 +56,7 @@ void LanClient::ParsePacket(std::vector<char> data) {
 		addresses_.Remember(hostAddr_);
 		break;
 	}
-	case ServerToClient::STC_SELECTED_CHART_RANDOM: {
+	case static_cast<unsigned char>(ServerToClient::STC_SELECTED_CHART_RANDOM): {
 		auto sel = Unpack<SelectedBmsMessage>(data);
 		if (sel.hash != chartHash_ || sel.randomSeed != randomSeed_) {
 			roundState_ = ReadyState::Interrupted;
@@ -73,15 +73,15 @@ void LanClient::ParsePacket(std::vector<char> data) {
 		itemMode_ = sel.itemModeEnabled;
 		break;
 	}
-	case ServerToClient::STC_CLIENT_REMOTE_ID: {
+	case static_cast<unsigned char>(ServerToClient::STC_CLIENT_REMOTE_ID): {
 		remoteId_ = Unpack<Address>(data);
 		addresses_.Remember(remoteId_);
 		break;
 	}
-	case ServerToClient::STC_MISSING_CHART:
+	case static_cast<unsigned char>(ServerToClient::STC_MISSING_CHART):
 		roundState_ = ReadyState::MissingChart;
 		break;
-	case ServerToClient::STC_MESSAGE: {
+	case static_cast<unsigned char>(ServerToClient::STC_MESSAGE): {
 		auto msg = Unpack<Message>(data);
 		if (msg.systemMessage) {
 			// Some ArenaEx hosts report this only as a system message.
