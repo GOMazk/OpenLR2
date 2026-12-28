@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <mutex>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -64,7 +65,7 @@ public:
 
 private:
 	void DestroyLocked();
-	void ParsePacket(std::vector<char> data);
+	void ParsePacket(std::span<const char> data);
 	void OnMessage(const ix::WebSocketMessagePtr& msg);
 	static std::string UrlEncode(std::string_view s);
 

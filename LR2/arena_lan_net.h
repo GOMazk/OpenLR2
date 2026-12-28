@@ -5,6 +5,7 @@
 #include <msgpack.hpp>
 
 #include <mutex>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -129,7 +130,7 @@ struct Message {
 };
 
 template <typename T>
-inline T Unpack(const std::vector<char>& data) {
+inline T Unpack(std::span<const char> data) {
 	auto oh = msgpack::unpack(data.data(), data.size());
 	T res{};
 	oh.get().convert(res);

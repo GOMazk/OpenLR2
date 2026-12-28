@@ -27,10 +27,10 @@ void LanClient::DestroyLocked() {
 	addresses_.Clear();
 }
 
-void LanClient::ParsePacket(std::vector<char> data) {
+void LanClient::ParsePacket(std::span<const char> data) {
 	if (data.empty()) return;
 	const auto id = static_cast<unsigned char>(data.front());
-	data.erase(data.begin());
+	data = data.subspan(1);
 
 	std::lock_guard lock(mu_);
 	switch (id) {
@@ -98,7 +98,7 @@ void LanClient::ParsePacket(std::vector<char> data) {
 
 void LanClient::OnMessage(const ix::WebSocketMessagePtr& msg) {
 	if (msg->type == ix::WebSocketMessageType::Message) {
-		ParsePacket(std::vector<char>(msg->str.begin(), msg->str.end()));
+		ParsePacket(msg->str);
 	} else if (msg->type == ix::WebSocketMessageType::Open) {
 		connected_.store(true);
 		Send(ClientToServer::CTS_USERNAME, username_);
