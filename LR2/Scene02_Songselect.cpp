@@ -1311,10 +1311,14 @@ int CmdSearch(game *g, CSTR *cmd, sqlite3 *sql) {
 		return 1;
 	}
 	else if (cmd->isSame("/deletescore")) {
-		DeleteScoreFromDB(g->sSelect.bmsList[g->sSelect.cur_song].hash, sql);
-		g->sSelect.bmsList[g->sSelect.cur_song].mybest = {};
-		g->sSelect.bmsList[g->sSelect.cur_song].mybest.minbp = -1;
-		*cmd = "deleted";
+		if (DeleteScoreFromDB(g->sSelect.bmsList[g->sSelect.cur_song].hash, sql) == 1) {
+			g->sSelect.bmsList[g->sSelect.cur_song].mybest = {};
+			g->sSelect.bmsList[g->sSelect.cur_song].mybest.minbp = -1;
+			*cmd = "deleted";
+		}
+		else {
+			*cmd = "failed to delete";
+		}
 		return 1;
 	}
 	else if (cmd->isSame("/irupdateall")) { 

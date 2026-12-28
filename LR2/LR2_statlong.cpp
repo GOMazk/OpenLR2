@@ -249,13 +249,12 @@ int UpdateScoreDB(CSTR hash, STATUS *stat, sqlite3 *sql, CSTR *passMD5) {
 
 
 int DeleteScoreFromDB(CSTR hash, sqlite3 *sql){
-	
 	char str[256];
 
-	if (hash.length() == 32) {
-		sqlite3_snprintf(0x100, str, "DELETE FROM score WHERE hash=\'%q\'", hash.body);
-		SQL_Run(str, (sqlite3 *)sql);
-		return 1;
-	}
-	else return 0;
+	if(hash.length() % 32 != 0 || hash.length() > 32 * 6)
+		return 0;
+
+	sqlite3_snprintf(sizeof(str), str, "DELETE FROM score WHERE hash=\'%q\'", hash.body);
+	SQL_Run(str, sql);
+	return 1;
 }
