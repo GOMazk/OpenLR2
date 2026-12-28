@@ -1508,7 +1508,7 @@ struct gameplay {
 	char isGhostDisabled;
 	int targetType;
 	char soundonly;
-	double freqSpeedMultiplier;
+	double freqSpeedMultiplier = 1.0;
 	char fxChangeInRecording;
 	int procGameCallCount;
 	bool isSpeedChanged; 

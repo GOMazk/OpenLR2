@@ -2064,10 +2064,20 @@ int SPtoDP(LaneStruct *lane, int baseNoteID, CHARTCONVERTER *cc) {
 	return 1;
 }
 
+double GetChartSpeedMultiplier(const AUDIO_PARAM& audio) {
+	if (!audio.pitch_on || (audio.pitch_type != 0 && audio.pitch_type != 2)) return 1.0;
+
+	// Preserve the original semitone constant and rounding for chart timing.
+	double multiplier = 1.0;
+	for (int i = audio.pitch_amount; i > 0; --i) multiplier *= 1.059463094359;
+	for (int i = audio.pitch_amount; i < 0; ++i) multiplier /= 1.059463094359;
+	return multiplier;
+}
+
 //TODO : rename variables
 //TOFIX : freq +12 autoplay endtime doesn't match (#STOP?)
 //TOFIX : nonstop mix retry volume issue
-int ParseBmsFile(gameplay *gp, CSTR filename, AUDIO *aud, ConfigStruct* cfg, BMSMETA *meta, int bgaFlag, int scratchSide) {
+int ParseBmsFile(gameplay *gp, CSTR filename, AUDIO *aud, ConfigStruct* cfg, BMSMETA *meta, int bgaFlag, int scratchSide, std::optional<double> previewSpeed) {
 	ErrorLogFmtAdd("ParseBmsFile(%s)\n", filename.c_str());
 
 	std::unordered_map<double, int> notesPerBpm{};
@@ -2091,7 +2101,6 @@ int ParseBmsFile(gameplay *gp, CSTR filename, AUDIO *aud, ConfigStruct* cfg, BMS
 	LaneStruct tmpLane[10]{};
 	double BPMslot[SINGLESLOTS]{}, STOPslot[SINGLESLOTS]{}, SCROLLslot[SINGLESLOTS]{};
 	int bmsobj_stageFirst{};
-	double oldSpeedMultiplier{};
 		
 	char mapAdded[2][10]{};
 	double prevStageTime = -1.0;
@@ -2111,18 +2120,9 @@ int ParseBmsFile(gameplay *gp, CSTR filename, AUDIO *aud, ConfigStruct* cfg, BMS
 	if (cfg->play.assist[PLAYER_2] == 1) {
 		gp->bmsobj_note[10].autoplay = 1;
 	}
-	gp->freqSpeedMultiplier = 1.0;
-
-	if (aud->param.pitch_on && (aud->param.pitch_type == 0 || aud->param.pitch_type == 2)) {
-		if (aud->param.pitch_amount > 0) {
-			for (int i = aud->param.pitch_amount; i; i--) gp->freqSpeedMultiplier *= 1.059463094359; //0x3ff0f38f92d97431 same as origianl
-		}
-		else if (aud->param.pitch_amount < 0) {
-			for (int i = -aud->param.pitch_amount; i; i--) gp->freqSpeedMultiplier /= 1.059463094359;
-		}
-	}
-
-	oldSpeedMultiplier = gp->freqSpeedMultiplier;
+	// Async previews use a snapshot and must not overwrite the current selection.
+	const double chartSpeed = previewSpeed ? *previewSpeed : GetChartSpeedMultiplier(aud->param);
+	if (!previewSpeed) gp->freqSpeedMultiplier = chartSpeed;
 
 	//TOFIX: 0 is a valid seed. Note that LR2IR also returned randomseed=0 on missing ghosts.
 	if (gp->randomseed != 0) {
@@ -2271,7 +2271,7 @@ int ParseBmsFile(gameplay *gp, CSTR filename, AUDIO *aud, ConfigStruct* cfg, BMS
 		bmsobj_stageFirst = gp->bmsobj.count;
 		prevStageLastNoteTime = (int)lastNoteTime;
 		lastNoteTime = lastMeasure;
-		gp->freqSpeedMultiplier = oldSpeedMultiplier;
+		double stageSpeed = chartSpeed;
 		int stageStartMeasure = lastMeasure;
 		if (gp->isCourse) {
 			if (gp->courseType == 1) {
@@ -2374,7 +2374,7 @@ int ParseBmsFile(gameplay *gp, CSTR filename, AUDIO *aud, ConfigStruct* cfg, BMS
 						if (HEXcharToInt(*fBuf.atPos(ii), *fBuf.atPos(ii + 1))) {
 							double notepos = i / (double)div;
 							gp->bmsobj.notes[gp->bmsobj.count].bmsTiming = (int)thisMeasure + notepos;
-							gp->bmsobj.notes[gp->bmsobj.count].val = HEXcharToInt(*fBuf.atPos(ii), *fBuf.atPos(ii + 1)) * gp->freqSpeedMultiplier;
+							gp->bmsobj.notes[gp->bmsobj.count].val = HEXcharToInt(*fBuf.atPos(ii), *fBuf.atPos(ii + 1)) * stageSpeed;
 							gp->bmsobj.notes[gp->bmsobj.count].op = CHANNEL_BPM;
 							gp->bmsobj.count++;
 							if (gp->bmsobj.count == gp->bmsobj.size) {
@@ -2439,17 +2439,17 @@ int ParseBmsFile(gameplay *gp, CSTR filename, AUDIO *aud, ConfigStruct* cfg, BMS
 			else if (fBuf.left(5).isSame("#BPM ")) {
 				double val = atof(fBuf.right(fBuf.length() - 5));
 				if (gp->BPM_fix <= 0.0) {
-					gp->BPM_fix = val * gp->freqSpeedMultiplier;
+					gp->BPM_fix = val * stageSpeed;
 				}
 				if (stage > 0 && (gp->courseConnection[stage - 1] == 1 || gp->courseConnection[stage - 1] == 3)) { //FIT
-					gp->freqSpeedMultiplier *= nowBPM / val;
+					stageSpeed *= nowBPM / val;
 					aud->param.stagePitch[stage] = nowBPM / val;
 					ErrorLogFmtAdd("BPMを前の曲に合わせました。 stagepitch %d\n", nowBPM / val * 100.0);
 				}
-				nowBPM = val * gp->freqSpeedMultiplier;
+				nowBPM = val * stageSpeed;
 				if (stage > 0) {
 					gp->bmsobj.notes[gp->bmsobj.count].bmsTiming = (double)stageStartMeasure;
-					gp->bmsobj.notes[gp->bmsobj.count].val = val * gp->freqSpeedMultiplier;
+					gp->bmsobj.notes[gp->bmsobj.count].val = val * stageSpeed;
 					gp->bmsobj.notes[gp->bmsobj.count].op = CHANNEL_BPM;
 					gp->bmsobj.count++;
 				}
@@ -2505,7 +2505,7 @@ int ParseBmsFile(gameplay *gp, CSTR filename, AUDIO *aud, ConfigStruct* cfg, BMS
 				param1 = Base36or62ToInt(*fBufOrg.atPos(4), *fBufOrg.atPos(5),isBase62);
 				param2 = atof(fBuf.right(fBuf.length() - 7));
 				if (1 <= param1 && param1 < SINGLESLOTS) {
-					BPMslot[param1] = param2 * gp->freqSpeedMultiplier;
+					BPMslot[param1] = param2 * stageSpeed;
 				}
 			}
 			else if (fBuf.left(5).isSame("#STOP")) {
@@ -3323,7 +3323,6 @@ int ParseBmsFile(gameplay *gp, CSTR filename, AUDIO *aud, ConfigStruct* cfg, BMS
 	}
 	/* end of stage loop */
 	//2345- line
-	gp->freqSpeedMultiplier = oldSpeedMultiplier;
 	qsort(gp->bmsobj.notes, gp->bmsobj.count, sizeof(NoteStruct), CMP_NotesByRealTiming);
 
 	if (gp->isCourse == 1 && gp->courseType == 1) gp->speedmultiplier = 1.0;
@@ -3348,7 +3347,7 @@ int ParseBmsFile(gameplay *gp, CSTR filename, AUDIO *aud, ConfigStruct* cfg, BMS
 		gp->isGhostDisabled = 1;
 	if (0 < cfg->play.m_loudness)
 		gp->isNosave = 1;
-	if (gp->freqSpeedMultiplier < 1.0)
+	if (chartSpeed < 1.0)
 		gp->isNosave = 1;
 	if (0 < cfg->play.m_addnote)
 		gp->isNosave = 1;

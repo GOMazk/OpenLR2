@@ -1892,7 +1892,7 @@ static void ThreadProc_RankingAutoUpdate(game* g) {
 	SetObjectStrings_SongSelect(g);
 }
 
-static void ThreadProc_LoadPreview(game *g) {
+static void ThreadProc_LoadPreview(game *g, double previewSpeed) {
 	BMSMETA meta;
 
 	if (!IsFileExist(g->gameplay.previewBMSfilepath)) {
@@ -1915,7 +1915,7 @@ static void ThreadProc_LoadPreview(game *g) {
 	InitGameplay(&g->gameplay, &g->config.play);
 
 	g->gameplay.isPreviewLoad = 1;
-	ParseBmsFile(&g->gameplay, g->gameplay.previewBMSfilepath, &g->audio, &g->config, &meta, 0, 0);
+	ParseBmsFile(&g->gameplay, g->gameplay.previewBMSfilepath, &g->audio, &g->config, &meta, 0, 0, previewSpeed);
 	if (g->gameplay.flag_closingPhase == 0 && g->procSelecter == SCENE_SELECT && g->gameplay.previewStatus == 1) {
 		LoadBmsResource(&g->gameplay, g->gameplay.previewBMSfilepath, &g->audio, &g->config, &meta, 0, g->skstruct.flag_flip, 1, false);
 	}
@@ -2982,7 +2982,7 @@ int ProcI_Select(game *g, sqlite3 *sql) {
 			g->gameplay.previewStatus = 1;
 			g->gameplay.previewBMShash = g->sSelect.bmsList[g->sSelect.cur_song].hash;
 			g->gameplay.previewBMSfilepath = g->sSelect.bmsList[g->sSelect.cur_song].filepath;
-			g->gameplay.hThreadPreview = std::async(std::launch::async, ThreadProc_LoadPreview, g);
+			g->gameplay.hThreadPreview = std::async(std::launch::async, ThreadProc_LoadPreview, g, g->gameplay.freqSpeedMultiplier);
 		}
 		else if (g->gameplay.previewStatus) {
 			if (g->gameplay.previewBMShash.isDiff(g->sSelect.bmsList[g->sSelect.cur_song].hash)) {
