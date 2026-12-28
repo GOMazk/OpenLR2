@@ -51,7 +51,9 @@ struct Address {
 template <>
 struct std::hash<openlr2::arena_lan::Address> {
 	size_t operator()(const openlr2::arena_lan::Address& addr) const noexcept {
-		return std::hash<std::string>()(addr.host) ^ (std::hash<int>()(addr.port) << 1);
+		const size_t host = std::hash<std::string>{}(addr.host);
+		const size_t port = std::hash<unsigned short>{}(addr.port);
+		return host ^ (port + 0x9e3779b9u + (host << 6) + (host >> 2));
 	}
 };
 
