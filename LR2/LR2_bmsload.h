@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include "structure.h"
 
 int InitNoteBuffer(LaneStruct *lane, int count);
@@ -41,4 +43,5 @@ void PMStoSP(gameplay *gp);
 int DPsplitLaneScratch(LaneStruct *lane, int start, CHARTCONVERTER *cc);
 int SPtoDP(LaneStruct * lane, int baseNoteID, CHARTCONVERTER * cc);
 
-int ParseBmsFile(gameplay * gp, CSTR filename, AUDIO * aud, ConfigStruct * cfg, BMSMETA * meta, int bgaFlag, int scratchSide);
+double GetChartSpeedMultiplier(const AUDIO_PARAM& audio);
+int ParseBmsFile(gameplay * gp, CSTR filename, AUDIO * aud, ConfigStruct * cfg, BMSMETA * meta, int bgaFlag, int scratchSide, std::optional<double> previewSpeed = std::nullopt);

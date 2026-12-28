@@ -2,6 +2,7 @@
 #include "Engine.h"
 #include "LR2.h"
 #include "Scene02_Songselect.h"
+#include "LR2_bmsload.h"
 #include "Scenes.h"
 #include "filesystem.h"
 #include "LR2_customir.h"
@@ -1042,6 +1043,10 @@ int main(int argc, char** argv) {
 			default: return "unknown";
 			}
 		};
+		// Update before skin flags are evaluated, even when previews are disabled.
+		if (gs.procSelecter == SCENE_SELECT)
+			gs.gameplay.freqSpeedMultiplier = GetChartSpeedMultiplier(gs.audio.param);
+
 		if (gs.procPhase == PROC_PHASE_ENTERING) {
 			static const auto put_json_escaped = [](std::string& sink, std::string_view s) {
 				// Not multi-byte aware. Cry about it.
