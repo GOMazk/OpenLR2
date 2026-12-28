@@ -41,9 +41,7 @@ struct Address {
 	std::string host;
 	unsigned short port{};
 
-	bool operator==(const Address& o) const {
-		return host == o.host && port == o.port;
-	}
+	auto operator<=>(const Address&) const = default;
 
 	MSGPACK_DEFINE(host, port);
 };
