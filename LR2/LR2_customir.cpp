@@ -989,9 +989,7 @@ std::optional<openlr2::IRRankResult> CUSTOMIR_MANAGER::RestoreCachedRank(const c
 	case openlr2::GetStatus::Retry:
 		OverlayNotification("'%s' failed to get result rank - ignoring retry\n", ir->Name().c_str());
 		return std::nullopt;
-	case openlr2::GetStatus::Fail:
-		OverlayNotification("'%s' failed to get result rank\n", ir->Name().c_str());
-		return std::nullopt;
+	case openlr2::GetStatus::Fail: return std::nullopt; // Usually ENOENT, don't log
 	}
 	ErrorLogAdd("CustomIR BUG: invalid RestoreCachedRank return value\n");
 	return std::nullopt;
