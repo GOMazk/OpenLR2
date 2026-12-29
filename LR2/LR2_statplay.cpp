@@ -5,7 +5,10 @@
 #include "Scene02_Songselect.h" //objstr in CheckMission()
 #include <cmath>
 
+// Also used for DST 60 61 (SCORE NOSAVE/SAVE).
+// Why isn't this used for regular scores - no idea.
 bool CheckCourseScoreSaveCondition(const game& g) { //TOFIX : p2_assist == 1 but no battle, doesn't match with actual condition
+	if (g.cmd_nosave) return false;
 	if (g.config.play.battle != OPTION_BATTLE_OFF && g.config.play.battle != OPTION_BATTLE_GBATTLE)	return false;
 	if (g.config.play.m_isExtra)									return false;
 	if (g.config.play.m_addlong != 0)								return false;
@@ -593,6 +596,13 @@ int SaveResult(game *g, sqlite3* sql) {
 	g->gameplay.player[PLAYER_1].lastCourseGaugeType = g->gameplay.player[PLAYER_1].gaugeType; // If you finish a course stage with exscore 0, this code won't run and you may start the next stage with same gauge as one displayed on result... First hit note will reset it back to normal.
 
 	if (g->gameplay.isAutoplay) return -1;
+	if (g->cmd_nosave) {
+		// Yeah, the IR message is slightly wrong, it references just one of the ways cmd_nosave can be set to true.
+		g->net.IRresultMessage = "データベースに登録されていない曲のスコアは保存されません。";
+		g->gameplay.isNosave = 1;
+		SetObjectString(20, g->net.IRresultMessage, g->txtStruct.objectStr);
+		return -1;
+	}
 	if (g->gameplay.ghostBattle) {
 		g->gameplay.actualPlayConfigCopyForResultIr = g->config.play;
 	}
@@ -786,12 +796,6 @@ int SaveResult(game *g, sqlite3* sql) {
 
 		if (g->gameplay.delayCheckCount < g->gameplay.delayDetectedCount * 2) {
 			g->net.IRresultMessage = "遅延率が規定値を超えたので、スコアは保存されません。";
-			SetObjectString(20, g->net.IRresultMessage, g->txtStruct.objectStr);
-			return -1;
-		}
-		if (g->cmd_directplay && g->cmd_nosave) {
-			g->net.IRresultMessage = "データベースに登録されていない曲のスコアは保存されません。";
-			g->gameplay.isNosave = 1;
 			SetObjectString(20, g->net.IRresultMessage, g->txtStruct.objectStr);
 			return -1;
 		}
