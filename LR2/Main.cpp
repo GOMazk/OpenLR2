@@ -20,6 +20,7 @@
 #include <source_location>
 #include <string>
 #include <string_view>
+#include <vector>
 #include <thread>
 #include <utility>
 
@@ -158,14 +159,11 @@ static void assert_true_impl(const bool res, const char* expr,
 #define ASSERT_EQ(lhs, rhs) assert_eq_impl((lhs), (rhs), #lhs, #rhs)
 #define ASSERT_TRUE(expr) assert_true_impl((expr), #expr)
 
-static void DrawNotifications(game& g) {
-	const bool hidden = g.procSelecter == SCENE_PLAY;
-	const auto messages = g.notifications.Update(hidden);
-
+static void DrawNotifications(const std::vector<std::string>& messages) {
 	int y = 8;
 	for (const auto& message : messages) {
 		DrawBox(8, y, 648, y + 28, GetColor(0, 0, 0), TRUE);
-		DrawString(16, y + 6, message.text.c_str(), GetColor(255, 255, 255));
+		DrawString(16, y + 6, message.c_str(), GetColor(255, 255, 255));
 		y += 32;
 	}
 }
@@ -192,23 +190,32 @@ static void run_tests_or_die()
 	{
 		using namespace std::chrono_literals;
 		openlr2::Notifications queue;
+		std::vector<std::string> messages;
 		const auto t = std::chrono::steady_clock::now();
 		queue.Post("first");
-		ASSERT_EQ(queue.Update(false, t).size(), 1u);
-		ASSERT_TRUE(queue.Update(true, t + 1s).empty());
+		queue.Update(false, messages, t);
+		ASSERT_EQ(messages.size(), 1u);
+		queue.Update(true, messages, t + 1s);
+		ASSERT_TRUE(messages.empty());
 		std::jthread([&queue] { queue.Post("second"); }).join();
-		ASSERT_TRUE(queue.Update(true, t + 30s).empty());
-		ASSERT_EQ(queue.Update(false, t + 60s).size(), 2u);
-		const auto& remaining = queue.Update(false, t + 62500ms);
+		queue.Update(true, messages, t + 30s);
+		ASSERT_TRUE(messages.empty());
+		queue.Update(false, messages, t + 60s);
+		ASSERT_EQ(messages.size(), 2u);
+		std::vector<std::string> remaining;
+		queue.Update(false, remaining, t + 62500ms);
 		ASSERT_EQ(remaining.size(), 1u);
-		ASSERT_EQ(remaining.front().text, std::string_view("second"));
-		ASSERT_TRUE(queue.Update(false, t + 63500ms).empty());
+		ASSERT_EQ(remaining.front(), std::string_view("second"));
+		ASSERT_EQ(messages.front(), std::string_view("first"));
+		queue.Update(false, messages, t + 63500ms);
+		ASSERT_TRUE(messages.empty());
 
 		for (int i = 0; i < 5; ++i) queue.Post(std::to_string(i));
-		ASSERT_EQ(queue.Update(false, t + 64s).size(), 4u);
-		const auto next = queue.Update(false, t + 68s);
-		ASSERT_EQ(next.size(), 1u);
-		ASSERT_EQ(next.front().text, std::string_view("4"));
+		queue.Update(false, messages, t + 64s);
+		ASSERT_EQ(messages.size(), 4u);
+		queue.Update(false, messages, t + 68s);
+		ASSERT_EQ(messages.size(), 1u);
+		ASSERT_EQ(messages.front(), std::string_view("4"));
 	}
 
 #ifdef _WIN32
@@ -395,6 +402,7 @@ static double GetFrameLimiterRefreshRate() {
 }
 
 int main(int argc, char** argv) {
+	std::vector<std::string> notificationMessages;
 #ifdef _WIN32
 #ifndef NDEBUG
 	while (!IsDebuggerPresent()) std::this_thread::sleep_for(std::chrono::milliseconds(200));
@@ -1891,7 +1899,8 @@ int main(int argc, char** argv) {
 			if (GetWaitVSyncFlag()) SetWaitVSyncFlag(0); //TEST
 
 			openlr2::arena::TickUi(gs);
-			DrawNotifications(gs);
+			gs.notifications.Update(gs.procSelecter == SCENE_PLAY, notificationMessages);
+			DrawNotifications(notificationMessages);
 			ScreenFlip(); //DXlib Vsync works on here
 			GetTimeWrap();
 
