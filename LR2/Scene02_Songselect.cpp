@@ -2809,24 +2809,24 @@ int ProcI_Select(game *g, sqlite3 *sql) {
 					   }
 					   if(resultFuture.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready)
 						   return;
-					   std::optional<CUSTOMIR_MANAGER::IRRankResult> result = resultFuture.get();
-					   if(!result)
-					   {
-						   ErrorLogAdd("IR failed\n");
-						   g->sSelect.irUpdateState = IrUpdateStateError{};
-						   return;
-					   }
-
-					   if(result->ir != g->net.customIR.GetDisplayIrName()
-						  || result->songmd5 != g->sSelect.bmsList[g->sSelect.cur_song].hash.body)
+					   CUSTOMIR_MANAGER::IRRankContext result = resultFuture.get();
+					   if(result.ir != g->net.customIR.GetDisplayIrName()
+						  || result.songmd5 != g->sSelect.bmsList[g->sSelect.cur_song].hash.body)
 					   {
 						   ErrorLogAdd("Stale result, restarting IR ranking request\n");
 						   g->sSelect.irUpdateState = IrUpdateStateTimeToStartCounting{};
 						   return;
 					   }
 
+					   if(!result.result)
+					   {
+						   ErrorLogAdd("IR failed\n");
+						   g->sSelect.irUpdateState = IrUpdateStateError{};
+						   return;
+					   }
+
 					   ResetShowRanking(*g);
-					   openlr2::fill_ranking_from_customir(result->result, g->net.rankingData);
+					   openlr2::fill_ranking_from_customir(*result.result, g->net.rankingData);
 					   openlr2::fill_status_from_ranking(g->net.rankingData, false,
 														 g->sSelect.bmsList[g->sSelect.cur_song].mybest);
 					   g->sSelect.irUpdateState = IrUpdateStateReady{};

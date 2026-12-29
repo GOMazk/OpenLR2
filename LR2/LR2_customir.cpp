@@ -1003,21 +1003,24 @@ void CUSTOMIR_MANAGER::DiscardRankResult() {
 	}
 	cleanUpOldFutures(mDiscardedResultIrFutures);
 }
-static std::optional<CUSTOMIR_MANAGER::IRRankResult> GetResultRankAsync(std::shared_ptr<CustomIR> ir, std::string hash) {
-	std::optional<CUSTOMIR_MANAGER::IRRankResult> out{{openlr2::IRRankResult{}, ir->Name(), hash}};
-	switch (ir->GetResultRank(hash.c_str(), out->result)) {
+static CUSTOMIR_MANAGER::IRRankContext GetResultRankAsync(std::shared_ptr<CustomIR> ir, std::string hash) {
+	CUSTOMIR_MANAGER::IRRankContext out{openlr2::IRRankResult{}, ir->Name(), hash};
+	switch (ir->GetResultRank(hash.c_str(), *out.result)) {
 	case openlr2::GetStatus::Ok: return out;
 	case openlr2::GetStatus::Retry:
 		OverlayNotification("'%s' failed to get result rank - ignoring retry\n", ir->Name().c_str());
-		return std::nullopt;
+		out.result.reset();
+		return out;
 	case openlr2::GetStatus::Fail:
 		OverlayNotification("'%s' failed to get result rank\n", ir->Name().c_str());
-		return std::nullopt;
+		out.result.reset();
+		return out;
 	}
 	ErrorLogAdd("CustomIR BUG: invalid GetResultRank return value\n");
-	return std::nullopt;
+	out.result.reset();
+	return out;
 }
-static std::optional<CUSTOMIR_MANAGER::IRRankResult> ResultIrAsync(std::shared_ptr<CustomIR> ir, IRScoreV1 score) {
+static CUSTOMIR_MANAGER::IRRankContext ResultIrAsync(std::shared_ptr<CustomIR> ir, IRScoreV1 score) {
 	SendScoreWithBlockingRetry(*ir, score);
 	return GetResultRankAsync(std::move(ir), std::move(score.song.hash));
 }

@@ -28,8 +28,8 @@ public:
 	CUSTOMIR_MANAGER& operator=(CUSTOMIR_MANAGER&&) = delete;
 	~CUSTOMIR_MANAGER();
 
-	struct IRRankResult {
-		openlr2::IRRankResult result;
+	struct IRRankContext {
+		std::optional<openlr2::IRRankResult> result;
 		std::string ir;
 		std::string songmd5;
 	};
@@ -37,8 +37,7 @@ public:
 	// \note Delegates to the display IR
 	// \retval nullopt - Fail or not in cache
 	[[nodiscard]] std::optional<openlr2::IRRankResult> RestoreCachedRank(const char* songmd5);
-	// \retval nullopt - Fail
-	[[nodiscard]] std::future<std::optional<IRRankResult>>& GetResult() { return mResultIrFuture; };
+	[[nodiscard]] std::future<IRRankContext>& GetResult() { return mResultIrFuture; };
 	// Get the result with \ref GetResult
 	void BeginGetRanking(std::string songHash);
 	// Get the result with \ref GetResult
@@ -98,9 +97,9 @@ private:
 	bool mDisplayRivalActive{};
 	std::vector<std::shared_ptr<CustomIR>> mModules;
 	std::vector<std::future<void>> mSendThreads;
-	std::vector<std::future<std::optional<IRRankResult>>> mDiscardedResultIrFutures;
+	std::vector<std::future<IRRankContext>> mDiscardedResultIrFutures;
 	std::vector<std::future<std::optional<std::vector<openlr2::IRRivalScore>>>> mDiscardedRivalSyncFutures;
-	std::future<std::optional<IRRankResult>> mResultIrFuture;
+	std::future<IRRankContext> mResultIrFuture;
 	std::string mDisplayIr;
 };
 
