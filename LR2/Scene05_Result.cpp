@@ -4,7 +4,6 @@
 #include "Scenes.h"
 #include <chrono>
 #include <future>
-#include <optional>
 
 int ProcB_Result(game *g, sqlite3 *sql) {
 	if(g->gameplay.replay.status != 2)
@@ -46,6 +45,10 @@ int Proc_Result(game *g, skstruct *sk, Timer *T) {
 			openlr2::fill_ranking_from_customir(*result.result, g->net.rankingData);
 			openlr2::fill_status_from_ranking(g->net.rankingData, false,
 											  g->sSelect.bmsList[g->sSelect.cur_song].mybest);
+		}
+		else
+		{
+			ErrorLogFmtAdd("IR %s failed to get IR rankings: %s", result.ir.c_str(), result.result.error().c_str());
 		}
 	}
 

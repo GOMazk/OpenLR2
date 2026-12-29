@@ -2820,7 +2820,7 @@ int ProcI_Select(game *g, sqlite3 *sql) {
 
 					   if(!result.result)
 					   {
-						   ErrorLogAdd("IR failed\n");
+						   ErrorLogFmtAdd("IR %s failed to get IR rankings: %s", result.ir.c_str(), result.result.error().c_str());
 						   g->sSelect.irUpdateState = IrUpdateStateError{};
 						   return;
 					   }

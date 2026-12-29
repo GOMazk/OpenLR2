@@ -2,6 +2,7 @@
 
 #include "LR2_customir_api.h"
 
+#include <expected>
 #include <filesystem>
 #include <future>
 #include <memory>
@@ -29,7 +30,7 @@ public:
 	~CUSTOMIR_MANAGER();
 
 	struct IRRankContext {
-		std::optional<openlr2::IRRankResult> result;
+		std::expected<openlr2::IRRankResult, std::string> result;
 		std::string ir;
 		std::string songmd5;
 	};
