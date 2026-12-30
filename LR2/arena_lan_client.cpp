@@ -37,7 +37,11 @@ void LanClient::ParsePacket(std::span<const char> data) {
 	case static_cast<unsigned char>(ServerToClient::STC_PLAYERS_SCORE): {
 		auto msg = Unpack<ScoreMessage>(data);
 		auto it = peers_.find(msg.player);
-		if (it != peers_.end()) it->second.score = msg.score;
+		if (it != peers_.end()) {
+			it->second.score = msg.score;
+		} else {
+			pendingLogs_.emplace_back("Arena WS ignored score update for unknown player");
+		}
 		break;
 	}
 	case static_cast<unsigned char>(ServerToClient::STC_PLAYERS_READY_UPDATE):
