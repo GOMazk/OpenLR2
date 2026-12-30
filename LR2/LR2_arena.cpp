@@ -25,6 +25,12 @@ namespace {
 
 constexpr int kLeaveGraceAfterJoinMs = 5000;
 
+void FlushClientLogs(arena_lan::LanClient& client) {
+	for (const auto& line : client.DrainLogs()) {
+		ErrorLogFmtAdd("%s\n", line.c_str());
+	}
+}
+
 void Notify(Session& session, std::string_view message) {
 	if (message.empty()) return;
 	std::string text(message);
@@ -216,6 +222,9 @@ void SetSongDb(Session& session, sqlite3* db) {
 }
 
 void Shutdown(game& g) {
+	if (!g.arena) return;
+	g.arena->client->Disconnect();
+	FlushClientLogs(*g.arena->client);
 	g.arena.reset();
 }
 
@@ -231,6 +240,7 @@ void TickUi(game& g) {
 		}
 	}
 
+	FlushClientLogs(*g.arena->client);
 	if (IsConnected(*g.arena)) {
 		RefreshState(*g.arena);
 	}

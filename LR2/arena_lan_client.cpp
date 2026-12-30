@@ -3,8 +3,8 @@
 #include <ixwebsocket/IXNetSystem.h>
 
 #include <chrono>
-#include <cstdio>
 #include <cstring>
+#include <format>
 #include <thread>
 
 namespace openlr2::arena_lan {
@@ -102,27 +102,23 @@ void LanClient::OnMessage(const ix::WebSocketMessagePtr& msg) {
 	} else if (msg->type == ix::WebSocketMessageType::Open) {
 		connected_.store(true);
 		Send(ClientToServer::CTS_USERNAME, username_);
-	} else if (msg->type == ix::WebSocketMessageType::Close) {
-		std::fprintf(stderr,
-			"Arena WS Close code=%d reason=%s remote=%d\n",
-			static_cast<int>(msg->closeInfo.code),
-			msg->closeInfo.reason.c_str(),
-			msg->closeInfo.remote ? 1 : 0
-		);
+	} else if (msg->type == ix::WebSocketMessageType::Close || msg->type == ix::WebSocketMessageType::Error) {
+		auto log = msg->type == ix::WebSocketMessageType::Close
+			? std::format("Arena WS Close code={} reason={} remote={}",
+				msg->closeInfo.code, msg->closeInfo.reason, static_cast<int>(msg->closeInfo.remote))
+			: std::format("Arena WS Error http={} retries={} reason={}",
+				msg->errorInfo.http_status, msg->errorInfo.retries, msg->errorInfo.reason);
 		std::lock_guard lock(mu_);
+		pendingLogs_.push_back(std::move(log));
 		DestroyLocked();
-		connected_.store(false);
-	} else if (msg->type == ix::WebSocketMessageType::Error) {
-		std::fprintf(stderr,
-			"Arena WS Error http=%d retries=%d reason=%s\n",
-			msg->errorInfo.http_status,
-			msg->errorInfo.retries,
-			msg->errorInfo.reason.c_str()
-		);
-		std::lock_guard lock(mu_);
-		DestroyLocked();
-		connected_.store(false);
 	}
+}
+
+std::vector<std::string> LanClient::DrainLogs() {
+	std::vector<std::string> logs;
+	std::lock_guard lock(mu_);
+	logs.swap(pendingLogs_);
+	return logs;
 }
 
 std::string LanClient::UrlEncode(std::string_view s) {

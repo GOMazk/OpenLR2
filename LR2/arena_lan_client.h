@@ -40,6 +40,7 @@ public:
 		std::string_view roomId = {}
 	);
 	void Disconnect();
+	[[nodiscard]] std::vector<std::string> DrainLogs();
 	[[nodiscard]] bool IsConnected();
 
 	void Send(ClientToServer id, std::vector<char> data);
@@ -71,6 +72,7 @@ private:
 
 	ix::WebSocket ws_;
 	mutable std::mutex mu_;
+	std::vector<std::string> pendingLogs_;
 	std::atomic<bool> connected_{false};
 	bool netInited_{};
 
