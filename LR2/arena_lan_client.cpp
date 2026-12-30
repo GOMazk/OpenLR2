@@ -96,6 +96,7 @@ void LanClient::ParsePacket(std::span<const char> data) {
 		break;
 	}
 	default:
+		pendingLogs_.push_back(std::format("Arena WS ignored unsupported packet id={}", id));
 		break;
 	}
 }
