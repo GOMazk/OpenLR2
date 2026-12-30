@@ -28,7 +28,6 @@ https://web.archive.org/web/20190802100906/http://www.dream-pro.info/~lavalse/LR
 
 ## New Features
 
-- Arena multiplayer (LAN MVP) – client for [LR2ArenaEx](https://github.com/SayakaIsBaka/LR2ArenaEx) wire (`Insert` to connect). See [openlr2-arena.md](docs/openlr2-arena.md).
 - Proper fullscreen support – The game doesn't crash on Alt+Tab or when toggling window mode with F4 in-game.
 - Gauge Auto Shift (GAS) – Changes the gauge to the easier one automatically if you failed on the selected one. You can access GAS options in MANIAC OPTIONS by pressing F2 in-game and going to the 3rd page using the arrow keys.
 - Native fast/slow support
