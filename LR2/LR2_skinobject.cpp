@@ -1592,41 +1592,6 @@ bool GetOptionFlag_dst(game *gs, int option) {
 			if (songData.courseStageDifficulty[4] == option - 740) return ret;
 			break;
 
-		case 800:
-		case 801:
-		case 802:
-		case 803:
-		case 804:
-		case 805:
-		case 806:
-		case 807:
-		case 808:
-		case 809:
-			if (gs->po4cur_song == option - 800) return ret;
-			break;
-
-		case 810:
-		case 811:
-		case 812:
-		case 813:
-		case 814:
-		case 815:
-		case 816:
-		case 817:
-		case 818:
-		case 819:
-		case 820:
-		case 821:
-		case 822:
-		case 823:
-		case 824:
-		case 825:
-		case 826:
-		case 827:
-		case 828:
-		case 829:
-			if (gs->po4procSelecter == option - 810) return ret;
-			break;
 		case 830:
 			if (gs->gameplay.bmsResourceLoaded) return ret;
 			break;

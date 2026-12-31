@@ -284,9 +284,6 @@ add_library(
     LR2/Scene06_Keyconfig.cpp
     LR2/Scene07_Skinselect.cpp
     LR2/Scene08_Lunaris.cpp
-    LR2/Scene09_Po4menu.cpp
-    LR2/Scene10_Po4decide.cpp
-    LR2/Scene11_Po4select.cpp
     LR2/Scene13_Courseresult.cpp
     LR2/strclass.cpp
 )

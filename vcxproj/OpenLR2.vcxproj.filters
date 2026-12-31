@@ -33,15 +33,6 @@
     <ClInclude Include="..\LR2\Scene13_Courseresult.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\LR2\Scene11_Po4select.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\LR2\Scene10_Po4decide.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\LR2\Scene09_Po4menu.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\LR2\Scene08_Lunaris.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -261,15 +252,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\LR2\Scene08_Lunaris.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\LR2\Scene09_Po4menu.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\LR2\Scene10_Po4decide.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\LR2\Scene11_Po4select.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\LR2\Scene13_Courseresult.cpp">

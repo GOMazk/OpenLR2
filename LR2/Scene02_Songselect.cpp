@@ -1960,54 +1960,17 @@ int ProcB_Select(game* g, sqlite3* sql) {
 	g->sSelect.is_clicked_skinselect = 0;
 	g->sSelect.course.isCourseCreated = 0;
 	g->gameplay.replay.status = 0;
-	if (g->po4MainMenuCursor == 3) {
-		LoadSceneG(g, &g->skstruct, SKINTYPE_COURSESELECT);
-		if (g->sSelect.toRoot) {
-			g->sSelect.bmsListCount = 1;
-			InitSongData(g->sSelect.bmsList);
-			g->sSelect.bmsList->title = "NEW COURSE";
-			g->sSelect.bmsList->fulltitle = "NEW COURSE";
-			g->sSelect.bmsList->artist = "新規コースを作成します";
-			g->sSelect.bmsList->folderType = 0;
-			g->sSelect.listCalculatedBar = 0;
-			g->sSelect.barMoveStartTime = GetTimeWrap();
-			g->sSelect.barMoveEndTime = GetTimeWrap();
-			g->sSelect.flag_folderlamp = g->config.select.folderlamp != 0;
-			g->sSelect.oldBar = 0;
-			g->sSelect.nowBar = 0;
-			g->sSelect.listTopbar = 0;
-			g->sSelect.listSelectedBarFromScreenTop = g->skstruct.BAR_CENTER;
-			if (g->cmd_directplay == 0) {
-				int intTemp = g->sSelect.listCalculatedBar / 1000;
-				if (g->sSelect.listCalculatedBar != intTemp * 1000 && g->sSelect.scrollDirection == 2)
-					intTemp++;
-				g->sSelect.cur_song = (intTemp + g->sSelect.bmsListCount * 30) % g->sSelect.bmsListCount;
-			}
-			else {
-				g->sSelect.cur_song = 0;
-			}
-		}
-	}
-	else {
+	{
 		LoadSceneG(g, &g->skstruct, SKINTYPE_SELECT);
 		if (g->sSelect.toRoot) {
 			g->sSelect.cur = 0;
-			if (g->is_starter == 0) {
+			{
 				cstrSprintf(&g->sSelect.stack_query[g->sSelect.cur], "SELECT * FROM folder WHERE parent = \'%s\'", AssignCRC32("ROOT").body);
 				g->sSelect.stack_isFolder[g->sSelect.cur] = 1;
 				g->sSelect.stack_rivalID[g->sSelect.cur] = 0;
 				g->sSelect.stack_searchTitle[g->sSelect.cur] = "検索語句を入力";
 				g->sSelect.directory = "ROOT";
 				LoadBmsListFromDB(g->sSelect.stack_query[g->sSelect.cur], sql, &g->sSelect, &g->config.select.difficulty, &g->config.select.key, 0, 0);
-				SwapBmsList(&g->sSelect);
-			}
-			else {
-				cstrSprintf(&g->sSelect.stack_query[g->sSelect.cur], "SELECT * FROM song LEFT JOIN score ON song.hash = score.hash WHERE parent = \'%s\'", AssignCRC32(g->config.jukebox.path[0]).body);
-				g->sSelect.stack_isFolder[g->sSelect.cur] = 0;
-				g->sSelect.stack_rivalID[g->sSelect.cur] = 0;
-				g->sSelect.stack_searchTitle[g->sSelect.cur] = "検索語句を入力";
-				g->sSelect.directory = "ROOT";
-				LoadFilteredBmsListFromDB(g->sSelect.stack_query[g->sSelect.cur], sql, &g->sSelect, &g->config.select.difficulty, &g->config.select.key, g->config.select.sort, 0, 0, g->net.customIR);
 				SwapBmsList(&g->sSelect);
 			}
 			if (g->rec.recMode == 4) {
@@ -2441,9 +2404,6 @@ void SubProcI_Select(game *g, sqlite3 *sql) {
 					else if (g->sSelect.is_clicked_skinselect == 1) {
 						g->procSelecter = SCENE_SKINSELECT;
 						g->sSelect.is_clicked_skinselect = 0;
-					}
-					else {
-						g->procSelecter = SCENE_PO4MENU;
 					}
 				}
 				return;

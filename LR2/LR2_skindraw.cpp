@@ -547,20 +547,6 @@ int AddDrawingBuffer_ObjectAlpha(DrawingBuf *drb, SRCstruct *src, DSTstruct *dst
 	return 1;
 }
 
-int AddDrawingBuffer_EventLoading(DrawingBuf *drb, int grHandle, DSTstruct *dst, Timer *T, int x, int y) {
-	DSTdraw tDstd;
-
-	if (dst->dstCount <= 0 || dst->dataSize <= 0) return 0;
-
-	tDstd = SetDSTdrawByTime(*dst, GetTimeLapse(dst->timer, T));
-
-	tDstd.x += x;
-	tDstd.y += y;
-	if (tDstd.time != -1 && grHandle != -1) AddDrawingBuffer(drb, grHandle, &tDstd);
-
-	return 1;
-}
-
 int AddDrawingBuffer_Lunaris(DrawingBuf *drb, SRCstruct *src, DSTdraw *dstd, Timer *T) {
 	int grh;
 

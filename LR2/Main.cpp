@@ -390,7 +390,6 @@ int main(int argc, char** argv) {
 		gs.baseDirectory.assign(curDir.string().c_str(), 0).add("/");
 	}
 
-	gs.is_starter = false;
 	auto copy_if_not_exists = [](auto&& from, auto&& to_) {
 		std::filesystem::path to = to_;
 		std::error_code ec; // ignore errors
@@ -403,31 +402,15 @@ int main(int argc, char** argv) {
 	copy_if_not_exists("LR2files/Config/midi_def.xml", "LR2files/Config/midi.xml");
 	ErrorLogAdd("コンフィグを読み込みます…");
 
-	if (!ReadConfig(&gs, fs::make_preferred("LR2files/Config/config.xml").data()) && gs.is_starter == false) {
+	if (!ReadConfig(&gs, fs::make_preferred("LR2files/Config/config.xml").data())) {
 		MessageBoxA(NULL, "Failed to read main config", "エラー", 0);
 		return -1;
 	}
-	if (!ReadOpenLr2Config(&gs, fs::make_preferred("LR2files/Config/openlr2-config.xml").data()) && gs.is_starter == false) {
+	if (!ReadOpenLr2Config(&gs, fs::make_preferred("LR2files/Config/openlr2-config.xml").data())) {
 		MessageBoxA(NULL, "Failed to read OpenLR2 config", "エラー", 0);
 		return -1;
 	}
 	ErrorLogAdd("成功しました\n");
-	if (gs.is_starter) {
-		gs.config.skin.fontname.assign("HG丸ｺﾞｼｯｸM-PRO");
-		gs.config.skin.disableImageFont = true;
-		gs.gameplay.loadResourcesSynchronously = true;
-		gs.config.play.gaugeType[PLAYER_1] = OPTION_GAUGE_GROOVE;
-		gs.config.play.random[PLAYER_1] = OPTION_RANDOM_OFF;
-		gs.config.play.hsfix = OPTION_HSFIX_CONSTANT;
-		gs.config.player.passMD5.assign("STARTERMODE");
-		gs.config.player.id.assign("STARTERMODE");
-		gs.config.jukebox.newsongfolder.assign("./");
-		gs.config.jukebox.titleflash = 0;
-		gs.config.select.sort = 1;
-		gs.config.select.key = 1;
-		gs.config.jukebox.numOfPath = 1;
-		gs.config.jukebox.path[0].assign("BeatVocaloids/");
-	}
 	if (!ReadMIDI(&gs, fs::make_preferred("LR2files/Config/midi.xml").data())) {
 		MessageBoxA(NULL, "Failed to read MIDI key config", "エラー", 0);
 		return -1;
@@ -522,13 +505,13 @@ int main(int argc, char** argv) {
 		ErrorLogAdd("tests passed\n");
 		return 0;
 	}
-	if (gs.config.jukebox.numOfPath <= 0 && gs.is_starter == false) {
+	if (gs.config.jukebox.numOfPath <= 0) {
 		MessageBoxA(NULL, "設定プログラムのJUKEBOX1タブで、\n曲を検索するフォルダの登録を行ってください。", "エラー", 0);
 		return -1;
 	}
 	CSTR pathScoreDB;
 	cstrSprintf(&pathScoreDB, "LR2files/Database/Score/%s.db", gs.config.player.id.body);
-	if (!gs.is_starter) {
+	{
 		if (!IsFileExist(pathScoreDB)) {
 			MessageBoxA(NULL, "スコアデータベースが見つかりません。\nconfig.exeで作成して下さい。", "エラー", 0);
 			return -1;
@@ -578,17 +561,7 @@ int main(int argc, char** argv) {
 	SetWindowSizeChangeEnableFlag(1, 1);
 	SetNotSoundFlag(1);
 
-	if (gs.is_starter) {
-		if (MessageBoxA(NULL, "フルスクリーンモードで起動しますか？", "確認", 4) == 6) {
-			gs.config.system.screenmode = 0;
-			ApplyScreenMode(gs.config.system.screenmode);
-		}
-		else {
-			gs.config.system.screenmode = 1;
-			ApplyScreenMode(gs.config.system.screenmode);
-		}
-	}
-	else {
+	{
 		if ((gs.is_recordmode == '\0') && (gs.rec.recMode == 0)) {
 			SetWindowSizeExtendRate((double)gs.config.system.windowsize_x / resX, (double)gs.config.system.windowsize_y / resY);
 		}
@@ -712,7 +685,7 @@ int main(int argc, char** argv) {
 		}
 	}
 
-	if (gs.is_starter == 0 && gs.cmd_nosave == 0) {
+	if (gs.cmd_nosave == 0) {
 		gs.net.IR_pass = gs.config.player.pass;
 		gs.net.IR_name = gs.config.player.id;
 		gs.net.IR_passMD5 = MD5str(gs.config.player.pass);
@@ -729,13 +702,9 @@ int main(int argc, char** argv) {
 
 	memcpy(gs.config.jukebox.rival, gs.net.rivals, 4 * 20);
 	sqlite3* sql3;
-	sqlite3_open_v2(gs.is_starter
-			? fs::make_preferred("LR2files/Database.db" ).data()
-			: fs::make_preferred("LR2files/Database/song.db").data(),
-			&sql3,
-			SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_URI,
-			nullptr);
-	LoadLR2CustomFolder(sql3, &gs.config.jukebox, pathScoreDB, gs.is_starter, gs.cmd_directplay, gs.net.customIR);
+	sqlite3_open_v2(fs::make_preferred("LR2files/Database/song.db").data(), &sql3,
+					SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_URI, nullptr);
+	LoadLR2CustomFolder(sql3, &gs.config.jukebox, pathScoreDB, 0, gs.cmd_directplay, gs.net.customIR);
 	if (gs.cmd_directplay == false) {
 		if (loadingGrHandle > 0) {
 			DrawExtendGraph(0, 0, resX, resY, loadingGrHandle, 0);
@@ -746,7 +715,7 @@ int main(int argc, char** argv) {
 			}
 			gs.net.ApplyInsaneList();
 		}
-		if (gs.is_starter == false) {
+		{
 			for (auto& res : loginResult) {
 				printfDx("[%.*s]: %s\n", static_cast<int>(res.first.size()), res.first.data(),
 						 getLoginResultMessage(res.second.get()));
@@ -776,7 +745,7 @@ int main(int argc, char** argv) {
 	InitBmsList(&gs.sSelect);
 	gs.sSelect.maniac_cursor = 0;
 	gs.sSelect.flag_maniacPanel = 0;
-	if (gs.cmd_directplay && !gs.is_starter) { //logic arranged
+	if (gs.cmd_directplay) { //logic arranged
 		gs.sSelect.cur = 0;
 		cstrSprintf(&gs.sSelect.stack_query[gs.sSelect.cur], "SELECT * FROM folder WHERE parent = \'%s\'", AssignCRC32("ROOT").body);
 		gs.sSelect.stack_isFolder[gs.sSelect.cur] = 1;
@@ -790,16 +759,7 @@ int main(int argc, char** argv) {
 		if (tmp == 2) gs.cmd_nosave = 1;
 	}
 	else {
-		if (gs.is_starter) {
-			ErrorLogFmtAdd("スターターモードなので最初のジュークボックスのみ使用します。\n");
-			gs.sSelect.cur = 0;
-			cstrSprintf(&gs.sSelect.stack_query[gs.sSelect.cur], "SELECT * FROM song LEFT JOIN score ON song.hash = score.hash WHERE parent = \'%s\'", AssignCRC32(gs.config.jukebox.path[0]).body);
-			gs.sSelect.stack_isFolder[gs.sSelect.cur] = 0;
-			gs.sSelect.stack_rivalID[gs.sSelect.cur] = 0;
-			gs.sSelect.stack_searchTitle[gs.sSelect.cur] = "検索語句を入力";
-			gs.sSelect.directory = gs.config.jukebox.path;
-		}
-		else {
+		{
 			gs.sSelect.cur = 0;
 			cstrSprintf(&gs.sSelect.stack_query[gs.sSelect.cur], "SELECT * FROM folder WHERE parent = \'%s\'", AssignCRC32("ROOT").body);
 			gs.sSelect.stack_isFolder[gs.sSelect.cur] = 1;
@@ -927,7 +887,7 @@ int main(int argc, char** argv) {
 	gs.audio.param.fxParam[2][PLAYER_2] = gs.config.sound.fxp2_2;
 	InitSound(&gs.audio,gs.config.sound.bufferlength,gs.config.sound.numbuffers,gs.config.sound.disableDSP,gs.config.sound.output,gs.config.sound.driver);
 	ReadLR2SoundSet(&gs, gs.config.skin.skinFilePath[10], 0);
-	if (gs.is_starter == false) {
+	{
 		if (LoadSound(&gs.audio, &gs.gameplay.muon, fs::make_preferred("LR2files/Config/muon.wav").data(), true) == -1) {
 			ErrorLogAdd("muon.wavがありません\n");
 			gs.procSelecter = 0;
@@ -935,7 +895,6 @@ int main(int argc, char** argv) {
 	}
 	clsDx();
 	gs.procSelecter = SCENE_SELECT;
-	gs.po4MainMenuCursor = 0;
 	gs.procPhase = 0;
 	if (gs.cmd_directplay) {
 		gs.procSelecter = SCENE_PLAY;
@@ -989,10 +948,6 @@ int main(int argc, char** argv) {
 	int startTime = GetTimeWrap();
 
 	GetTimeWrap();
-	if (gs.is_starter) {
-		gs.procSelecter = SCENE_PO4SELECT;
-		gs.po4procSelecter = 0;
-	}
 
 	gs.sSelect.cur_song = 0;//DEBUG: cur_song no init in original code, this is temporary init
 	gs.txtStruct.readme.show = 0; //DEBUG: readme.show no init in original code, this is temporary init
@@ -1035,9 +990,6 @@ int main(int argc, char** argv) {
 			case SCENE_KEYCONFIG: return "keyconfig";
 			case SCENE_SKINSELECT: return "skinselect";
 			case SCENE_LUNARIS: return "lunaris";
-			case SCENE_PO4MENU: return "po4menu";
-			case SCENE_PO4DECIDE: return "po4decide";
-			case SCENE_PO4SELECT: return "po4select";
 			case SCENE_COURSERESULT: return "courseresult";
 			default: return "unknown";
 			}
@@ -1159,19 +1111,6 @@ int main(int argc, char** argv) {
 					ProcB_Lunaris(&gs);
 					break;
 
-				case SCENE_PO4MENU:
-					ProcB_PO4Menu(&gs);
-					ProcS_Select(&gs);
-					break;
-
-				case SCENE_PO4DECIDE:
-					ProcB_PO4Decide(&gs);
-					break;
-
-				case SCENE_PO4SELECT:
-					ProcB_PO4Select(&gs);
-					break;
-
 				case SCENE_COURSERESULT:
 					ProcB_CourseResult(&gs,sql3);
 					break;
@@ -1213,15 +1152,6 @@ int main(int argc, char** argv) {
 					break;
 				case 8:
 					ProcI_Lunaris(&gs);
-					break;
-				case 9:
-					ProcI_PO4Menu(&gs, sql3);
-					break;
-				case 10:
-					ProcI_PO4Decide(&gs);
-					break;
-				case 11:
-					ProcI_PO4Select(&gs, sql3);
 					break;
 				default:
 					break;
@@ -1398,7 +1328,7 @@ int main(int argc, char** argv) {
 
 		}
 
-		if (gs.procSelecter == SCENE_PLAY || gs.is_starter) {
+		if (gs.procSelecter == SCENE_PLAY) {
 			if (GetTimeLapse(41, &gs.timer1) >= 0.0 && gs.config.play.bga > 0) {
 				for (int i = 0; i < gs.skstruct.otherObject[4].srcSize; i++) {
 					if (GetOptionFlag_dst(&gs, gs.skstruct.otherObject[4].dst[i].opt1) && GetOptionFlag_dst(&gs, gs.skstruct.otherObject[4].dst[i].opt2)
@@ -1558,7 +1488,7 @@ int main(int argc, char** argv) {
 				printfDx("ノート位置(2P)の変更(カーソルキーで調節)\nx:%d\ny:%d\n", gs.skstruct.adjust.note_x[PLAYER_2], gs.skstruct.adjust.note_y[PLAYER_2]);
 			}
 		}
-		if ( gs.KeyInput.inputID[KEY_INPUT_F1] == 2 && gs.sSelect.flag_maniacPanel == 0 && gs.is_starter == 0) {
+		if ( gs.KeyInput.inputID[KEY_INPUT_F1] == 2 && gs.sSelect.flag_maniacPanel == 0) {
 			printfDx( (gs.sSelect.bmsList[gs.sSelect.cur_song].folderType == 8) ?
 						"F2 マニアックオプション F3 コースのソート変更\nF4 ウインドウモード切り替え F5 IRに接続\nF6  スクリーンショット F7 FPS表示\nF8 フォルダのリロード\n" 
 						: "F2 マニアックオプション F3 レベルの変更\nF4 ウインドウモード切り替え F5 IRに接続\nF6 スク リーンショット F7 FPS表示\nF8 フォルダのリロード\n");
@@ -1927,7 +1857,7 @@ int main(int argc, char** argv) {
 			SetObjectStrings_SongSelect(&gs);
 		}
 		SetMouseDispFlag((gs.KeyInput.mouse_oldX >= 0 && gs.KeyInput.mouse_oldX < skinSizeX && gs.KeyInput.mouse_oldY >= 0 && gs.KeyInput.mouse_oldY < skinSizeY) ? 0 : 1); //TODO_RESOULUTION
-		if ( (gs.procSelecter == SCENE_SELECT || gs.procSelecter == SCENE_PO4MENU) && gs.KeyInput.inputID[KEY_INPUT_ESCAPE]
+		if ( gs.procSelecter == SCENE_SELECT && gs.KeyInput.inputID[KEY_INPUT_ESCAPE]
 				&& (GetTimeLapse(4,&gs.timer1) < 0.0 || GetTimeLapse(4, &gs.timer1) > 100.0) 
 				&& gs.txtStruct.st_text_num == -1 
 				&& GetTimeLapse(0, &gs.timer1) > gs.skstruct.startinput_start ){

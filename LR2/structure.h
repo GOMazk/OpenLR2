@@ -1675,13 +1675,6 @@ struct game {
 	struct AUDIO audio;
 	struct NETWORK net;
 	std::vector<std::future<std::pair<std::pair<std::string, std::string>, int>>> hThreadBanner;
-	int po4procSelecter;
-	int po4nextProc;
-	int po4sceneTimerID	;
-	int po4sceneTimerIDNext;
-	int po4sceneFadeout;
-	int po4cur_song;
-	int po4MainMenuCursor;
 	int procSelecter; /* 2:select 3:deciide 4:play 5:result 6:keyconfig 7:skinselect */
 	int procPhase;
 	struct gameplay gameplay;
@@ -1689,7 +1682,6 @@ struct game {
 	CSTR directoryPath;
 	CSTR directoryFilename;
 	CSTR baseDirectory;
-	int is_starter;
 	bool is_clicked_screenModeChange;
 	bool flag_Screenshot{};
 	bool flag_showFPS{};
@@ -1698,9 +1690,6 @@ struct game {
 	bool cmd_auto;
 	bool is_recordmode;
 	bool auto2avi;
-	bool po4_23da8;
-	bool po4flagSceneStart;
-	bool po4flagSceneEnd;
 };
 
 struct SkinHeader { /* SkinInfo */

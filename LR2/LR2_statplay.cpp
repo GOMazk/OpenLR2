@@ -585,10 +585,6 @@ int SaveResult(game *g, sqlite3* sql) {
 	SetObjectString(20, g->net.IRresultMessage.fillzero(), g->txtStruct.objectStr);
 
 	memcpy(&g->sSelect.old, &g->sSelect.bmsList[g->sSelect.cur_song].mybest,sizeof(STATUS));
-	if (g->is_starter) {
-		g->gameplay.isForceEasy = 0;
-		g->gameplay.isNosave = 0;
-	}
 
 	g->gameplay.player[PLAYER_1].lastCourseGaugeType = g->gameplay.player[PLAYER_1].gaugeType; // If you finish a course stage with exscore 0, this code won't run and you may start the next stage with same gauge as one displayed on result... First hit note will reset it back to normal.
 
@@ -696,7 +692,7 @@ int SaveResult(game *g, sqlite3* sql) {
 		UpdatePlayerStat(&g->gameplay.playerstat, sql);
 		g->sSelect.oldIRrank = bms.mybest.IRranking;
 
-		if (g->net.isOnline && g->is_starter == 0) {
+		if (g->net.isOnline) {
 			ErrorLogAdd("IRに登録しますか？\n");
 			g->net.myRanking.InitRanking();
 			if (g->gameplay.flag_longsound || g->gameplay.flag_0note) {
@@ -806,9 +802,9 @@ int SaveResult(game *g, sqlite3* sql) {
 			}
 		}
 
-		if (g->config.play.battle != OPTION_BATTLE_BATTLE || g->is_starter) {
+		if (g->config.play.battle != OPTION_BATTLE_BATTLE) {
 
-			if ((g->gameplay.freqSpeedMultiplier < 1.0 || g->config.play.m_isLunaris) && g->is_starter == 0) {
+			if (g->gameplay.freqSpeedMultiplier < 1.0 || g->config.play.m_isLunaris) {
 				if (g->gameplay.replay.status == 2) return -1;
 
 				g->gameplay.playerstat.playcount++;
@@ -828,7 +824,7 @@ int SaveResult(game *g, sqlite3* sql) {
 				return 0;
 			}
 
-			else if (g->config.play.battle == OPTION_BATTLE_DBATTLE && g->is_starter == 0) {
+			else if (g->config.play.battle == OPTION_BATTLE_DBATTLE) {
 				if (g->gameplay.replay.status == 2) return -1;
 
 				if (g->sSelect.bmsList[g->sSelect.cur_song].mybest.clear_db < g->gameplay.player[PLAYER_1].clearType) {
@@ -856,7 +852,7 @@ int SaveResult(game *g, sqlite3* sql) {
 				return 0;
 			}
 
-			else if (g->config.play.battle == OPTION_BATTLE_SP2DP && g->is_starter == 0) {
+			else if (g->config.play.battle == OPTION_BATTLE_SP2DP) {
 				if (g->gameplay.replay.status == 2) return -1;
 
 				if (g->sSelect.bmsList[g->sSelect.cur_song].mybest.clear_sd < g->gameplay.player[PLAYER_1].clearType) {
@@ -884,7 +880,7 @@ int SaveResult(game *g, sqlite3* sql) {
 				return 0;
 			}
 
-			else if (g->config.play.m_isExtra && g->is_starter == 0){
+			else if (g->config.play.m_isExtra){
 				if (g->gameplay.replay.status == 2) return -1;
 				
 				if (g->sSelect.bmsList[g->sSelect.cur_song].mybest.clear_ex < g->gameplay.player[PLAYER_1].clearType) {
@@ -912,7 +908,7 @@ int SaveResult(game *g, sqlite3* sql) {
 				return 0;
 			}
 
-			else if (((g->config.play.assist[PLAYER_1] == 1 || g->config.play.assist[PLAYER_2] == 1) || g->config.play.hsfix == OPTION_HSFIX_CONSTANT || (g->config.play.random[PLAYER_1] > OPTION_RANDOM_SRANDOM || g->config.play.random[PLAYER_2] > OPTION_RANDOM_SRANDOM)) && g->is_starter == 0) { 
+			else if ((g->config.play.assist[PLAYER_1] == 1 || g->config.play.assist[PLAYER_2] == 1) || g->config.play.hsfix == OPTION_HSFIX_CONSTANT || (g->config.play.random[PLAYER_1] > OPTION_RANDOM_SRANDOM || g->config.play.random[PLAYER_2] > OPTION_RANDOM_SRANDOM)) {
 				if (g->gameplay.replay.status == 2) return -1;
 
 				if (g->gameplay.player[PLAYER_1].clearType > 2) g->gameplay.player[PLAYER_1].clearType = 2;
@@ -1038,7 +1034,7 @@ int SaveResult(game *g, sqlite3* sql) {
 				UpdatePlayerStat(&g->gameplay.playerstat, sql);
 				g->sSelect.oldIRrank = g->sSelect.bmsList[g->sSelect.cur_song].mybest.IRranking;
 
-				if (g->net.isOnline && g->is_starter == 0) {
+				if (g->net.isOnline) {
 					if (g->gameplay.flag_longsound) {
 						g->net.IRresultMessage = "この曲はIRに登録できません";
 					}

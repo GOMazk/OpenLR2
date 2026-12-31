@@ -10,7 +10,7 @@
 void ReactInput(game *g) {
 
 	GetTimeWrap();
-	if (g->txtStruct.readme.show > 0 && g->is_starter == 0) {
+	if (g->txtStruct.readme.show > 0) {
 
 		g->txtStruct.readme.h += g->KeyInput.mousewheel * g->skstruct.src_README[0].op1;
 
@@ -178,14 +178,14 @@ void ReactInput(game *g) {
 		const bool coverActiveP1 = (g->config.play.lanecover[PLAYER_1] && g->gameplay.lanecoverDisplayP1 == 1);
 
 		// Wheel: lift when cover inactive; otherwise cover ±1
-		if (g->is_starter == 0 && g->config.play.lift[PLAYER_1] && !coverActiveP1 && g->KeyInput.mousewheel != 0) {
+		if (g->config.play.lift[PLAYER_1] && !coverActiveP1 && g->KeyInput.mousewheel != 0) {
 			g->config.play.liftv[PLAYER_1] -= g->KeyInput.mousewheel;
 		}
 		else if (g->config.play.lanecover[PLAYER_1] == 1) {
 			g->config.play.lanecoverv[PLAYER_1] -= g->KeyInput.mousewheel;
 		}
 
-		if (g->is_starter == 0) {
+		{
 			const bool coverActiveP2 = (g->config.play.lanecover[PLAYER_2] && g->gameplay.lanecoverDisplayP2 == 1);
 			const bool startOrSelectP1 = (p1[BUTTON_START] == INPUT_HOLD || p1[BUTTON_SELECT] == INPUT_HOLD);
 			const bool startOrSelectP2 = (p2[BUTTON_START] == INPUT_HOLD || p2[BUTTON_SELECT] == INPUT_HOLD);
