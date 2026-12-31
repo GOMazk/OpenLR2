@@ -920,6 +920,7 @@ struct inputStructure {
 	int keyboard_presscount{};
 	int joypad_presscount{};
 	int MIDI_presscount{};
+	bool skipMouseWheelInput{};
 };
 
 struct SkinAdjust {

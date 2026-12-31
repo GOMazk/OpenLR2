@@ -1,7 +1,10 @@
 ﻿#include "En_input.h"
-#include "En_timer.h"
-#include "En_graphic.h"
+
 #include <DxLib.h>
+
+#include <utility>
+
+#include "En_timer.h"
 
 #ifndef _WIN32
 #include "En_dxlibstub.h"
@@ -12,6 +15,8 @@
 
 #ifdef _WIN32
 #include <windows.h>
+
+#include "En_graphic.h"
 #else
 struct HMIDIIN {};
 #ifndef CALLBACK
@@ -63,6 +68,21 @@ static void FixMousePointWithClientPosition(int* mouseX, int* mouseY) {
 	*mouseY = scaleClientPointToSkin(cursorPoint.y, clientHeight, skinSizeY);
 }
 #endif // _WIN32
+
+static bool IsCursorOverMainWindow()
+{
+	auto GetMousePointReal = []() -> std::pair<int, int> {
+		int x, y;
+		GetMousePoint(&x, &y);
+		double scaleX, scaleY;
+		GetWindowSizeExtendRate(&scaleX, &scaleY);
+		return {static_cast<int>(static_cast<double>(x) * scaleX), static_cast<int>(static_cast<double>(y) * scaleY)};
+	};
+	auto [x, y] = GetMousePointReal();
+	int sizeX, sizeY;
+	GetWindowSize(&sizeX, &sizeY);
+	return x >= 0 && x < sizeX && y >= 0 && y < sizeY;
+}
 
 // TODO structure array rework
 int InitInputStructure2(inputStructure *is){ // Called on scene end
@@ -202,7 +222,13 @@ static void ProcessInput(inputStructure* is, int interval) {
 	char new_keyInput[256];
 	int keyError;
 
-	if (GetWindowActiveFlag() == 0) return;
+	if (GetWindowActiveFlag() == 0) {
+		// DirectInput reads the mouse in background mode, so the wheel also counts movement made
+		// in other windows. It must still be read here to drain it, then dropped if it was not ours:
+		// accumulated while inactive, or scrolled over another window.
+		is->skipMouseWheelInput = true;
+		return;
+	}
 
 	GetMousePoint(&mouseX, &mouseY);
 #ifdef _WIN32
@@ -221,7 +247,11 @@ static void ProcessInput(inputStructure* is, int interval) {
 		is->mouse_moveflag = 1;
 		is->mouse_recentMoveTime = GetTimeWrap();
 	}
-	is->mousewheel = GetMouseWheelRotVol();
+	{
+		const int wheel = GetMouseWheelRotVol();
+		is->mousewheel = !is->skipMouseWheelInput && IsCursorOverMainWindow() ? wheel : 0;
+	}
+	is->skipMouseWheelInput = false;
 	if ((GetMouseInput() & 1) == 0) {
 		is->is_doubleclick = 0;
 		if (is->mouse_buttonL == 0 || is->mouse_buttonL == 3) {
