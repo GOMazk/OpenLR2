@@ -66,9 +66,6 @@
     <ClInclude Include="..\LR2\Scene06_Keyconfig.h" />
     <ClInclude Include="..\LR2\Scene07_Skinselect.h" />
     <ClInclude Include="..\LR2\Scene08_Lunaris.h" />
-    <ClInclude Include="..\LR2\Scene09_Po4menu.h" />
-    <ClInclude Include="..\LR2\Scene10_Po4decide.h" />
-    <ClInclude Include="..\LR2\Scene11_Po4select.h" />
     <ClInclude Include="..\LR2\Scene13_Courseresult.h" />
     <ClInclude Include="..\LR2\Scenes.h" />
     <ClInclude Include="..\LR2\strclass.h" />
@@ -112,9 +109,6 @@
     <ClCompile Include="..\LR2\Scene06_Keyconfig.cpp" />
     <ClCompile Include="..\LR2\Scene07_Skinselect.cpp" />
     <ClCompile Include="..\LR2\Scene08_Lunaris.cpp" />
-    <ClCompile Include="..\LR2\Scene09_Po4menu.cpp" />
-    <ClCompile Include="..\LR2\Scene10_Po4decide.cpp" />
-    <ClCompile Include="..\LR2\Scene11_Po4select.cpp" />
     <ClCompile Include="..\LR2\Scene13_Courseresult.cpp" />
     <ClCompile Include="..\LR2\strclass.cpp" />
   </ItemGroup>

@@ -895,7 +895,6 @@ int main(int argc, char** argv) {
 	}
 	clsDx();
 	gs.procSelecter = SCENE_SELECT;
-	gs.po4MainMenuCursor = 0;
 	gs.procPhase = 0;
 	if (gs.cmd_directplay) {
 		gs.procSelecter = SCENE_PLAY;
@@ -991,9 +990,6 @@ int main(int argc, char** argv) {
 			case SCENE_KEYCONFIG: return "keyconfig";
 			case SCENE_SKINSELECT: return "skinselect";
 			case SCENE_LUNARIS: return "lunaris";
-			case SCENE_PO4MENU: return "po4menu";
-			case SCENE_PO4DECIDE: return "po4decide";
-			case SCENE_PO4SELECT: return "po4select";
 			case SCENE_COURSERESULT: return "courseresult";
 			default: return "unknown";
 			}
@@ -1115,19 +1111,6 @@ int main(int argc, char** argv) {
 					ProcB_Lunaris(&gs);
 					break;
 
-				case SCENE_PO4MENU:
-					ProcB_PO4Menu(&gs);
-					ProcS_Select(&gs);
-					break;
-
-				case SCENE_PO4DECIDE:
-					ProcB_PO4Decide(&gs);
-					break;
-
-				case SCENE_PO4SELECT:
-					ProcB_PO4Select(&gs);
-					break;
-
 				case SCENE_COURSERESULT:
 					ProcB_CourseResult(&gs,sql3);
 					break;
@@ -1169,15 +1152,6 @@ int main(int argc, char** argv) {
 					break;
 				case 8:
 					ProcI_Lunaris(&gs);
-					break;
-				case 9:
-					ProcI_PO4Menu(&gs, sql3);
-					break;
-				case 10:
-					ProcI_PO4Decide(&gs);
-					break;
-				case 11:
-					ProcI_PO4Select(&gs, sql3);
 					break;
 				default:
 					break;
@@ -1883,7 +1857,7 @@ int main(int argc, char** argv) {
 			SetObjectStrings_SongSelect(&gs);
 		}
 		SetMouseDispFlag((gs.KeyInput.mouse_oldX >= 0 && gs.KeyInput.mouse_oldX < skinSizeX && gs.KeyInput.mouse_oldY >= 0 && gs.KeyInput.mouse_oldY < skinSizeY) ? 0 : 1); //TODO_RESOULUTION
-		if ( (gs.procSelecter == SCENE_SELECT || gs.procSelecter == SCENE_PO4MENU) && gs.KeyInput.inputID[KEY_INPUT_ESCAPE]
+		if ( gs.procSelecter == SCENE_SELECT && gs.KeyInput.inputID[KEY_INPUT_ESCAPE]
 				&& (GetTimeLapse(4,&gs.timer1) < 0.0 || GetTimeLapse(4, &gs.timer1) > 100.0) 
 				&& gs.txtStruct.st_text_num == -1 
 				&& GetTimeLapse(0, &gs.timer1) > gs.skstruct.startinput_start ){
