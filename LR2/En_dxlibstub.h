@@ -144,6 +144,14 @@ inline int GetWindowPosition(int *x, int *y) {
   return -1;
 }
 
+inline double GetWindowSizeExtendRate(double* ExRateX = nullptr, double* ExRateY = nullptr)
+{
+	if(ExRateX)
+		*ExRateX = 1.;
+	if(ExRateY)
+		*ExRateY = 1.;
+	return 1.;
+}
 // \retval 0 None
 inline int GetUseDirect3DVersion() { return 0; }
 // \retval 0 Inactive
