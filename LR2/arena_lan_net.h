@@ -4,6 +4,7 @@
 
 #include <msgpack.hpp>
 
+#include <cstddef>
 #include <mutex>
 #include <span>
 #include <string>
@@ -47,14 +48,17 @@ struct Address {
 	MSGPACK_DEFINE(host, port);
 };
 
+[[nodiscard]] constexpr std::size_t combineHashes(std::size_t seed, std::size_t value) noexcept {
+	return seed ^ (value + 0x9e3779b9u + (seed << 6) + (seed >> 2));
+}
+
 } // namespace openlr2::arena_lan
 
 template <>
 struct std::hash<openlr2::arena_lan::Address> {
 	size_t operator()(const openlr2::arena_lan::Address& addr) const noexcept {
-		const size_t host = std::hash<std::string>{}(addr.host);
-		const size_t port = std::hash<unsigned short>{}(addr.port);
-		return host ^ (port + 0x9e3779b9u + (host << 6) + (host >> 2));
+		return openlr2::arena_lan::combineHashes(
+			std::hash<std::string>{}(addr.host), std::hash<unsigned short>{}(addr.port));
 	}
 };
 
