@@ -1689,7 +1689,6 @@ struct game {
 	CSTR directoryPath;
 	CSTR directoryFilename;
 	CSTR baseDirectory;
-	int is_starter;
 	bool is_clicked_screenModeChange;
 	bool flag_Screenshot{};
 	bool flag_showFPS{};

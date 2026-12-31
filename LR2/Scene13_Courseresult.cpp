@@ -106,7 +106,7 @@ int ProcS_subCourseResult(game *g, sqlite3 *sql) {
 		g->net.rankingData.Init();
 	}
 
-	if (g->net.isOnline && g->is_starter == 0 && g->sSelect.bmsList[g->sSelect.cur_song].courseIR == 1) {
+	if (g->net.isOnline && g->sSelect.bmsList[g->sSelect.cur_song].courseIR == 1) {
 		if (g->gameplay.flag_longsound) {
 			g->net.IRresultMessage = "このコースはIRに登録できません";
 			SetObjectString(20, g->net.IRresultMessage, g->txtStruct.objectStr);

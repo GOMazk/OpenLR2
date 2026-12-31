@@ -1228,7 +1228,7 @@ int ProcGame(game *g) {
 
 	if (GetTimeWrap() < g->gameplay.timetick + POLLGAP) return 1; //pollrate 500 -> 1000
 	g->gameplay.timetick = GetTimeWrap();
-	if (GetTimeLapse(160, &g->timer1) < 0.0 && g->is_starter == 0 && g->gameplay.isPreviewLoad == 0) {
+	if (GetTimeLapse(160, &g->timer1) < 0.0 && g->gameplay.isPreviewLoad == 0) {
 		SetTimeLapse(160, &g->timer1);
 		PlaySound(&g->audio,&g->gameplay.muon,g->audio.chnBgm);
 		ResetPressCount(&g->KeyInput);
@@ -1289,7 +1289,7 @@ int ProcGame(game *g) {
 				ReactInput(g);
 			}
 
-			if (g->is_starter || (g->procSelecter == SCENE_PLAY && g->procPhase != 2 && g->procPhase != 3)) {
+			if (g->procSelecter == SCENE_PLAY && g->procPhase != 2 && g->procPhase != 3) {
 				if ((g->gameplay.player[PLAYER_1].HP[gaugeType[PLAYER_1]] >= 2.0 || g->config.play.battle == OPTION_BATTLE_BATTLE) && (g->gameplay.player[PLAYER_1].HP[gaugeType[PLAYER_1]] >= 2.0 || g->gameplay.player[PLAYER_2].HP[gaugeType[PLAYER_2]] >= 2.0 || g->config.play.battle != OPTION_BATTLE_BATTLE) || g->gameplay.isPreviewLoad) {
 
 					if (g->gameplay.isAutoplay == 0 && !g->config.play.m_isLunaris && g->gameplay.isPreviewLoad == 0) {
@@ -1344,7 +1344,7 @@ int ProcGame(game *g) {
 					LogGraphData(&g->gameplay.rategraph[0], g->gameplay.highScore.rate, t142, g->gameplay.song_runtime);
 					LogGraphData(&g->gameplay.rategraph[1], g->gameplay.targetScore.rate, t142, g->gameplay.song_runtime);
 
-					if (g->gameplay.isAutoplay == 0 && g->is_starter == 0 && g->gameplay.isPreviewLoad == 0) {
+					if (g->gameplay.isAutoplay == 0 && g->gameplay.isPreviewLoad == 0) {
 						int t160 = GetTimeLapse(160, &g->timer1);
 						if (t160 >= 5000) {
 							g->gameplay.delayCheckCount++;
@@ -1574,16 +1574,8 @@ int ProcGame(game *g) {
 			ErrorLogFmtAdd("endtime\n");
 			break;
 		}
-		if (g->is_starter) {
-			if (g->KeyInput.inputID[KEY_INPUT_ESCAPE] == 2 || (g->KeyInput.p1_buttonInput[12] == 2 && g->KeyInput.p1_buttonInput[13] == 2)) {
-				for (int i = 0; i < SLOTS; i++) {
-					StopSound(&g->gameplay.keysound[i]);
-				}
-				break;
-			}
-		}
 
-		if (g->is_starter == 0) {
+		{
 			if (g->procSelecter != SCENE_PLAY || g->procPhase == 2 || g->procPhase == 3) {
 				break;
 			}
@@ -1677,33 +1669,6 @@ int ProcGame(game *g) {
 			}
 			g->gameplay.flag_threadExist = 0;
 			g->gameplay.flag_gameinput = 0;
-			if (g->is_starter) {
-				g->po4_23da8 = 1;
-				g->po4flagSceneStart = 1;
-				if (g->gameplay.isAutoplay == 0 && g->config.play.autojudge == 0 && g->gameplay.player[PLAYER_1].exscore > 0) {
-					SetTimeLapse(411, &g->timer1);
-					g->gameplay.player[PLAYER_1].clearType = 1;
-					if(g->gameplay.player[PLAYER_1].totalnotes == g->gameplay.player[PLAYER_1].max_combo)
-						g->gameplay.player[PLAYER_1].clearType = 5;
-					else if (g->gameplay.player[PLAYER_1].note_current == g->gameplay.player[PLAYER_1].totalnotes && g->gameplay.player[PLAYER_1].HP[gaugeType[PLAYER_1]] >= 80.0) {
-						//if(g->gameplay.player[PLAYER_1].judgecount[2] + g->gameplay.player[PLAYER_1].judgecount[1] < 10) //TOFIX: BP under 10 is considered as hard clear, but not working. now, do we want it? // it's starter mode or plugout4 code, don't mind it
-						//	g->gameplay.player[PLAYER_1].clearType = 4;
-						g->gameplay.player[PLAYER_1].clearType = 3;
-					}
-				}
-				else {
-					ResetTimeLapse(41, &g->timer1);
-					ResetTimeLapse(140, &g->timer1);
-					SetTimeLapse(412, &g->timer1);
-					g->po4sceneFadeout = g->skstruct.event_FADEOUT[5];
-					g->po4sceneTimerID = 412;
-					g->po4nextProc = 5;
-					g->po4sceneTimerIDNext = 404;
-					g->po4flagSceneEnd = 1;
-					g->po4procSelecter = 12;
-					g->po4flagSceneStart = 1;
-				}
-			}
 			if (g->gameplay.muon.load) {
 				StopSound(&g->gameplay.muon);
 			}

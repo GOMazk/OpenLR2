@@ -2728,21 +2728,13 @@ int LoadFilteredBmsListFromDB(CSTR query, sqlite3 *sql, SONGSELECT *ss, int *dif
 }
 
 // LoadLR2CustomFolder
-int LoadLR2CustomFolder(sqlite3 *sql, CONFIG_JUKEBOX *jb, CSTR scoreDBpath, char flag_starter, char flag_direct, CUSTOMIR_MANAGER& customIR) {
+int LoadLR2CustomFolder(sqlite3 *sql, CONFIG_JUKEBOX *jb, CSTR scoreDBpath, char /*used_to_be_flag_starter*/, char flag_direct, CUSTOMIR_MANAGER& customIR) {
 
 	sqlite3 *scoreDB, *tagDB;
 	char query[1024], query2[256];
 
 	int folderAddCount = 0;
-	if (flag_starter) {
-		SQL_Run("CREATE TABLE player(id TEXT primary key,hash TEXT,name TEXT,irid TEXT,irhash TEXT,playcount INTEGER,clear INTEGER,fail INTEGER,perfect INTEGER,great INTEGER,good INTEGER,bad INTEGER,poor INTEGER,playtime INTEGER,combo INTEGER,maxcombo INTEGER,grade_7 INTEGER,grade_5 INTEGER,grade_14 INTEGER,grade_10 INTEGER,grade_9 INTEGER,trial INTEGER,option INTEGER,systemversion INTEGER,gradeversion INTEGER, trialversion INTEGER,scorehash TEXT)", sql);
-		SQL_Run("CREATE TABLE folder(title TEXT ,subtitle TEXT ,category TEXT,info_a TEXT,info_b TEXT,command TEXT,path TEXT primary key,type INTEGER,banner TEXT,parent TEXT,date INTEGER,max INTEGER,adddate INTEGER)", sql);
-		SQL_Run("CREATE TABLE song(hash TEXT ,title TEXT ,subtitle TEXT ,genre TEXT,artist TEXT,subartist TEXT,tag TEXT ,path TEXT primary key ,type INTEGER,folder TEXT,stagefile TEXT,banner TEXT,backbmp TEXT,parent TEXT,level INTEGER,difficulty INTEGER,maxbpm INTEGER,minbpm INTEGER,mode INTEGER,judge INTEGER,longnote INTEGER,bga INTEGER,random INTEGER,date INTEGER,favorite INTEGER,txt INTEGER,karinotes INTEGER,adddate INTEGER)", sql);
-		SQL_Run("CREATE TABLE course(id INTEGER primary key,title TEXT,line INTEGER,hash TEXT)", sql);
-		SQL_Run("CREATE TABLE tag(hash TEXT primary key,title TEXT ,subtitle TEXT ,genre TEXT,artist TEXT,subartist TEXT,tag TEXT ,level INTEGER,difficulty INTEGER,mode INTEGER)", sql);
-		SQL_Run("CREATE TABLE score(hash TEXT primary key,clear INTEGER,perfect INTEGER,great INTEGER,good INTEGER,bad INTEGER,poor INTEGER,totalnotes INTEGER,maxcombo INTEGER,minbp INTEGER,playcount INTEGER,clearcount INTEGER,failcount INTEGER,rank INTEGER,rate INTEGER,clear_db INTEGER,op_history INTEGER,scorehash TEXT,ghost TEXT,clear_sd INTEGER,clear_ex INTEGER,op_best INTEGER, rseed INTEGER, complete INTEGER)", sql);
-	}
-	else {
+	{
 		if (flag_direct == 0) {
 			// FIXME: out of bounds write if jb->numOfPath == jb->path.size(). Make jb->path a vector.
 			//TODO : make define customfolderoption constant
@@ -2854,16 +2846,13 @@ int LoadLR2CustomFolder(sqlite3 *sql, CONFIG_JUKEBOX *jb, CSTR scoreDBpath, char
 		}
 		sqlite3_finalize(pStmt);
 
-		if (flag_starter) {
-			GetFolderDataFromPath(jb->path[0], sql);
-		}
-		else {
+		{
 			for (int i = 0; i < jb->numOfPath; i++) {
 				GetFolderDataFromPath(jb->path[i], sql);
 			}
 		}
 
-		if (jb->autoreload == 2 || flag_starter) {
+		if (jb->autoreload == 2) {
 			const double reloadStartedAt = GetTime();
 			BuildSongReloadSnapshot(sql);
 
@@ -2887,7 +2876,7 @@ int LoadLR2CustomFolder(sqlite3 *sql, CONFIG_JUKEBOX *jb, CSTR scoreDBpath, char
 		SetUndefinedDifficulty(sql);
 		ErrorLogAdd("データベースチェックは終了しました。 / Database check finished.\n");
 
-		if (flag_starter == 0) {
+		{
 			SQL_Run(fs::make_preferred("DELETE FROM folder WHERE path LIKE \'LR2files/Rival/%\'").data(), sql);
 			SQL_Run(fs::make_preferred("DELETE FROM folder WHERE path LIKE \'LR2files/CustomIRRival/%\'").data(), sql);
 
