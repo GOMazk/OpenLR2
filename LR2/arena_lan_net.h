@@ -92,10 +92,6 @@ struct PeerList {
 	std::unordered_map<Address, Peer> list;
 	Address host;
 
-	PeerList() = default;
-	PeerList(std::unordered_map<Address, Peer> l, Address h)
-		: list(std::move(l)), host(std::move(h)) {}
-
 	MSGPACK_DEFINE(list, host);
 };
 
@@ -115,9 +111,6 @@ struct ScoreMessage {
 	Score score{};
 	Address player;
 
-	ScoreMessage() = default;
-	ScoreMessage(Score s, Address p) : score(std::move(s)), player(std::move(p)) {}
-
 	MSGPACK_DEFINE(score, player);
 };
 
@@ -125,10 +118,6 @@ struct Message {
 	std::string message;
 	Address player;
 	bool systemMessage{};
-
-	Message() = default;
-	Message(std::string m, Address p, bool sys)
-		: message(std::move(m)), player(std::move(p)), systemMessage(sys) {}
 
 	MSGPACK_DEFINE(message, player, systemMessage);
 };
