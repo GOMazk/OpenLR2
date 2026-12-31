@@ -2,14 +2,19 @@
 
 English | [한국어](openlr2-arena.ko.md) | [简体中文](openlr2-arena.zh-Hans.md) | [日本語](openlr2-arena.ja.md)
 
-LAN multiplayer client compatible with [LR2ArenaEx](https://github.com/SayakaIsBaka/LR2ArenaEx) wire protocol. OpenLR2 does **not** embed a server — run LR2ArenaEx (or its standalone server) and point the client at it.
+OpenLR2 is a LAN multiplayer client compatible with the [LR2ArenaEx](https://github.com/SayakaIsBaka/LR2ArenaEx) protocol. The server runs separately.
 
 Overlay skin / graph / items / room-code UI are **not** in this MVP branch (`feat/arena`). They live on `feat/arena_overlay`.
 
-## Setup
+## Choose a server
 
-1. Start **LR2ArenaEx** (or standalone) so it listens on port `2222` (default).
-2. In `LR2files/Config/openlr2-config.xml`:
+For a LAN match, run one server on the host PC. See [LR2ArenaEx standalone](https://github.com/SayakaIsBaka/LR2ArenaEx/tree/master/LR2ArenaEx/standalone) for C++ build and hosting instructions or [JLR2ArenaEx](https://github.com/Catizard/JLR2ArenaEx) for the Java implementation. The example below uses port `2222`.
+
+To connect to the Stellaverse IR server, set `arena_host` to `wss://ir.stellabms.xyz/arena-ws/` on each PC. No local server or room code is needed.
+
+## Client settings
+
+Edit the network settings in `LR2files/Config/openlr2-config.xml`.
 
 ```xml
 <network>
@@ -19,7 +24,7 @@ Overlay skin / graph / items / room-code UI are **not** in this MVP branch (`fea
 </network>
 ```
 
-Use the host PC’s LAN IP for other machines. Full `ws://` / `wss://` URL bases are also accepted for `arena_host` (then `arena_port` is ignored).
+Use `127.0.0.1` on the server PC and the server’s LAN IP on other PCs. A full `ws://` or `wss://` URL in `arena_host` overrides `arena_port`.
 
 ## Tester controls
 

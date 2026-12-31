@@ -2,14 +2,19 @@
 
 [English](openlr2-arena.md) | [한국어](openlr2-arena.ko.md) | 简体中文 | [日本語](openlr2-arena.ja.md)
 
-兼容 [LR2ArenaEx](https://github.com/SayakaIsBaka/LR2ArenaEx) 协议的 LAN 客户端。不内置服务器，请先启动 LR2ArenaEx（或 standalone）。
+OpenLR2 是兼容 [LR2ArenaEx](https://github.com/SayakaIsBaka/LR2ArenaEx) 协议的局域网对战客户端。服务器需单独运行。
 
 皮肤大厅 / 图表 / 道具 / 房间码 UI **不在**本 MVP（`feat/arena`），见 `feat/arena_overlay`。
 
-## 配置
+## 选择服务器
 
-1. 启动 **LR2ArenaEx**（或 standalone）监听 `2222`。
-2. `LR2files/Config/openlr2-config.xml`:
+局域网对战时，只需在一台主机上运行服务器。C++ 版的构建和运行方法请参阅 [LR2ArenaEx standalone](https://github.com/SayakaIsBaka/LR2ArenaEx/tree/master/LR2ArenaEx/standalone)，Java 版的使用方法请参阅 [JLR2ArenaEx](https://github.com/Catizard/JLR2ArenaEx)。下例使用端口 `2222`。
+
+要连接到 Stellaverse IR 服务器，请在每台电脑上将 `arena_host` 设为 `wss://ir.stellabms.xyz/arena-ws/`。无需启动本地服务器或输入房间代码。
+
+## 客户端配置
+
+修改 `LR2files/Config/openlr2-config.xml` 中的网络设置。
 
 ```xml
 <network>
@@ -18,6 +23,8 @@
 	<arena_username>Player</arena_username>
 </network>
 ```
+
+在运行服务器的电脑上使用 `127.0.0.1`，其他电脑使用服务器的局域网 IP 地址。如果 `arena_host` 是以 `ws://` 或 `wss://` 开头的完整 URL，客户端会忽略 `arena_port`。
 
 ## 测试操作
 

@@ -2,14 +2,19 @@
 
 [English](openlr2-arena.md) | 한국어 | [简体中文](openlr2-arena.zh-Hans.md) | [日本語](openlr2-arena.ja.md)
 
-[LR2ArenaEx](https://github.com/SayakaIsBaka/LR2ArenaEx) 와이어와 호환되는 LAN 클라이언트입니다. 서버는 내장하지 않습니다. LR2ArenaEx(또는 standalone)를 띄운 뒤 접속하세요.
+OpenLR2는 [LR2ArenaEx](https://github.com/SayakaIsBaka/LR2ArenaEx) 프로토콜과 호환되는 LAN 멀티플레이 클라이언트입니다. 서버는 별도로 실행합니다.
 
 오버레이 스킨 / 그래프 / 아이템 / 룸코드 UI는 이 MVP(`feat/arena`)에 **없습니다**. `feat/arena_overlay`에 있습니다.
 
-## 설정
+## 서버 선택
 
-1. **LR2ArenaEx**(또는 standalone)를 켜서 `2222`에서 대기.
-2. `LR2files/Config/openlr2-config.xml`:
+LAN에서 플레이하려면 호스트 PC 한 대에서 서버를 실행하세요. C++ 서버 빌드와 실행 방법은 [LR2ArenaEx standalone](https://github.com/SayakaIsBaka/LR2ArenaEx/tree/master/LR2ArenaEx/standalone), Java 서버 사용법은 [JLR2ArenaEx](https://github.com/Catizard/JLR2ArenaEx)를 참고하세요. 아래 예시는 포트 `2222`를 사용합니다.
+
+Stellaverse IR 서버에 접속하려면 각 PC의 `arena_host`에 `wss://ir.stellabms.xyz/arena-ws/`를 입력하세요. 별도 서버를 실행하거나 방 코드를 입력할 필요가 없습니다.
+
+## 클라이언트 설정
+
+`LR2files/Config/openlr2-config.xml`에서 네트워크 설정을 수정하세요.
 
 ```xml
 <network>
@@ -19,7 +24,7 @@
 </network>
 ```
 
-다른 PC는 호스트 LAN IP를 넣습니다.
+서버를 실행하는 PC에서는 `127.0.0.1`을, 다른 PC에서는 서버의 LAN IP 주소를 사용하세요. `arena_host`에 `ws://` 또는 `wss://`로 시작하는 전체 URL을 입력하면 `arena_port`는 무시됩니다.
 
 ## 테스터 조작
 

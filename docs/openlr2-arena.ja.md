@@ -2,14 +2,19 @@
 
 [English](openlr2-arena.md) | [한국어](openlr2-arena.ko.md) | [简体中文](openlr2-arena.zh-Hans.md) | 日本語
 
-[LR2ArenaEx](https://github.com/SayakaIsBaka/LR2ArenaEx) 互換の LAN クライアントです。サーバーは内蔵しません。LR2ArenaEx（または standalone）を起動して接続してください。
+OpenLR2 は [LR2ArenaEx](https://github.com/SayakaIsBaka/LR2ArenaEx) プロトコルに対応した LAN 対戦クライアントです。サーバーは別途起動します。
 
 オーバーレイ / グラフ / アイテム / ルームコード UI は本 MVP（`feat/arena`）に**ありません**。`feat/arena_overlay` 側です。
 
-## 設定
+## サーバーの選択
 
-1. **LR2ArenaEx**（または standalone）を `2222` で起動。
-2. `LR2files/Config/openlr2-config.xml`:
+LAN 対戦ではホスト PC 1 台でサーバーを起動します。C++ 版のビルドと起動方法は [LR2ArenaEx standalone](https://github.com/SayakaIsBaka/LR2ArenaEx/tree/master/LR2ArenaEx/standalone)、Java 版の使い方は [JLR2ArenaEx](https://github.com/Catizard/JLR2ArenaEx) を参照してください。以下の例ではポート `2222` を使用します。
+
+Stellaverse IR サーバーに接続するには、各 PC の `arena_host` に `wss://ir.stellabms.xyz/arena-ws/` を指定します。ローカルサーバーの起動やルームコードの入力は不要です。
+
+## クライアント設定
+
+`LR2files/Config/openlr2-config.xml` のネットワーク設定を編集します。
 
 ```xml
 <network>
@@ -18,6 +23,8 @@
 	<arena_username>Player</arena_username>
 </network>
 ```
+
+サーバーを起動した PC では `127.0.0.1`、他の PC ではサーバーの LAN IP アドレスを指定します。`arena_host` に `ws://` または `wss://` で始まる完全な URL を指定すると、`arena_port` は無視されます。
 
 ## テスター操作
 
