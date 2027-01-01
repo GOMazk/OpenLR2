@@ -20,7 +20,6 @@ OpenLR2 是兼容 [LR2ArenaEx](https://github.com/SayakaIsBaka/LR2ArenaEx) 协�
 <network>
 	<arena_host>127.0.0.1</arena_host>
 	<arena_port>2222</arena_port>
-	<arena_username>Player</arena_username>
 </network>
 ```
 
@@ -32,7 +31,7 @@ OpenLR2 是兼容 [LR2ArenaEx](https://github.com/SayakaIsBaka/LR2ArenaEx) 协�
 | --- | --- |
 | **Insert** | 未连接则 Connect / 已连接则 Leave |
 
-用户名来自 `arena_username`。MVP **无房间码输入**（仅默认大厅）。
+Arena 将 OpenLR2 玩家 ID 作为显示名称发送给服务器。若 ID 为空，则使用 `Player`。所有玩家无需房间码即可加入默认大厅。
 
 详情见 [English](openlr2-arena.md)。
 

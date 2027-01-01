@@ -24,7 +24,6 @@ struct Session {
 	Notifications& notifications;
 	std::atomic<const char*> abortReason{};
 	bool roundSelected{}; // Written before starting the play thread.
-	char lanUserInput[128]{};
 	openlr2::ArenaRoomState cached{};
 	int forcedSeed{};
 	bool hasForcedSeed{};

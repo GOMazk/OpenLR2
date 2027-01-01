@@ -23,10 +23,10 @@ void SetSongDb(Session& session, sqlite3* songDb);
 void TickUi(game& g);
 
 /**
- * Connect to `arena_host` (required). Username from config `arena_username`.
+ * Connect to `arena_host` (required) using the current player ID.
  * Room code is not used in MVP (always default ArenaEx lobby).
  */
-bool Connect(Session& session, std::string_view host, int port);
+bool Connect(Session& session, std::string_view host, int port, std::string_view username);
 void Leave(Session& session);
 
 [[nodiscard]] bool IsConnected(const Session& session);

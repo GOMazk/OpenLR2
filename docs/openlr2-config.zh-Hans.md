@@ -133,11 +133,6 @@ Bare host -> ws://host:arena_port/ ; full ws/wss URL base ignores arena_port.
 
 Default 2222 for bare arena_host.
 
-### arena_username
-
-Connect display name. Default Player.
-
-
 ## 示例
 
 ```xml
@@ -162,7 +157,6 @@ Connect display name. Default Player.
 		<display_ir></display_ir>
 		<arena_host></arena_host>
 		<arena_port>2222</arena_port>
-		<arena_username>Player</arena_username>
 	</network>
 </config>
 ```

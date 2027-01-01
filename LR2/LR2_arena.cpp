@@ -11,7 +11,6 @@
 
 #include <algorithm>
 #include <chrono>
-#include <cstdio>
 #include <cstring>
 #include <string>
 #include <thread>
@@ -209,12 +208,6 @@ std::string FormatChartDisplayTitle(game& g) {
 void Init(game& g, sqlite3* db) {
 	g.arena = std::make_unique<Session>(g.notifications);
 	g.arena->songDb = db;
-	g.arena->lanUserInput[0] = '\0';
-	if (g.config.network.arenaUsername.body && g.config.network.arenaUsername.body[0] != '\0') {
-		std::snprintf(g.arena->lanUserInput, sizeof(g.arena->lanUserInput), "%s", g.config.network.arenaUsername.body);
-	} else {
-		std::snprintf(g.arena->lanUserInput, sizeof(g.arena->lanUserInput), "Player");
-	}
 }
 
 void SetSongDb(Session& session, sqlite3* db) {
@@ -236,7 +229,9 @@ void TickUi(game& g) {
 			Leave(*g.arena);
 		} else {
 			const auto& network = g.config.network;
-			Connect(*g.arena, network.arenaHost.body ? network.arenaHost.body : "", network.arenaPort);
+			const char* playerId = g.config.player.id.body;
+			Connect(*g.arena, network.arenaHost.body ? network.arenaHost.body : "", network.arenaPort,
+				playerId && *playerId ? playerId : "Player");
 		}
 	}
 
@@ -279,12 +274,7 @@ void TickUi(game& g) {
 	}
 }
 
-bool Connect(Session& session, std::string_view host, int port) {
-	std::string_view username = session.lanUserInput;
-	if (username.empty()) {
-		Notify(session, "Username required (arena_username in openlr2-config.xml)");
-		return false;
-	}
+bool Connect(Session& session, std::string_view host, int port, std::string_view username) {
 	if (host.empty()) {
 		Notify(session, "Set arena_host in openlr2-config.xml (LR2ArenaEx host)");
 		return false;

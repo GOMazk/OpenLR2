@@ -137,10 +137,6 @@ Arena WebSocket host. OpenLR2 does not embed a LAN server — host with **LR2Are
 
 TCP port for a bare `arena_host`. Default `2222`.
 
-### arena_username
-
-Display name sent on Connect. Default `Player`.
-
 ## Example
 
 ```xml
@@ -165,7 +161,6 @@ Display name sent on Connect. Default `Player`.
 		<display_ir></display_ir>
 		<arena_host></arena_host>
 		<arena_port>2222</arena_port>
-		<arena_username>Player</arena_username>
 	</network>
 </config>
 ```

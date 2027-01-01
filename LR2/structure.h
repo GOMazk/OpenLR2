@@ -434,7 +434,6 @@ struct CONFIG_NETWORK {
 	CSTR displayIr;
 	CSTR arenaHost;
 	int arenaPort{};
-	CSTR arenaUsername;
 };
 
 struct CONFIG_PLAY {

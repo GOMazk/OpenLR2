@@ -20,7 +20,6 @@ Stellaverse IR 서버에 접속하려면 각 PC의 `arena_host`에 `wss://ir.ste
 <network>
 	<arena_host>127.0.0.1</arena_host>
 	<arena_port>2222</arena_port>
-	<arena_username>Player</arena_username>
 </network>
 ```
 
@@ -32,7 +31,7 @@ Stellaverse IR 서버에 접속하려면 각 PC의 `arena_host`에 `wss://ir.ste
 | --- | --- |
 | **Insert** | 미접속이면 Connect / 접속 중이면 Leave |
 
-유저명은 `arena_username`. MVP에는 **룸코드 입력 없음** (기본 로비만).
+Arena는 OpenLR2 플레이어 ID를 표시 이름으로 서버에 전송합니다. ID가 비어 있으면 `Player`를 사용합니다. 모든 플레이어는 방 코드 없이 기본 로비에 접속합니다.
 
 ## 매치
 

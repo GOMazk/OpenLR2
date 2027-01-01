@@ -20,7 +20,6 @@ Edit the network settings in `LR2files/Config/openlr2-config.xml`.
 <network>
 	<arena_host>127.0.0.1</arena_host>
 	<arena_port>2222</arena_port>
-	<arena_username>Player</arena_username>
 </network>
 ```
 
@@ -32,7 +31,7 @@ Use `127.0.0.1` on the server PC and the server’s LAN IP on other PCs. A full 
 | --- | --- |
 | **Insert** | Connect if offline / Leave if connected |
 
-Username comes from `arena_username`. There is **no room-code input** in MVP — everyone joins the default ArenaEx lobby.
+Arena sends your OpenLR2 player ID as your display name, or `Player` if the ID is empty. Everyone joins the default lobby without a room code.
 
 Connection messages appear in the upper-left corner. Notifications are hidden during the play scene, including the ready wait. Their timers resume when you leave the scene.
 

@@ -20,7 +20,6 @@ Stellaverse IR サーバーに接続するには、各 PC の `arena_host` に `
 <network>
 	<arena_host>127.0.0.1</arena_host>
 	<arena_port>2222</arena_port>
-	<arena_username>Player</arena_username>
 </network>
 ```
 
@@ -32,7 +31,7 @@ Stellaverse IR サーバーに接続するには、各 PC の `arena_host` に `
 | --- | --- |
 | **Insert** | 未接続なら Connect / 接続中なら Leave |
 
-ユーザー名は `arena_username`。MVP にルームコード入力はありません（デフォルトロビーのみ）。
+Arena は OpenLR2 のプレイヤー ID を表示名としてサーバーに送信します。ID が空の場合は `Player` を使用します。全員がルームコードなしでデフォルトロビーに参加します。
 
 詳細・対象外は [English](openlr2-arena.md) を参照。
 
