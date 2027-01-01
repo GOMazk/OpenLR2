@@ -19,11 +19,10 @@ Stellaverse IR 서버에 접속하려면 각 PC의 `arena_host`에 `wss://ir.ste
 ```xml
 <network>
 	<arena_host>127.0.0.1</arena_host>
-	<arena_port>2222</arena_port>
 </network>
 ```
 
-서버를 실행하는 PC에서는 `127.0.0.1`을, 다른 PC에서는 서버의 LAN IP 주소를 사용하세요. `arena_host`에 `ws://` 또는 `wss://`로 시작하는 전체 URL을 입력하면 `arena_port`는 무시됩니다.
+서버를 실행하는 PC에서는 `127.0.0.1`을, 다른 PC에서는 서버의 LAN IP 주소를 사용하세요. 호스트만 입력하면 포트 `2222`를 사용합니다. 다른 포트를 따로 설정했다면 `192.168.0.10:3333`처럼 `arena_host`에 포트도 입력하세요. `ws://` 또는 `wss://`로 시작하는 전체 URL도 사용할 수 있습니다.
 
 ## 테스터 조작
 

@@ -230,7 +230,7 @@ void TickUi(game& g) {
 		} else {
 			const auto& network = g.config.network;
 			const char* playerId = g.config.player.id.body;
-			Connect(*g.arena, network.arenaHost.body ? network.arenaHost.body : "", network.arenaPort,
+			Connect(*g.arena, network.arenaHost.body ? network.arenaHost.body : "",
 				playerId && *playerId ? playerId : "Player");
 		}
 	}
@@ -274,13 +274,13 @@ void TickUi(game& g) {
 	}
 }
 
-bool Connect(Session& session, std::string_view host, int port, std::string_view username) {
+bool Connect(Session& session, std::string_view host, std::string_view username) {
 	if (host.empty()) {
 		Notify(session, "Set arena_host in openlr2-config.xml (LR2ArenaEx host)");
 		return false;
 	}
 	// MVP: always default lobby (no room code).
-	if (!session.client->Connect(host, static_cast<unsigned short>(port > 0 && port <= 65535 ? port : 2222), username)) {
+	if (!session.client->Connect(host, username)) {
 		Notify(session, "Arena connect failed");
 		return false;
 	}

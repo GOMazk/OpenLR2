@@ -127,11 +127,7 @@ Arena 多人**不使用** `display_ir`。实况仅走 LAN / WebSocket（见下�
 
 Arena WebSocket host (LR2ArenaEx / standalone). In-game **Insert** = Connect/Leave. See openlr2-arena.*.md.
 
-Bare host -> ws://host:arena_port/ ; full ws/wss URL base ignores arena_port.
-
-### arena_port
-
-Default 2222 for bare arena_host.
+仅填写主机名或 IP 地址时，默认使用端口 `2222`。如果之前单独设置了其他端口，请将端口写入 `arena_host`，例如 `192.168.0.10:3333`。也可填写以 `ws://` 或 `wss://` 开头的完整 URL。
 
 ## 示例
 
@@ -156,7 +152,6 @@ Default 2222 for bare arena_host.
 	<network>
 		<display_ir></display_ir>
 		<arena_host></arena_host>
-		<arena_port>2222</arena_port>
 	</network>
 </config>
 ```

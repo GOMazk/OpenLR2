@@ -19,11 +19,10 @@ Edit the network settings in `LR2files/Config/openlr2-config.xml`.
 ```xml
 <network>
 	<arena_host>127.0.0.1</arena_host>
-	<arena_port>2222</arena_port>
 </network>
 ```
 
-Use `127.0.0.1` on the server PC and the server’s LAN IP on other PCs. A full `ws://` or `wss://` URL in `arena_host` overrides `arena_port`.
+Use `127.0.0.1` on the server PC and the server’s LAN IP on other PCs. A bare host uses port `2222`. If you previously set a different port separately, include it in `arena_host` (e.g. `192.168.0.10:3333`). Full `ws://` and `wss://` URLs are also supported.
 
 ## Tester controls
 

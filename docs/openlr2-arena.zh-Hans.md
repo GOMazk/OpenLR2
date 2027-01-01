@@ -19,11 +19,10 @@ OpenLR2 是兼容 [LR2ArenaEx](https://github.com/SayakaIsBaka/LR2ArenaEx) 协�
 ```xml
 <network>
 	<arena_host>127.0.0.1</arena_host>
-	<arena_port>2222</arena_port>
 </network>
 ```
 
-在运行服务器的电脑上使用 `127.0.0.1`，其他电脑使用服务器的局域网 IP 地址。如果 `arena_host` 是以 `ws://` 或 `wss://` 开头的完整 URL，客户端会忽略 `arena_port`。
+在运行服务器的电脑上使用 `127.0.0.1`，其他电脑使用服务器的局域网 IP 地址。 仅填写主机名或 IP 地址时，默认使用端口 `2222`。如果之前单独设置了其他端口，请将端口写入 `arena_host`，例如 `192.168.0.10:3333`。也可填写以 `ws://` 或 `wss://` 开头的完整 URL。
 
 ## 测试操作
 

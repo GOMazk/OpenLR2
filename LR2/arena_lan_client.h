@@ -30,12 +30,11 @@ public:
 	~LanClient();
 
 	/**
-	 * Connect to ws://host:port/ (+ ?room=... when non-empty).
-	 * Port 0 defaults to 2222. An empty roomId selects the default lobby.
+	 * Accept a host (default port 2222), host:port, or a full WebSocket URL.
+	 * An empty roomId selects the default lobby.
 	 */
 	bool Connect(
 		std::string_view host,
-		unsigned short port,
 		std::string_view username,
 		std::string_view roomId = {}
 	);

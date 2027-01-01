@@ -130,12 +130,9 @@ Arena WebSocket host. OpenLR2 does not embed a LAN server — host with **LR2Are
 | Value | Meaning |
 | --- | --- |
 | (empty) | Connect unavailable. |
-| Bare host (e.g. `192.168.0.10`) | `ws://host:arena_port/` |
-| Full `ws://` / `wss://` URL | Used as URL base; `arena_port` ignored. |
-
-### arena_port
-
-TCP port for a bare `arena_host`. Default `2222`.
+| `192.168.0.10` | `ws://192.168.0.10:2222/` |
+| `192.168.0.10:3333` | `ws://192.168.0.10:3333/` |
+| Full `ws://` or `wss://` URL | Uses the URL's port and path. |
 
 ## Example
 
@@ -160,7 +157,6 @@ TCP port for a bare `arena_host`. Default `2222`.
 	<network>
 		<display_ir></display_ir>
 		<arena_host></arena_host>
-		<arena_port>2222</arena_port>
 	</network>
 </config>
 ```

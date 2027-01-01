@@ -433,7 +433,6 @@ struct CONFIG_NETWORK {
 	bool getRival{};
 	CSTR displayIr;
 	CSTR arenaHost;
-	int arenaPort{};
 };
 
 struct CONFIG_PLAY {

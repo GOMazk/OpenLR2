@@ -610,7 +610,6 @@ int WriteOpenLr2ConfigXml(game *g, const char *filename){
 	fputs("\t<network>\n", pFile);
 	WriteXML_Tab2Str(pFile, "display_ir", (g->config).network.displayIr);
 	WriteXML_Tab2Str(pFile, "arena_host", (g->config).network.arenaHost);
-	WriteXML_Tab2Int(pFile, "arena_port", (g->config).network.arenaPort > 0 ? (g->config).network.arenaPort : 2222);
 	fputs("\t</network>\n", pFile);
 
 	fputs("\t<play>\n", pFile);
@@ -1182,7 +1181,6 @@ int ReadOpenLr2Config(game* g, const char* filepath) {
 
 	ReadXml_Str("config", "network", "display_ir", "", &g->config.network.displayIr, hXml);
 	ReadXml_Str("config", "network", "arena_host", "", &g->config.network.arenaHost, hXml);
-	ReadXml_Int("config", "network", "arena_port", 2222, &g->config.network.arenaPort, hXml);
 
 	ReadXml_PositiveIntAsBool("config", "play", "gaugeautoshift", false, &g->config.play.m_gas, hXml);
 	ReadXml_Int("config", "play", "hstype", g->config.play.oldHsFix, &g->config.play.hsfix, hXml);

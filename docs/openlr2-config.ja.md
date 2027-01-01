@@ -127,11 +127,7 @@ Arena マルチプレイは `display_ir` を**使いません**。ライブは L
 
 Arena WebSocket host (LR2ArenaEx / standalone). In-game **Insert** = Connect/Leave. See openlr2-arena.*.md.
 
-Bare host -> ws://host:arena_port/ ; full ws/wss URL base ignores arena_port.
-
-### arena_port
-
-Default 2222 for bare arena_host.
+ホストのみの場合はポート `2222` を使用します。別のポートを個別に設定していた場合は、`192.168.0.10:3333` のように `arena_host` にポートも指定してください。`ws://` または `wss://` で始まる完全な URL も使用できます。
 
 ## 例
 
@@ -156,7 +152,6 @@ Default 2222 for bare arena_host.
 	<network>
 		<display_ir></display_ir>
 		<arena_host></arena_host>
-		<arena_port>2222</arena_port>
 	</network>
 </config>
 ```

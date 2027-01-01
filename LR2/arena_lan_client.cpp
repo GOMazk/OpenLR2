@@ -145,7 +145,6 @@ std::string LanClient::UrlEncode(std::string_view s) {
 
 bool LanClient::Connect(
 	std::string_view host,
-	unsigned short port,
 	std::string_view username,
 	std::string_view roomId
 ) {
@@ -153,7 +152,6 @@ bool LanClient::Connect(
 	if (host.empty() || username.empty()) {
 		return false;
 	}
-	if (port == 0) port = 2222;
 	if (!netInited_) {
 		ix::initNetSystem();
 		netInited_ = true;
@@ -165,7 +163,8 @@ bool LanClient::Connect(
 	} else {
 		url = "ws://";
 		url += host;
-		url += ":" + std::to_string(port) + "/";
+		if (host.find(':') == std::string_view::npos || host.ends_with(']')) url += ":2222";
+		url.push_back('/');
 	}
 	{
 		std::lock_guard lock(mu_);
