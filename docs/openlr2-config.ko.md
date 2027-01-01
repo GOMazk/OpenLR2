@@ -121,6 +121,14 @@ G-ATTACK은 바꾸지 않습니다.
 
 비워 두면 원래 LR2 랭킹 표시를 유지합니다. 폴더 이름과 맞지 않으면 그 랭킹은 나오지 않습니다.
 
+Arena 멀티플레이는 `display_ir`를 **쓰지 않습니다**. 라이브는 LAN / WebSocket만 사용합니다(아래 참고).
+
+### arena_host
+
+Arena WebSocket host (LR2ArenaEx / standalone). In-game **Insert** = Connect/Leave. See openlr2-arena.*.md.
+
+호스트만 입력하면 포트 `2222`를 사용합니다. 다른 포트를 따로 설정했다면 `192.168.0.10:3333`처럼 `arena_host`에 포트도 입력하세요. `ws://` 또는 `wss://`로 시작하는 전체 URL도 사용할 수 있습니다.
+
 ## 예시
 
 ```xml
@@ -143,6 +151,7 @@ G-ATTACK은 바꾸지 않습니다.
 	</skin>
 	<network>
 		<display_ir></display_ir>
+		<arena_host></arena_host>
 	</network>
 </config>
 ```

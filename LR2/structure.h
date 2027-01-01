@@ -1,7 +1,12 @@
 #pragma once
 
+#include "arena_session.h"
+#include "LR2_notifications.h"
+
 #include <array>
+#include <atomic>
 #include <future>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <random>
@@ -427,6 +432,7 @@ struct CONFIG_NETWORK {
 	bool isAutoUpdate{};
 	bool getRival{};
 	CSTR displayIr;
+	CSTR arenaHost;
 };
 
 struct CONFIG_PLAY {
@@ -1490,8 +1496,8 @@ struct gameplay {
 	struct PLAYERSTATUS player[PLAYER_MAX];
 	int currentJudge; // judgerank of the current chart
 	double song_runtime; 
-	char flag_threadExist;
-	char flag_closingPhase;
+	std::atomic<char> flag_threadExist{};
+	std::atomic<char> flag_closingPhase{};
 	char bmsResourceLoaded; 
 	int autojudge_midsum;//TODO : need to init = 0;
 	int autojudge_midcount;//TODO : need to init = 0;
@@ -1662,6 +1668,9 @@ struct NETWORK {
 };
 
 struct game {
+	openlr2::Notifications notifications;
+	std::jthread playThread;
+	std::unique_ptr<openlr2::arena::Session> arena;
 	struct ConfigStruct config;
 	struct SONGSELECT sSelect;
 	struct skstruct skstruct {};

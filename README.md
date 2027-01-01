@@ -108,4 +108,5 @@ https://drive.google.com/file/d/1yruE-PLypH40WMsl-zNi2l6uWkoe360u/view?usp=shari
 # Thanks to
 
 - .red who wrote lr2skin specification
+- [SayakaIsBaka / LR2ArenaEx](https://github.com/SayakaIsBaka/LR2ArenaEx) — Arena feature reference
 - All contributors

@@ -121,6 +121,14 @@ G-ATTACK 不会被更换。
 
 留空则继续使用原来的 LR2 排名显示。名称对不上文件夹时，那个排名不会显示。
 
+Arena 多人**不使用** `display_ir`。实况仅走 LAN / WebSocket（见下）。
+
+### arena_host
+
+Arena WebSocket host (LR2ArenaEx / standalone). In-game **Insert** = Connect/Leave. See openlr2-arena.*.md.
+
+仅填写主机名或 IP 地址时，默认使用端口 `2222`。如果之前单独设置了其他端口，请将端口写入 `arena_host`，例如 `192.168.0.10:3333`。也可填写以 `ws://` 或 `wss://` 开头的完整 URL。
+
 ## 示例
 
 ```xml
@@ -143,6 +151,7 @@ G-ATTACK 不会被更换。
 	</skin>
 	<network>
 		<display_ir></display_ir>
+		<arena_host></arena_host>
 	</network>
 </config>
 ```
