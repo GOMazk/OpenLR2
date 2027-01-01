@@ -2912,7 +2912,9 @@ int ParseBmsFile(gameplay *gp, CSTR filename, AUDIO *aud, ConfigStruct* cfg, BMS
 			}
 
 			if (CHANNEL_1P_NOTE_SC <= gp->bmsobj.notes[i].op && gp->bmsobj.notes[i].op < CHANNEL_2P_NOTE_END) {
-				notesPerBpm[nowBPM] += 1;
+				if (gp->bmsobj.notes[i].mine <= 0) {
+					notesPerBpm[nowBPM] += 1;
+				}
 				avgBPM_notes += 1;
 				avgBPM_bpmsum += nowBPM;
 				if (gp->maxBPM < nowBPM) gp->maxBPM = nowBPM;
