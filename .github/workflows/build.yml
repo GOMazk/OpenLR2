@@ -43,7 +43,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }} # Set by lukka/run-vcpkg
-          key: vcpkg-${{ runner.os }}-${{ matrix.config-preset }}-${{ hashFiles('vcpkg-configuration.json', 'vcpkg.json') }}-resetcache261206
+          key: vcpkg-${{ runner.os }}-${{ matrix.config-preset }}-${{ hashFiles('vcpkg-triplets/*', 'vcpkg-configuration.json', 'vcpkg.json') }}-resetcache20270102
 
       - name: Configure
         run: cmake -B ./build --preset ${{ matrix.config-preset }}

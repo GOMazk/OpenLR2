@@ -1,6 +1,10 @@
 ﻿#pragma once
 
+#include <cstdint>
+#include <expected>
 #include <optional>
+#include <span>
+#include <string>
 #include <utility>
 
 #include "structure.h"
@@ -15,3 +19,7 @@ int Resize(game* g, double skinX, double skinY, bool bit16);
 [[nodiscard]] std::optional<std::pair<int, int>> ParseResolution(int resolution);
 extern int skinSizeX, skinSizeY;
 extern int screenSizeX, screenSizeY;
+
+std::expected<void, std::string> updateDxLibGraphFromBGR8Pixels(std::span<std::uint8_t> pixels,
+																std::pair<unsigned int, unsigned int> resolution,
+																int graph);
